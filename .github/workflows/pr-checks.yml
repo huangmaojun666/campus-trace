@@ -1,0 +1,68 @@
+name: PR checks
+
+on:
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Frontend and contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run contract
+      - name: Verify build outputs
+        run: |
+          test -s dist/index.html
+          test -s build/contracts_Registry_sol_Registry.abi
+          test -s build/contracts_Registry_sol_Registry.bin
+
+  integration:
+    name: Docker and PostgreSQL tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: campus-pr-${{ github.run_id }}-${{ github.run_attempt }}
+      LEDGER_MODE: local
+      LLM_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and wait for healthy services
+        run: docker compose up -d --build --wait --wait-timeout 120
+      - name: Check the served frontend and API
+        run: |
+          curl -fsS http://127.0.0.1:8080/ -o /tmp/campus-index.html
+          test -s /tmp/campus-index.html
+          curl -fsS http://127.0.0.1:8080/openapi.json -o /tmp/campus-openapi.json
+          python3 -m json.tool /tmp/campus-openapi.json > /dev/null
+      - name: Run all backend tests
+        run: docker compose exec -T app python -m unittest discover -s tests -v
+      - name: Verify document version and integrity filtering
+        run: docker compose exec -T app python -m experiments.smoke
+      - name: Exercise API examples
+        run: docker compose exec -T app python -m tests.export_api
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 100
+      - name: Clean up runner services
+        if: always()
+        run: docker compose down --volumes --remove-orphans
