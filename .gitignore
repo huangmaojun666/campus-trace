@@ -12,3 +12,9 @@ runtime/
 *.log
 *.dump
 CampusTrace-*.zip
+.env.local
+frontend/.env.local
+frontend/.env.*.local
+test-results/
+playwright-report/
+docs/deliverables/videos/.raw/

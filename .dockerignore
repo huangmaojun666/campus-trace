@@ -6,6 +6,8 @@
 !backend/*.py
 !frontend/
 !frontend/*
+!frontend/**
+!tsconfig.json
 !data/
 !data/samples.json
 !tests/

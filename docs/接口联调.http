@@ -1,0 +1,76 @@
+### 在 VS Code REST Client / JetBrains HTTP Client 中打开。
+### 目标 v1：部分接口尚待成员实现，实际状态见接口任务表。
+@baseUrl = http://127.0.0.1:8080/api/v1
+@token = REPLACE_WITH_ACCESS_TOKEN
+@kbId = REPLACE_WITH_KB_ID
+@docId = REPLACE_WITH_DOC_ID
+@version = 1
+@chatId = REPLACE_WITH_CHAT_ID
+
+### A12 学生注册；只发送用户名、密码，成功自动登录。
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{"username":"student01","password":"example-pass-123"}
+
+### A01 登录：将返回 access_token 手动填到上面的 token 变量。
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"username":"student01","password":"example-pass-123"}
+
+### A02 恢复当前用户。
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### K01 分页知识库。
+GET {{baseUrl}}/knowledge-bases?enabled=true&page=1&size=20
+Authorization: Bearer {{token}}
+
+### D01 仅生效文档。
+GET {{baseUrl}}/documents?kb_id={{kbId}}&status=active&page=1&size=20
+Authorization: Bearer {{token}}
+
+### D05 版本正文。
+GET {{baseUrl}}/documents/{{docId}}/versions/{{version}}
+Authorization: Bearer {{token}}
+
+### Q05 P0 单轮，无需先建会话。
+POST {{baseUrl}}/ask
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"question":"奖学金申请条件是什么？","kb_ids":["{{kbId}}"]}
+
+### Q01 创建会话。
+POST {{baseUrl}}/chats
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"title":"奖学金申请","kb_ids":["{{kbId}}"]}
+
+### Q03 会话轮次：返回分页对象，非裸数组。
+GET {{baseUrl}}/chats/{{chatId}}/turns?page=1&size=20
+Authorization: Bearer {{token}}
+
+### V01 实时核验。
+GET {{baseUrl}}/documents/{{docId}}/versions/{{version}}/verification
+Authorization: Bearer {{token}}
+
+### V02 第1段证明。
+GET {{baseUrl}}/documents/{{docId}}/versions/{{version}}/chunks/1/proof
+Authorization: Bearer {{token}}
+
+### V03 公开事件：返回分页对象，非裸数组。
+GET {{baseUrl}}/documents/{{docId}}/events?v={{version}}&page=1&size=20
+Authorization: Bearer {{token}}
+
+### B01 local 模式预期 503 CHAIN_DISABLED，不返回虚拟高度。
+GET {{baseUrl}}/chain/overview
+Authorization: Bearer {{token}}
+
+### A12 异常样例：附带姓名/权限字段应返回 422。
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{"username":"student02","password":"example-pass-123","display_name":"不接收此字段","role":"admin"}

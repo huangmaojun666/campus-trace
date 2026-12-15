@@ -10,6 +10,10 @@
 
 ## 团队开发入口
 
+成员交接请先读[成员接口对接要求](docs/成员接口对接要求.md)，并使用 [HTTP 联调模板](docs/接口联调.http) 和 [JSON 格式样例](docs/integration-examples.json)。**本版学生注册只填用户名、密码**，前后端与两个 OpenAPI 快照已同步；返回的 `User.display_name` 默认取用户名，管理员建号接口仍保留显示名。
+
+**6 号学生端与公共框架已重做**：当前入口为 `frontend/src/main.ts`，含登录、问答、历史会话、知识库和来源详情五页，以及管理端路由接入占位。先看[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。独立预览执行 `npm ci`、`npm run dev:mock`，或在依赖已安装后双击 `preview-student.cmd`。Mock 使用示例数据，顶部常驻标识。默认生产构建连接现有后端，身份走 v1、学生业务显式适配 v0；目标 v1 业务尚待后端实现。
+
 1 号负责的身份、机构、管理统计和审计接口已实现，见[身份联调与演示](docs/身份联调.md)。其余 v1 功能按[目标接口文档](docs/前后端接口文档.md)和 [v1 OpenAPI](docs/openapi-v1.json) 分工开发。原有 4 个操作均需登录。
 
 |领取任务|开发文档|
@@ -57,6 +61,8 @@ docker compose ps
 
 ### 手动演示
 
+新版学生端已接入，7 号管理业务页面尚未交付。以下发布/审核操作目前需通过 Swagger 调用对应接口；管理端占位页没有上传或审核按钮。
+
 请在独立测试库中按[身份联调说明](docs/身份联调.md)创建学生、学生处发布员和独立审核员。先用发布员新建《奖学金评审办法》，正文填写“校级奖学金申请条件包括学年成绩排名位于专业前 10%，且本学年无纪律处分。”，再用审核员批准。第 1 步使用学生账号，第 2 步使用发布员，第 4 步使用审核员。只想验证逻辑且不改变现有数据时，直接运行下一节的隔离实验。
 
 | 步骤 | 在页面上操作 | 预期结果 |
@@ -90,7 +96,7 @@ docker compose exec -T app python -m experiments.smoke
 
 | 层次 | 当前实现 | 负责的工作 |
 | --- | --- | --- |
-| 前端 | Vue 3、Vite 7、JavaScript、CSS | 学生问答、引用展开、文档预览与审核 |
+| 前端 | Vue 3、Vite 7、TypeScript、Pinia、Vue Router、Element Plus | 学生五页、来源核验、公共框架；管理端待 7 号接入 |
 | 后端 | Python 3.13、FastAPI、Pydantic、Uvicorn | JSON API、参数与响应校验、静态网页托管 |
 | 数据库 | PostgreSQL 17、Psycopg 3 | 存储原文、分块、版本和审核记录，通过事务和唯一索引约束版本状态 |
 | 解析与检索 | pypdf、Python Counter、余弦相似度 | 按行分块，每段最多 400 字符；用相邻双字符词频检索，最多返回 3 段 |
@@ -157,14 +163,15 @@ RAG 指检索增强生成。当前原型先筛选状态为 `active` 且三项摘
 
 ### PR 自动检查
 
-[PR checks](.github/workflows/pr-checks.yml) 在 PR 创建、重新打开或更新提交时并行运行两项检查。同一 PR 有新提交时会取消旧任务。
+[PR checks](.github/workflows/pr-checks.yml) 在 PR 创建、重新打开或更新提交时并行运行三项检查。同一 PR 有新提交时会取消旧任务。
 
 | 检查名称 | 验证内容 |
 | --- | --- |
-| Frontend and contracts | Node.js 24 按锁文件安装依赖，构建 Vue 前端、编译 Solidity 合约，确认首页、ABI 和字节码均非空 |
+| Frontend and contracts | Node.js 24 按锁文件安装依赖，运行 TypeScript 和前端单元测试，构建 Vue、编译 Solidity，确认首页、ABI 和字节码均非空 |
+| Student frontend browser tests | Chromium 验证学生端正常、拒答、断链、历史换版、注册权限与手机布局；在显式 Mock 模式下验证界面 |
 | Docker and PostgreSQL tests | 构建并启动容器，检查首页与 OpenAPI，运行全部后端测试、版本校验实验和接口样例 |
 
-检查使用独立的 PostgreSQL、模拟账本和离线摘录，无需模型密钥。需要阻止检查失败的 PR 合并时，在 GitHub 的目标分支规则中将上面两项设为必需状态检查。
+检查使用独立的 PostgreSQL、模拟账本和离线摘录，无需模型密钥。需要阻止检查失败的 PR 合并时，在 GitHub 的目标分支规则中将上面三项设为必需状态检查。
 
 | 路径 | 内容 |
 | --- | --- |

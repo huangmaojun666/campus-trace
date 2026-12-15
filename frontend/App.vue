@@ -4,7 +4,7 @@ import Library from './Library.vue'
 const page=ref(0), docs=ref([]), ledger=ref('连接中'), error=ref(''), busy=ref(false)
 const question=ref(''), result=ref(null), asked=ref('')
 const examples=['奖学金申请条件是什么？','请假超过几天需要审批？','实验室开放时间']
-const user=ref(null), registering=ref(false), displayName=ref(''), confirmPassword=ref(''), username=ref(''), password=ref(''), org=ref('')
+const user=ref(null), registering=ref(false), confirmPassword=ref(''), username=ref(''), password=ref(''), org=ref('')
 const roles={student:'学生',publisher:'发布员',reviewer:'审核员',admin:'管理员'}
 function clearSession(){
   sessionStorage.removeItem('access_token')
@@ -43,10 +43,9 @@ function login(){
     const body={username:username.value.trim(), password:password.value}
     if(registering.value){
       if(password.value!==confirmPassword.value)throw Error('两次输入的密码不一致')
-      body.display_name=displayName.value.trim()
     }
     const session=await api(registering.value?'v1/auth/register':'v1/auth/login',body)
-    password.value=confirmPassword.value=displayName.value=''
+    password.value=confirmPassword.value=''
     registering.value=false
     sessionStorage.setItem('access_token',session.access_token)
     await enter(session.user)
@@ -83,7 +82,6 @@ onMounted(()=>run(async()=>{
 <form class="auth" @submit.prevent="login">
 <h1>{{registering?'注册学生账号':'登录知源'}}</h1>
 <label>用户名<input v-model="username" autocomplete="username" maxlength="120" required></label>
-<label v-if="registering">姓名<input v-model="displayName" autocomplete="name" maxlength="120" required></label>
 <label>密码<input type="password" v-model="password" :autocomplete="registering?'new-password':'current-password'"
   :minlength="registering?8:1" maxlength="256" :placeholder="registering?'至少 8 个字符':''" required></label>
 <label v-if="registering">确认密码<input type="password" v-model="confirmPassword" autocomplete="new-password" maxlength="256" required></label>
