@@ -64,13 +64,11 @@ def import_legacy(db, path):
         logging.getLogger("uvicorn.error").info("已读取旧库 %d 个文档版本",count)
 
 
-def initialize(seed):
+def initialize():
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(82272419)")
         db.execute(SCHEMA)
         if not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
             if not os.environ.get("CAMPUS_TEST_SCHEMA") and LEGACY.is_file():
                 import_legacy(db, LEGACY)
-            if not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
-                seed(db)
         initialize_identity(db)

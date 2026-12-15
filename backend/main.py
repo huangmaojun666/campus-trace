@@ -25,7 +25,7 @@ BASE = Path(__file__).resolve().parents[1]
 
 @asynccontextmanager
 async def lifespan(app):
-    initialize(seed)
+    initialize()
     yield
 
 app = FastAPI(title="知源 · 校园制度问答", version="0.2.0", lifespan=lifespan)
@@ -104,13 +104,6 @@ def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):
                   VALUES(%s,%s,%s,%s,%s,%s,%s)""",(key,v,title,org,author or org+"发布员",raw,json.dumps(chunks,ensure_ascii=False)))
     ledger.register(db.execute("SELECT * FROM docs WHERE id=%s AND v=%s",(key,v)).fetchone())
     return key,v
-
-
-def seed(db):
-    ledger = LocalLedger(db)
-    for title,org,body in json.loads((BASE/"data/samples.json").read_text(encoding="utf8")):
-        key,v = publish(db,ledger,title,org,body.encode())
-        ledger.review(key,v,"active","校级审核员")
 
 
 @contextmanager

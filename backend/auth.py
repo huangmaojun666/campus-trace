@@ -1,6 +1,5 @@
 """v1 身份模型、会话及跨模块权限依赖。"""
 import hashlib
-import os
 import secrets
 from typing import Annotated, Literal
 from uuid import uuid4
@@ -30,8 +29,10 @@ class Login(Input):
     password: Password
 
 
-class Demo(Input):
-    user_id: Name
+class Register(Input):
+    username: Name
+    display_name: Name
+    password: Annotated[str, Field(min_length=8, max_length=256)]
 
 
 class User(BaseModel):
@@ -80,15 +81,6 @@ def audit(db, request, actor_id, action, target, result="ok"):
                (uuid4().hex, actor_id, action, target, result, request.state.request_id))
 
 
-def demo_enabled():
-    return os.getenv("DEMO_MODE", "").lower() in ("true", "1")
-
-
-def require_demo():
-    if not demo_enabled():
-        raise HTTPException(404, "接口不存在")
-
-
 def digest(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -100,8 +92,8 @@ def current_user(request: Request, credentials=Depends(bearer)):
     with connection() as db:
         row = db.execute(f"""SELECT {FIELDS} FROM auth_sessions s
             JOIN users u ON u.id=s.user_id JOIN orgs o ON o.id=u.org_id
-            WHERE s.digest=%s AND s.expires_at>now() AND u.enabled AND o.enabled
-            AND (NOT u.demo OR %s)""", (request.state.digest, demo_enabled())).fetchone()
+            WHERE s.digest=%s AND s.expires_at>now() AND u.enabled AND o.enabled""",
+                         (request.state.digest,)).fetchone()
     if not row:
         raise HTTPException(401, "登录已失效")
     return User(**row)
@@ -129,11 +121,34 @@ def issue(db, request, row):
     return Session(access_token=token, user=User(**row))
 
 
+def active_org(db, org_id):
+    if not db.execute("SELECT 1 FROM orgs WHERE id=%s AND enabled FOR SHARE", (org_id,)).fetchone():
+        raise HTTPException(404, "机构不存在或已停用")
+
+
+def insert_user(db, body, role: Role, org_id: str, account=None):
+    if body.username.casefold() == "admin":
+        raise HTTPException(409, "admin 为初始化保留账号")
+    active_org(db, org_id)
+    return db.execute(f"""INSERT INTO users AS u(id,username,display_name,password_hash,role,org_id,account)
+        VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING {FIELDS}""",
+        (uuid4().hex, body.username, body.display_name, hash_password(body.password),
+         role, org_id, account)).fetchone()
+
+
+@router.post("/register", response_model_exclude_none=True, summary="学生注册并登录")
+def register(body: Register, request: Request) -> Session:
+    with connection() as db:
+        row = insert_user(db, body, "student", "student-office")
+        audit(db, request, row["id"], "user.register", row["id"])
+        return issue(db, request, row)
+
+
 @router.post("/login", response_model_exclude_none=True)
 def login(body: Login, request: Request) -> Session:
     with connection() as db:
         row = db.execute(f"""SELECT {FIELDS},u.password_hash FROM users u JOIN orgs o ON o.id=u.org_id
-            WHERE u.username=%s AND NOT u.demo AND u.enabled AND o.enabled FOR SHARE""",
+            WHERE u.username=%s AND u.enabled AND o.enabled FOR SHARE""",
                          (body.username,)).fetchone()
         stored = row["password_hash"] if row else "0"*32 + "$"
         if not secrets.compare_digest(hash_password(body.password, stored.split("$")[0]), stored):
@@ -152,22 +167,3 @@ def logout(request: Request, user: User = Depends(current_user)) -> Ack:
         db.execute("DELETE FROM auth_sessions WHERE digest=%s", (request.state.digest,))
         audit(db, request, user.id, "logout", user.id)
     return Ack()
-
-
-DEMO_QUERY = f"""SELECT {FIELDS} FROM users u JOIN orgs o ON o.id=u.org_id
-                 WHERE u.demo AND u.enabled AND o.enabled"""
-
-
-@router.get("/demo-accounts", dependencies=[Depends(require_demo)], response_model_exclude_none=True)
-def demo_accounts(paging=Depends(pagination)) -> Page[User]:
-    with connection(snapshot=True) as db:
-        return paginate(db, DEMO_QUERY, (), "u.username", paging)
-
-
-@router.post("/demo-login", dependencies=[Depends(require_demo)], response_model_exclude_none=True)
-def demo_login(body: Demo, request: Request) -> Session:
-    with connection() as db:
-        row = db.execute(DEMO_QUERY + " AND u.id=%s FOR SHARE", (body.user_id,)).fetchone()
-        if not row:
-            raise HTTPException(404, "预设账号不存在")
-        return issue(db, request, row)

@@ -2,6 +2,8 @@
 from contextlib import contextmanager
 from unittest.mock import patch
 import os
+import json
+from backend import main
 import uuid
 import psycopg
 from psycopg import sql
@@ -14,13 +16,23 @@ def isolated():
     with psycopg.connect(autocommit=True) as conn:
         conn.execute(sql.SQL("CREATE SCHEMA {}").format(schema))
         try:
-            with patch.dict(os.environ, CAMPUS_TEST_SCHEMA=name, DEMO_MODE="true", INITIAL_ADMIN_PASSWORD=""):
+            with patch.dict(os.environ, CAMPUS_TEST_SCHEMA=name, INITIAL_ADMIN_PASSWORD="first-login"):
+                main.initialize()
+                with main.session(write=True) as (db, ledger):
+                    for title, org, body in json.loads((main.BASE/"data/samples.json").read_text(encoding="utf8")):
+                        key, v = main.publish(db, ledger, title, org, body.encode())
+                        ledger.review(key, v, "active", "校级审核员")
+                    db.execute("UPDATE docs SET org_id=o.id FROM orgs o WHERE docs.org=o.name")
+                    for role in ("student", "publisher", "reviewer"):
+                        db.execute("""INSERT INTO users(id,username,display_name,role,org_id,password_hash)
+                                      SELECT %s,%s,%s,%s,org_id,password_hash FROM users WHERE id='admin'""",
+                                   (role,role,role,role))
                 yield
         finally:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(schema))
 
 
-def demo(client, role):
-    response = client.post("/api/v1/auth/demo-login", json={"user_id": "demo-" + role})
+def sign_in(client, role):
+    response = client.post("/api/v1/auth/login", json={"username": role, "password": "first-login"})
     response.raise_for_status()
     return {"Authorization": "Bearer " + response.json()["access_token"]}

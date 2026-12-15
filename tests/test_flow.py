@@ -1,7 +1,7 @@
 import base64
 import json
 import os
-from tests.isolation import isolated, demo
+from tests.isolation import isolated, sign_in
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
@@ -14,9 +14,9 @@ class Flow(unittest.TestCase):
         self.enterContext(isolated())
         self.enterContext(patch.dict(os.environ,LLM_API_KEY=''))
         self.c = self.enterContext(TestClient(main.app))
-        self.publisher = demo(self.c, "publisher")
-        self.reviewer = demo(self.c, "reviewer")
-        self.student = demo(self.c, "student")
+        self.publisher = sign_in(self.c, "publisher")
+        self.reviewer = sign_in(self.c, "reviewer")
+        self.student = sign_in(self.c, "student")
         self.q = '奖学金申请条件是什么？'
         self.key = self.ask()['sources'][0]['id']
 

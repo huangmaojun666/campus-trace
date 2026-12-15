@@ -6,9 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import AwareDatetime, BaseModel
 
 from .auth import (FIELDS, Input, Name, Page, Password, Role, User, audit, current_user,
-                   demo_enabled, paginate, pagination, require_role)
+                   active_org, insert_user, paginate, pagination, require_role)
 from .database import connection
-from .identity import hash_password
 
 router = APIRouter(tags=["管理"])
 admin = Depends(require_role("admin"))
@@ -85,32 +84,20 @@ def changes(body):
     return values
 
 
-def active_org(db, org_id):
-    if not db.execute("SELECT 1 FROM orgs WHERE id=%s AND enabled FOR SHARE", (org_id,)).fetchone():
-        raise HTTPException(404, "机构不存在或已停用")
-
-
 @router.get("/users", response_model_exclude_none=True)
 def users(q: str = "", role: Role | None = None, org_id: str | None = None,
           paging=Depends(pagination), actor=admin) -> Page[User]:
-    query = f"""SELECT {FIELDS} FROM users u WHERE (NOT demo OR %s)
-                AND (username ILIKE %s OR display_name ILIKE %s)
+    query = f"""SELECT {FIELDS} FROM users u WHERE (username ILIKE %s OR display_name ILIKE %s)
                 AND role=coalesce(%s,role) AND org_id=coalesce(%s,org_id)"""
     with connection(snapshot=True) as db:
-        return paginate(db, query, (demo_enabled(), f"%{q}%", f"%{q}%", role, org_id),
+        return paginate(db, query, (f"%{q}%", f"%{q}%", role, org_id),
                         "u.username", paging)
 
 
 @router.post("/users", response_model_exclude_none=True)
 def create_user(body: CreateUser, request: Request, actor=admin) -> User:
     with connection() as db:
-        if body.username == "admin":
-            raise HTTPException(409, "admin 为初始化保留账号")
-        active_org(db, body.org_id)
-        row = db.execute(f"""INSERT INTO users AS u(id,username,display_name,password_hash,role,org_id,account)
-            VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING {FIELDS}""",
-            (uuid4().hex, body.username, body.display_name, hash_password(body.password),
-             body.role, body.org_id, body.account)).fetchone()
+        row = insert_user(db, body, body.role, body.org_id, body.account)
         audit(db, request, actor.id, "user.create", row["id"])
         return row
 
@@ -126,7 +113,7 @@ def edit_user(user_id: str, body: EditUser, request: Request, actor=admin) -> Us
         # 字段只来自禁止额外键的 EditUser 模型。
         assignments = ",".join(f"{key}=%s" for key in fields)
         row = db.execute(f"""UPDATE users AS u SET {assignments}
-            WHERE id=%s AND NOT demo RETURNING {FIELDS}""", (*fields.values(), user_id)).fetchone()
+            WHERE id=%s RETURNING {FIELDS}""", (*fields.values(), user_id)).fetchone()
         if not row:
             raise HTTPException(404, "未找到可编辑账号")
         db.execute("DELETE FROM auth_sessions WHERE user_id=%s", (user_id,))

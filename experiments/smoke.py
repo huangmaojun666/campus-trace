@@ -1,7 +1,6 @@
 """固定样例，仅测试候选片段，不调用模型。"""
 import json
 from tests.isolation import isolated
-from backend.main import initialize, seed
 from backend.main import session, rows, retrieve, publish
 
 def run(db, ledger):
@@ -22,6 +21,5 @@ def run(db, ledger):
 
 if __name__ == "__main__":
     with isolated():
-        initialize(seed)
         with session(write=True) as (db, ledger):
             run(db, ledger)
