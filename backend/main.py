@@ -7,13 +7,19 @@ from contextlib import contextmanager, asynccontextmanager
 from pathlib import Path
 from typing import Literal
 import httpx
-from fastapi import FastAPI, HTTPException
+import psycopg
+from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from . import admin, auth
+from .auth import current_user, require_role, require_org, audit, User
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .knowledge import parse
 from .ledger import LocalLedger
 from .rag import inspect, retrieve, answer
-from .schemas import Answer, DocumentList, Record, Version, errors
+from .schemas import ApiError, Answer, DocumentList, Record, Version, errors
 
 BASE = Path(__file__).resolve().parents[1]
 
@@ -22,16 +28,67 @@ async def lifespan(app):
     initialize(seed)
     yield
 
-app = FastAPI(title="知源 · 校园制度问答", version="0.1", lifespan=lifespan)
+app = FastAPI(title="知源 · 校园制度问答", version="0.2.0", lifespan=lifespan)
 if os.getenv("LEDGER_MODE","local") != "local":
     raise RuntimeError("尚未接入真实链，拒绝以本地模式代替")
+
+
+for router in (auth.router, admin.router):
+    app.include_router(router, prefix="/api/v1", responses={
+        status: {"model": ApiError} for status in (400, 401, 403, 404, 409, 422, 503)
+    })
+
+
+@app.middleware("http")
+async def request_id(request: Request, call_next):
+    request.state.request_id = uuid.uuid4().hex
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request.state.request_id
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def failure(request, status, message):
+    codes = {400:"BAD_REQUEST", 401:"UNAUTHORIZED", 403:"FORBIDDEN", 404:"NOT_FOUND",
+             409:"CONFLICT", 422:"VALIDATION_ERROR", 503:"SERVICE_UNAVAILABLE"}
+    data = dict(code=codes.get(status, f"HTTP_{status}"), message=message,
+                request_id=request.state.request_id)
+    if not request.url.path.startswith("/api/v1/"):
+        data["detail"] = message
+    return JSONResponse(data, status_code=status)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request, exc):
+    return failure(request, exc.status_code, exc.detail)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    return failure(request, 422, "请检查请求字段和格式")
+
+
+@app.exception_handler(psycopg.errors.UniqueViolation)
+async def conflict(request, exc):
+    return failure(request, 409, "名称或账号已使用")
+
+
+@app.exception_handler(psycopg.OperationalError)
+async def unavailable(request, exc):
+    return failure(request, 503, "数据库暂不可用")
 
 
 def rows(db):
     return db.execute("SELECT * FROM docs ORDER BY seq DESC").fetchall()
 
 
-def publish(db, ledger, title, org, raw, pdf=False, key=None):
+def available_rows(db):
+    return db.execute("""SELECT d.* FROM docs d JOIN orgs o ON d.org_id=o.id
+                         WHERE o.enabled ORDER BY d.seq DESC""").fetchall()
+
+
+def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):
     key = key or uuid.uuid4().hex
     versions = [r for r in rows(db) if r["id"]==key]
     if versions:
@@ -44,7 +101,7 @@ def publish(db, ledger, title, org, raw, pdf=False, key=None):
         raise ValueError("解析失败，请使用 UTF-8 文本或文字型 PDF") from exc
     v = len(versions)+1
     db.execute("""INSERT INTO docs(id,v,title,org,author,raw,chunks)
-                  VALUES(%s,%s,%s,%s,%s,%s,%s)""",(key,v,title,org,org+"发布员",raw,json.dumps(chunks,ensure_ascii=False)))
+                  VALUES(%s,%s,%s,%s,%s,%s,%s)""",(key,v,title,org,author or org+"发布员",raw,json.dumps(chunks,ensure_ascii=False)))
     ledger.register(db.execute("SELECT * FROM docs WHERE id=%s AND v=%s",(key,v)).fetchone())
     return key,v
 
@@ -67,7 +124,7 @@ def session(write=False):
 
 class Upload(BaseModel):
     title: str = Field(min_length=1,max_length=80)
-    org: Literal["教务处","学生处","计算机学院"]
+    org: str = Field(min_length=1, max_length=120)
     id: str | None = Field(None, description="新建省略，换版传原文档 id")
     content: str = Field(max_length=2800000, description="文件原始字节的 Base64")
     pdf: bool = False
@@ -82,22 +139,39 @@ class Question(BaseModel):
 
 
 @app.get("/api/documents", response_model=DocumentList, summary="列出全部文档版本与校验结果")
-def documents():
+def documents(user: User = Depends(current_user)):
     with session() as (db,ledger):
-        return {"ledger":ledger.mode,"items":[{**inspect(r,ledger),"preview":"\n".join(json.loads(r["chunks"]))} for r in rows(db)]}
+        items = []
+        for row in (available_rows(db) if user.role == "student" else rows(db)):
+            info = inspect(row, ledger)
+            if user.role == "student" and (info["status"] != "active" or not info["valid"]):
+                continue
+            if user.role in ("publisher","reviewer") and row["org_id"] != user.org_id:
+                continue
+            items.append({**info, "preview":"\n".join(json.loads(row["chunks"]))})
+        return {"ledger":ledger.mode, "items":items}
 
 
 @app.post("/api/documents", response_model=Version, summary="新建文档或提交新版本",
           responses=errors({400:"文件、标题无效或已有待审版本",404:"原文档不存在"}))
-def upload(data:Upload):
+def upload(data: Upload, request: Request, user: User = Depends(require_role("publisher"))):
     with session(write=True) as (db,ledger):
-        if data.id and not any(r["id"]==data.id for r in rows(db)):
-            raise HTTPException(404,"原文档不存在")
+        org = db.execute("SELECT name FROM orgs WHERE id=%s", (user.org_id,)).fetchone()
+        if data.org != org["name"]:
+            raise HTTPException(403, "仅可提交本机构文件")
+        if data.id:
+            old = db.execute("SELECT org_id FROM docs WHERE id=%s LIMIT 1", (data.id,)).fetchone()
+            if not old:
+                raise HTTPException(404,"原文档不存在")
+            require_org(user, old["org_id"])
         try:
             raw = base64.b64decode(data.content,validate=True)
             if not data.title.strip() or len(raw)>2*1024*1024:
                 raise ValueError("请填写标题，文件上限 2 MiB")
-            key,v = publish(db,ledger,data.title.strip(),data.org,raw,data.pdf,data.id)
+            key,v = publish(db,ledger,data.title.strip(),data.org,raw,data.pdf,data.id,user.username)
+            db.execute("UPDATE docs SET org_id=%s,author_id=%s WHERE id=%s AND v=%s",
+                       (user.org_id,user.id,key,v))
+            audit(db, request, user.id, "document.publish", f"{key}/{v}")
             return {"id":key,"v":v}
         except ValueError as e:
             raise HTTPException(400,str(e))
@@ -105,15 +179,19 @@ def upload(data:Upload):
 
 @app.post("/api/documents/{key}/{v}/review", response_model=Record, summary="批准、驳回或废止指定版本",
           responses=errors({404:"未找到该版本",409:"校验失败或版本状态冲突"}))
-def review(key:str,v:int,body:Review):
+def review(key:str,v:int,body: Review, request: Request, user: User = Depends(require_role("reviewer"))):
     with session(write=True) as (db,ledger):
         row = db.execute("SELECT * FROM docs WHERE id=%s AND v=%s",(key,v)).fetchone()
         if not row:
             raise HTTPException(404,"未找到该版本")
+        require_org(user, row["org_id"])
+        if row["author_id"] == user.id:
+            raise HTTPException(403, "禁止自审")
         if body.action=="active" and not inspect(row,ledger)["valid"]:
             raise HTTPException(409,"内容校验失败")
         try:
-            ledger.review(key,v,body.action,"校级审核员")
+            ledger.review(key,v,body.action,user.username)
+            audit(db, request, user.id, "document."+body.action, f"{key}/{v}")
         except ValueError as e:
             raise HTTPException(409,str(e))
         return inspect(row,ledger)
@@ -121,9 +199,12 @@ def review(key:str,v:int,body:Review):
 
 @app.post("/api/ask", response_model=Answer, summary="检索有效条文并返回回答与引用",
           responses=errors({502:"模型配置或调用异常"}))
-def ask(data:Question):
+def ask(data: Question, user: User = Depends(current_user)):
     with session() as (db,ledger):
-        hits = retrieve(rows(db),ledger,data.question)
+        metrics = dict(checks=0, verified=0, blocked=0)
+        hits = retrieve(available_rows(db),ledger,data.question,metrics=metrics)
+        db.execute("""INSERT INTO question_metrics(checks,verified,blocked)
+                      VALUES(%(checks)s,%(verified)s,%(blocked)s)""", metrics)
     try:
         return answer(data.question,hits)
     except (KeyError,IndexError,ValueError,httpx.HTTPError):

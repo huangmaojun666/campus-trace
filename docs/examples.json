@@ -5,13 +5,13 @@
     "path": "/api/documents",
     "body": {
       "title": "自习室管理办法",
-      "org": "教务处",
+      "org": "学生处",
       "content": "6Ieq5Lmg5a6k5byA5pS+6Iez5pma5LiK5Lmd54K544CC",
       "pdf": false
     },
     "status": 200,
     "response": {
-      "id": "5dabdec535e44c1db569172947a238db",
+      "id": "6ac57de3888b4c1a97b4f71a8f312a63",
       "v": 1
     }
   },
@@ -25,63 +25,29 @@
       "ledger": "本地模拟账本",
       "items": [
         {
-          "id": "5dabdec535e44c1db569172947a238db",
+          "id": "6ac57de3888b4c1a97b4f71a8f312a63",
           "v": 1,
           "title": "自习室管理办法",
-          "org": "教务处",
-          "author": "教务处发布员",
-          "created": "2026-12-15 06:25:27",
+          "org": "学生处",
+          "author": "demo-publisher",
+          "created": "2026-12-15 07:51:36",
           "status": "pending",
           "reviewer": null,
           "file_hash": "6dfaa931cb847fe6eee0f4c173ebbe380f1114198fc4479d3e7aa1bb443622d3",
           "merkle": "b9c4a584e410c6f1d9a54a17ef9ecb40a3b0ca3885dec961a0b31fd418734032",
-          "meta_hash": "ffe638498c14a864215d8549e3f00cf5979b41c41581893a7d31050da04787c1",
+          "meta_hash": "d3ffbfe8ba0d52c03187b7cf76249a4ee8ee8b6c3881ad98824b7360f2d3be12",
           "actual_hash": "6dfaa931cb847fe6eee0f4c173ebbe380f1114198fc4479d3e7aa1bb443622d3",
           "actual_root": "b9c4a584e410c6f1d9a54a17ef9ecb40a3b0ca3885dec961a0b31fd418734032",
           "valid": true,
           "preview": "自习室开放至晚上九点。"
         },
         {
-          "id": "53e010ba534d49c497cd7f452bbdaf4a",
-          "v": 1,
-          "title": "实验室开放管理办法",
-          "org": "计算机学院",
-          "author": "计算机学院发布员",
-          "created": "2026-12-15 06:25:27",
-          "status": "active",
-          "reviewer": "校级审核员",
-          "file_hash": "9dd4e69df2f73c2667290d9f946674aabd1a39cb274d2ed5221712fe8a779a11",
-          "merkle": "28dcac492e18048c60f5fd34a965cd57c855fd399027748cac676d7097f0e8b8",
-          "meta_hash": "70ce954ce2ede0b895883cfa93484f39a4568789a95b95c5badd9a49808727dc",
-          "actual_hash": "9dd4e69df2f73c2667290d9f946674aabd1a39cb274d2ed5221712fe8a779a11",
-          "actual_root": "28dcac492e18048c60f5fd34a965cd57c855fd399027748cac676d7097f0e8b8",
-          "valid": true,
-          "preview": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。"
-        },
-        {
-          "id": "e51303b187bb4837bc02ae2e4703e65d",
-          "v": 1,
-          "title": "本科生请假规定",
-          "org": "教务处",
-          "author": "教务处发布员",
-          "created": "2026-12-15 06:25:27",
-          "status": "active",
-          "reviewer": "校级审核员",
-          "file_hash": "fa935119d183f1257b82665d27f666bbb63f34c6de8e9e6d6d23772cafbf448e",
-          "merkle": "d5bf1cded0e87ba72fc62cb51df8513d56683b4634242a2d34fd614e017a8dee",
-          "meta_hash": "66d829499e555c318bfd9f8a66b96df2ab7441b07929cd290b875f7bc576d957",
-          "actual_hash": "fa935119d183f1257b82665d27f666bbb63f34c6de8e9e6d6d23772cafbf448e",
-          "actual_root": "d5bf1cded0e87ba72fc62cb51df8513d56683b4634242a2d34fd614e017a8dee",
-          "valid": true,
-          "preview": "学生请假超过 3 天，须经所在学院审批。"
-        },
-        {
-          "id": "439fb5b4399c48499cc01f84d0dbca21",
+          "id": "eaddd74218b546a89287dd1dce3e521a",
           "v": 1,
           "title": "奖学金评审办法",
           "org": "学生处",
           "author": "学生处发布员",
-          "created": "2026-12-15 06:25:27",
+          "created": "2026-12-15 07:51:36",
           "status": "active",
           "reviewer": "校级审核员",
           "file_hash": "8ef7a9270e76350e8426e4264b09bdf1e2674637a02adac3a4a4bc764671b1dd",
@@ -98,23 +64,23 @@
   {
     "name": "通过",
     "method": "POST",
-    "path": "/api/documents/5dabdec535e44c1db569172947a238db/1/review",
+    "path": "/api/documents/6ac57de3888b4c1a97b4f71a8f312a63/1/review",
     "body": {
       "action": "active"
     },
     "status": 200,
     "response": {
-      "id": "5dabdec535e44c1db569172947a238db",
+      "id": "6ac57de3888b4c1a97b4f71a8f312a63",
       "v": 1,
       "title": "自习室管理办法",
-      "org": "教务处",
-      "author": "教务处发布员",
-      "created": "2026-12-15 06:25:27",
+      "org": "学生处",
+      "author": "demo-publisher",
+      "created": "2026-12-15 07:51:36",
       "status": "active",
-      "reviewer": "校级审核员",
+      "reviewer": "demo-reviewer",
       "file_hash": "6dfaa931cb847fe6eee0f4c173ebbe380f1114198fc4479d3e7aa1bb443622d3",
       "merkle": "b9c4a584e410c6f1d9a54a17ef9ecb40a3b0ca3885dec961a0b31fd418734032",
-      "meta_hash": "ffe638498c14a864215d8549e3f00cf5979b41c41581893a7d31050da04787c1",
+      "meta_hash": "d3ffbfe8ba0d52c03187b7cf76249a4ee8ee8b6c3881ad98824b7360f2d3be12",
       "actual_hash": "6dfaa931cb847fe6eee0f4c173ebbe380f1114198fc4479d3e7aa1bb443622d3",
       "actual_root": "b9c4a584e410c6f1d9a54a17ef9ecb40a3b0ca3885dec961a0b31fd418734032",
       "valid": true
@@ -123,12 +89,15 @@
   {
     "name": "重复通过",
     "method": "POST",
-    "path": "/api/documents/5dabdec535e44c1db569172947a238db/1/review",
+    "path": "/api/documents/6ac57de3888b4c1a97b4f71a8f312a63/1/review",
     "body": {
       "action": "active"
     },
     "status": 409,
     "response": {
+      "code": "CONFLICT",
+      "message": "版本状态已变化",
+      "request_id": "49db26ded3684fdbb6b91edb1bd59fbd",
       "detail": "版本状态已变化"
     }
   },
@@ -145,17 +114,17 @@
       "answer": "[1] 自习室开放至晚上九点。\n[2] 实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
       "sources": [
         {
-          "id": "5dabdec535e44c1db569172947a238db",
+          "id": "6ac57de3888b4c1a97b4f71a8f312a63",
           "v": 1,
           "title": "自习室管理办法",
-          "org": "教务处",
-          "author": "教务处发布员",
-          "created": "2026-12-15 06:25:27",
+          "org": "学生处",
+          "author": "demo-publisher",
+          "created": "2026-12-15 07:51:36",
           "status": "active",
-          "reviewer": "校级审核员",
+          "reviewer": "demo-reviewer",
           "file_hash": "6dfaa931cb847fe6eee0f4c173ebbe380f1114198fc4479d3e7aa1bb443622d3",
           "merkle": "b9c4a584e410c6f1d9a54a17ef9ecb40a3b0ca3885dec961a0b31fd418734032",
-          "meta_hash": "ffe638498c14a864215d8549e3f00cf5979b41c41581893a7d31050da04787c1",
+          "meta_hash": "d3ffbfe8ba0d52c03187b7cf76249a4ee8ee8b6c3881ad98824b7360f2d3be12",
           "actual_hash": "6dfaa931cb847fe6eee0f4c173ebbe380f1114198fc4479d3e7aa1bb443622d3",
           "actual_root": "b9c4a584e410c6f1d9a54a17ef9ecb40a3b0ca3885dec961a0b31fd418734032",
           "valid": true,
@@ -164,12 +133,12 @@
           "score": 0.5916
         },
         {
-          "id": "53e010ba534d49c497cd7f452bbdaf4a",
+          "id": "acac7e97e48846fc874aad1831c43ca0",
           "v": 1,
           "title": "实验室开放管理办法",
           "org": "计算机学院",
           "author": "计算机学院发布员",
-          "created": "2026-12-15 06:25:27",
+          "created": "2026-12-15 07:51:36",
           "status": "active",
           "reviewer": "校级审核员",
           "file_hash": "9dd4e69df2f73c2667290d9f946674aabd1a39cb274d2ed5221712fe8a779a11",
@@ -191,14 +160,14 @@
     "path": "/api/documents",
     "body": {
       "title": "自习室管理办法",
-      "org": "教务处",
+      "org": "学生处",
       "content": "6Ieq5Lmg5a6k5byA5pS+6Iez5pma5LiK5Y2B54K544CC",
       "pdf": false,
-      "id": "5dabdec535e44c1db569172947a238db"
+      "id": "6ac57de3888b4c1a97b4f71a8f312a63"
     },
     "status": 200,
     "response": {
-      "id": "5dabdec535e44c1db569172947a238db",
+      "id": "6ac57de3888b4c1a97b4f71a8f312a63",
       "v": 2
     }
   },
@@ -208,36 +177,39 @@
     "path": "/api/documents",
     "body": {
       "title": "自习室管理办法",
-      "org": "教务处",
+      "org": "学生处",
       "content": "6Ieq5Lmg5a6k5byA5pS+6Iez5pma5LiK5Y2B54K544CC",
       "pdf": false,
-      "id": "5dabdec535e44c1db569172947a238db"
+      "id": "6ac57de3888b4c1a97b4f71a8f312a63"
     },
     "status": 400,
     "response": {
+      "code": "BAD_REQUEST",
+      "message": "已有待审核版本",
+      "request_id": "5c1f4b8b55f84b249a8da6417c8e6fac",
       "detail": "已有待审核版本"
     }
   },
   {
     "name": "驳回",
     "method": "POST",
-    "path": "/api/documents/5dabdec535e44c1db569172947a238db/2/review",
+    "path": "/api/documents/6ac57de3888b4c1a97b4f71a8f312a63/2/review",
     "body": {
       "action": "rejected"
     },
     "status": 200,
     "response": {
-      "id": "5dabdec535e44c1db569172947a238db",
+      "id": "6ac57de3888b4c1a97b4f71a8f312a63",
       "v": 2,
       "title": "自习室管理办法",
-      "org": "教务处",
-      "author": "教务处发布员",
-      "created": "2026-12-15 06:25:27",
+      "org": "学生处",
+      "author": "demo-publisher",
+      "created": "2026-12-15 07:51:36",
       "status": "rejected",
-      "reviewer": "校级审核员",
+      "reviewer": "demo-reviewer",
       "file_hash": "cadea946ce29e44ac6cff69d8eaa33a3585c3cd8a8541d3240969ce7f4eeafd7",
       "merkle": "bb0c6e78922ad481cc2ccd90323605073fa78cb1d7af77a73f8346ecb9110b7d",
-      "meta_hash": "ffe638498c14a864215d8549e3f00cf5979b41c41581893a7d31050da04787c1",
+      "meta_hash": "d3ffbfe8ba0d52c03187b7cf76249a4ee8ee8b6c3881ad98824b7360f2d3be12",
       "actual_hash": "cadea946ce29e44ac6cff69d8eaa33a3585c3cd8a8541d3240969ce7f4eeafd7",
       "actual_root": "bb0c6e78922ad481cc2ccd90323605073fa78cb1d7af77a73f8346ecb9110b7d",
       "valid": true
@@ -246,23 +218,23 @@
   {
     "name": "废止",
     "method": "POST",
-    "path": "/api/documents/5dabdec535e44c1db569172947a238db/1/review",
+    "path": "/api/documents/6ac57de3888b4c1a97b4f71a8f312a63/1/review",
     "body": {
       "action": "revoked"
     },
     "status": 200,
     "response": {
-      "id": "5dabdec535e44c1db569172947a238db",
+      "id": "6ac57de3888b4c1a97b4f71a8f312a63",
       "v": 1,
       "title": "自习室管理办法",
-      "org": "教务处",
-      "author": "教务处发布员",
-      "created": "2026-12-15 06:25:27",
+      "org": "学生处",
+      "author": "demo-publisher",
+      "created": "2026-12-15 07:51:36",
       "status": "revoked",
-      "reviewer": "校级审核员",
+      "reviewer": "demo-reviewer",
       "file_hash": "6dfaa931cb847fe6eee0f4c173ebbe380f1114198fc4479d3e7aa1bb443622d3",
       "merkle": "b9c4a584e410c6f1d9a54a17ef9ecb40a3b0ca3885dec961a0b31fd418734032",
-      "meta_hash": "ffe638498c14a864215d8549e3f00cf5979b41c41581893a7d31050da04787c1",
+      "meta_hash": "d3ffbfe8ba0d52c03187b7cf76249a4ee8ee8b6c3881ad98824b7360f2d3be12",
       "actual_hash": "6dfaa931cb847fe6eee0f4c173ebbe380f1114198fc4479d3e7aa1bb443622d3",
       "actual_root": "b9c4a584e410c6f1d9a54a17ef9ecb40a3b0ca3885dec961a0b31fd418734032",
       "valid": true
@@ -281,12 +253,12 @@
       "answer": "[1] 实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
       "sources": [
         {
-          "id": "53e010ba534d49c497cd7f452bbdaf4a",
+          "id": "acac7e97e48846fc874aad1831c43ca0",
           "v": 1,
           "title": "实验室开放管理办法",
           "org": "计算机学院",
           "author": "计算机学院发布员",
-          "created": "2026-12-15 06:25:27",
+          "created": "2026-12-15 07:51:36",
           "status": "active",
           "reviewer": "校级审核员",
           "file_hash": "9dd4e69df2f73c2667290d9f946674aabd1a39cb274d2ed5221712fe8a779a11",
@@ -319,12 +291,15 @@
   {
     "name": "版本不存在",
     "method": "POST",
-    "path": "/api/documents/5dabdec535e44c1db569172947a238db/3/review",
+    "path": "/api/documents/6ac57de3888b4c1a97b4f71a8f312a63/3/review",
     "body": {
       "action": "active"
     },
     "status": 404,
     "response": {
+      "code": "NOT_FOUND",
+      "message": "未找到该版本",
+      "request_id": "b35d17ed4c0d4cb0a7b38f32b284b636",
       "detail": "未找到该版本"
     }
   },
@@ -334,13 +309,16 @@
     "path": "/api/documents",
     "body": {
       "title": "自习室管理办法",
-      "org": "教务处",
+      "org": "学生处",
       "content": "6Ieq5Lmg5a6k5byA5pS+6Iez5pma5LiK5Lmd54K544CC",
       "pdf": false,
       "id": "missing"
     },
     "status": 404,
     "response": {
+      "code": "NOT_FOUND",
+      "message": "原文档不存在",
+      "request_id": "5bd79bd78118488da660fa9536d89283",
       "detail": "原文档不存在"
     }
   },
@@ -353,20 +331,10 @@
     },
     "status": 422,
     "response": {
-      "detail": [
-        {
-          "type": "string_too_short",
-          "loc": [
-            "body",
-            "question"
-          ],
-          "msg": "String should have at least 2 characters",
-          "input": "a",
-          "ctx": {
-            "min_length": 2
-          }
-        }
-      ]
+      "code": "VALIDATION_ERROR",
+      "message": "请检查请求字段和格式",
+      "request_id": "7169b70e5774408c92d9c159004fc978",
+      "detail": "请检查请求字段和格式"
     }
   },
   {
@@ -378,6 +346,9 @@
     },
     "status": 502,
     "response": {
+      "code": "HTTP_502",
+      "message": "请检查模型地址、密钥和模型名称",
+      "request_id": "2f4a78b2db0b449d891a8f26d61e4564",
       "detail": "请检查模型地址、密钥和模型名称"
     }
   }

@@ -1,0 +1,144 @@
+import base64
+import os
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from backend import main
+from tests.isolation import demo, isolated
+
+V1 = "/api/v1"
+
+
+class Identity(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(isolated())
+        self.enterContext(patch.dict(os.environ, LLM_API_KEY=""))
+        self.c = self.enterContext(TestClient(main.app))
+        self.admin = demo(self.c, "admin")
+        self.student = demo(self.c, "student")
+        self.publisher = demo(self.c, "publisher")
+        self.reviewer = demo(self.c, "reviewer")
+        self.credentials = dict(username="test-user", password="test-password")
+        self.body = dict(**self.credentials, display_name="测试账号", role="publisher", org_id="student-office")
+        self.file = dict(title="校规", org="学生处", content=base64.b64encode(b"new content").decode())
+
+    def call(self, method, path, status=200, headers=None, **kwargs):
+        response = self.c.request(method, V1 + path, headers=self.admin if headers is None else headers, **kwargs)
+        self.assertEqual(response.status_code, status, response.text)
+        data = response.json()
+        if status >= 400:
+            self.assertEqual(set(data), {"code", "message", "request_id"})
+            self.assertEqual(data["request_id"], response.headers["X-Request-ID"])
+        return data
+
+    def login(self):
+        session = self.call("POST", "/auth/login", headers={}, json=self.credentials)
+        self.assertNotIn("password", str(session))
+        return {"Authorization": "Bearer " + session["access_token"]}
+
+    def test_bootstrap(self):
+        with patch.dict(os.environ, DEMO_MODE="false", INITIAL_ADMIN_PASSWORD="first-login"):
+            main.initialize(main.seed)
+            self.credentials = dict(username="admin",password="first-login")
+            headers = self.login()
+            self.assertEqual(self.call("GET","/users",headers=headers)["total"],1)
+            self.call("PATCH","/orgs/academic",headers=headers,json={"enabled":False})
+            self.assertEqual(len(self.c.get("/api/documents",headers=headers).json()["items"]),3)
+        items = self.c.get("/api/documents",headers=self.student).json()["items"]
+        self.assertEqual(len(items),2)
+        self.assertFalse(self.c.post("/api/ask",headers=self.student,
+                                     json={"question":"请假超过几天需要审批？"}).json()["sources"])
+
+    def test_session(self):
+        self.call("POST", "/users", json=self.body)
+        self.call("POST", "/auth/login", 401, {}, json=dict(self.credentials, password="wrong"))
+        first, second = self.login(), self.login()
+        self.assertEqual(self.call("GET", "/auth/me", headers=first)["role"], "publisher")
+        self.assertTrue(self.call("POST", "/auth/logout", headers=first)["ok"])
+        self.call("POST", "/auth/logout", 401, first)
+        self.call("GET", "/auth/me", 401, first)
+        self.call("GET", "/auth/me", headers=second)
+        with main.connection() as db:
+            db.execute("UPDATE auth_sessions SET expires_at=now()")
+        self.call("GET", "/auth/me", 401, second)
+
+    def test_demo(self):
+        users = self.call("GET", "/auth/demo-accounts", headers={})
+        self.assertEqual(len(users["items"]), 4)
+        uid = self.call("POST", "/users", json=self.body)["id"]
+        self.call("POST", "/auth/demo-login", 404, {}, json={"user_id":uid})
+        self.call("POST", "/auth/demo-login", 422, {}, json={"user_id":"demo-student","role":"admin"})
+        with patch.dict(os.environ, DEMO_MODE="false"):
+            self.call("GET", "/auth/demo-accounts", 404, {})
+            self.call("POST", "/auth/demo-login", 404, {}, json={"user_id":"demo-student"})
+            self.call("GET", "/auth/me", 401, self.student)
+            self.login()
+
+    def test_users(self):
+        uid = self.call("POST", "/users", json=self.body)["id"]
+        self.call("POST", "/users", 409, json=self.body)
+        self.call("GET", "/users", 403, self.student)
+        users = self.call("GET", "/users?q=test&role=publisher&org_id=student-office&size=1")
+        self.assertEqual(users["total"], 1)
+        self.assertNotIn("password", str(users))
+        self.call("PATCH", "/users/"+uid, 400, json={})
+        headers = self.login()
+        self.call("PATCH", "/users/"+uid, json={"enabled":False,"account":"example"})
+        self.call("GET", "/auth/me", 401, headers)
+        self.call("POST", "/auth/login", 401, {}, json=self.credentials)
+
+    def test_orgs(self):
+        self.call("GET", "/orgs", 401, {})
+        self.call("GET", "/orgs?size=101", 422)
+        self.call("POST", "/orgs", 403, self.publisher, json={"name":"测试处"})
+        org = self.call("POST", "/orgs", json={"name":"测试处"})["id"]
+        self.call("POST", "/orgs", 409, json={"name":"测试处"})
+        self.call("PATCH", "/orgs/"+org, 400, json={})
+        self.call("POST", "/users", json=dict(self.body, org_id=org))
+        headers = self.login()
+        self.call("PATCH", "/orgs/"+org, json={"enabled":False})
+        self.call("GET", "/auth/me", 401, headers)
+        self.assertEqual(self.call("GET", "/orgs", headers=self.student)["total"], 3)
+        self.call("PATCH", "/orgs/student-office", json={"name":"学工处"})
+        main.initialize(main.seed)
+        self.assertTrue(all(d["valid"] for d in self.c.get("/api/documents",headers=self.publisher).json()["items"]))
+
+    def test_permissions(self):
+        docs = "/api/documents"
+        self.assertEqual(self.c.get(docs).status_code, 401)
+        self.assertEqual(self.c.post("/api/ask",json={"question":"校规"}).status_code, 401)
+        items = self.c.get(docs, headers=self.student).json()["items"]
+        other = next(d["id"] for d in items if d["org"] == "教务处")
+        for file in (dict(self.file,org="教务处"),dict(self.file,id=other)):
+            self.assertEqual(self.c.post(docs,headers=self.publisher,json=file).status_code, 403)
+        for headers in (self.admin,self.student,self.reviewer):
+            self.assertEqual(self.c.post(docs, headers=headers, json=self.file).status_code, 403)
+        uid = self.call("POST", "/users", json=self.body)["id"]
+        key = self.c.post(docs,headers=self.login(),json=self.file).json()["id"]
+        self.assertEqual(len(self.c.get(docs,headers=self.student).json()["items"]),3)
+        self.call("PATCH","/users/"+uid,json={"role":"reviewer"})
+        for headers in (self.admin,self.student,self.publisher,self.login()):
+            self.assertEqual(self.c.post(f"{docs}/{key}/1/review", headers=headers,
+                                         json={"action":"active"}).status_code,403)
+        self.assertEqual(self.c.post(f"{docs}/{other}/1/review", headers=self.reviewer,
+                                     json={"action":"revoked"}).status_code,403)
+
+    def test_stats_and_audit(self):
+        self.call("GET", "/dashboard",403,self.publisher)
+        self.call("GET", "/audit-logs",403,self.student)
+        self.call("GET", "/dashboard?days=0",422)
+        key = self.c.get("/api/documents",headers=self.publisher).json()["items"][0]["id"]
+        response = self.c.post("/api/documents",headers=self.publisher,json=dict(self.file,id=key))
+        self.c.post("/api/ask",headers=self.student,json={"question":"奖学金申请条件是什么？"})
+        stats = self.call("GET", "/dashboard?days=2")
+        self.assertEqual([stats[k] for k in ("documents","questions","verified","checks","blocked")],[3,1,4,4,1])
+        self.assertEqual(len(stats["daily"]),2)
+        self.assertEqual(stats["daily"][-1]["questions"],1)
+        path = f"/audit-logs?actor_id=demo-publisher&action=document.publish&target={key}/2"
+        events = self.call("GET",path)
+        event = events["items"][0]
+        self.assertEqual(event["request_id"],response.headers["X-Request-ID"])
+        self.assertEqual(self.call("GET",path+"&until="+event["created_at"])["total"],0)
+        self.assertEqual(self.call("GET",path+"&since="+event["created_at"])["total"],1)
+        self.assertNotIn(self.publisher["Authorization"].split()[1],str(events))

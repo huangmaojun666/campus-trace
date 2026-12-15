@@ -44,7 +44,13 @@ class Answer(BaseModel):
     sources: list[Source] = Field(max_length=3)
 
 
-class ErrorDetail(BaseModel):
+class ApiError(BaseModel):
+    code: str
+    message: str
+    request_id: str
+
+
+class ErrorDetail(ApiError):
     detail: str
 
 
