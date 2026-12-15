@@ -1,4 +1,4 @@
-### 在 VS Code REST Client / JetBrains HTTP Client 中打开。
+### 6号学生端对接使用；在 VS Code REST Client / JetBrains HTTP Client 中打开。
 ### 目标 v1：部分接口尚待成员实现，实际状态见接口任务表。
 @baseUrl = http://127.0.0.1:8080/api/v1
 @token = REPLACE_WITH_ACCESS_TOKEN
@@ -6,6 +6,7 @@
 @docId = REPLACE_WITH_DOC_ID
 @version = 1
 @chatId = REPLACE_WITH_CHAT_ID
+@txHash = REPLACE_WITH_REAL_TX_HASH
 
 ### A12 学生注册；只发送用户名、密码，成功自动登录。
 POST {{baseUrl}}/auth/register
@@ -65,8 +66,8 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/documents/{{docId}}/events?v={{version}}&page=1&size=20
 Authorization: Bearer {{token}}
 
-### B01 local 模式预期 503 CHAIN_DISABLED，不返回虚拟高度。
-GET {{baseUrl}}/chain/overview
+### B04 来源对应的真实回执；仅在 fisco 且存在 tx_hash 时查询。
+GET {{baseUrl}}/chain/transactions/{{txHash}}
 Authorization: Bearer {{token}}
 
 ### A12 异常样例：附带姓名/权限字段应返回 422。
@@ -74,3 +75,24 @@ POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {"username":"student02","password":"example-pass-123","display_name":"不接收此字段","role":"admin"}
+
+
+### K03 当前知识库详情（4号）。
+GET {{baseUrl}}/knowledge-bases/{{kbId}}
+Authorization: Bearer {{token}}
+
+### D06 下载有权读取的原文件（4号），检查 Content-Type / Content-Disposition。
+GET {{baseUrl}}/documents/{{docId}}/versions/{{version}}/file
+Authorization: Bearer {{token}}
+
+### Q02 本人会话列表（5号）。
+GET {{baseUrl}}/chats?page=1&size=20
+Authorization: Bearer {{token}}
+
+### Q04 删除专门创建的测试会话（5号）。
+DELETE {{baseUrl}}/chats/{{chatId}}
+Authorization: Bearer {{token}}
+
+### A03 注销（1号）；最后执行，之后旧令牌访问 me 应为401。
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token}}

@@ -18,6 +18,6 @@ describe('团队契约文件一致性', () => {
     expect(find('A12').response.user.display_name).toBe(find('A12').request.username)
     for (const id of ['K01','D01','Q03','V03']) expect(Object.keys(find(id).response).sort()).toEqual(['items','page','size','total'])
     expect(find('Q05-refused').response.sources).toEqual([])
-    expect(find('B01-local').http_status).toBe(503)
+    expect(find('B04-chain-unavailable').http_status).toBe(503)
   })
 })

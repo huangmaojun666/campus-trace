@@ -1,7 +1,7 @@
 {
   "contract_version": "1.1.0-draft",
   "mock": true,
-  "notice": "全部为接口格式占位样例，示例密码不是现有账号；示例哈希与证明路径不具密码学意义；目标业务是否已实现见接口任务表。",
+  "notice": "6号学生端消费的接口格式样例，全部为Mock占位数据。服务提供方为1至5号；与7号的组件/工程协作见6号成员对接清单。密码不是现有账号；示例哈希、证明与交易不具密码学或真实链意义。",
   "cases": [
     {
       "interface_id": "A12",
@@ -24,7 +24,8 @@
           "org_id": "student-office",
           "enabled": true
         }
-      }
+      },
+      "provider_member": 1
     },
     {
       "interface_id": "A12-invalid",
@@ -40,7 +41,8 @@
         "code": "VALIDATION_ERROR",
         "message": "请检查请求字段和格式",
         "request_id": "r-example"
-      }
+      },
+      "provider_member": 1
     },
     {
       "interface_id": "K01",
@@ -62,7 +64,8 @@
         "page": 1,
         "size": 20,
         "total": 1
-      }
+      },
+      "provider_member": 4
     },
     {
       "interface_id": "D01",
@@ -84,7 +87,8 @@
         "page": 1,
         "size": 20,
         "total": 1
-      }
+      },
+      "provider_member": 4
     },
     {
       "interface_id": "D05",
@@ -111,7 +115,8 @@
         },
         "text": "申请条件为专业前10%，且无纪律处分。",
         "chunk_count": 1
-      }
+      },
+      "provider_member": 4
     },
     {
       "interface_id": "Q05",
@@ -142,7 +147,8 @@
           }
         ],
         "elapsed_ms": 420
-      }
+      },
+      "provider_member": 5
     },
     {
       "interface_id": "Q05-refused",
@@ -161,7 +167,8 @@
         "answer": "没有匹配的有效依据，暂时无法回答。",
         "sources": [],
         "elapsed_ms": 200
-      }
+      },
+      "provider_member": 5
     },
     {
       "interface_id": "Q03",
@@ -198,7 +205,8 @@
         "page": 1,
         "size": 20,
         "total": 1
-      }
+      },
+      "provider_member": 5
     },
     {
       "interface_id": "V01",
@@ -219,7 +227,8 @@
         "approved": true,
         "checked_at": "2026-12-15T02:30:00Z",
         "reasons": []
-      }
+      },
+      "provider_member": 3
     },
     {
       "interface_id": "V02",
@@ -240,7 +249,8 @@
         ],
         "root": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
         "proof_ok": true
-      }
+      },
+      "provider_member": 3
     },
     {
       "interface_id": "V03",
@@ -261,19 +271,56 @@
         "page": 1,
         "size": 20,
         "total": 1
-      }
+      },
+      "provider_member": 3
     },
     {
-      "interface_id": "B01-local",
+      "interface_id": "B04-chain-unavailable",
       "method": "GET",
-      "path": "/api/v1/chain/overview",
+      "path": "/api/v1/chain/transactions/0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
       "request": null,
       "http_status": 503,
       "response": {
-        "code": "CHAIN_DISABLED",
-        "message": "当前为本地模拟账本，未启用真实联盟链",
+        "code": "CHAIN_UNAVAILABLE",
+        "message": "链服务暂不可用，无法获取回执",
         "request_id": "r-example"
+      },
+      "provider_member": 2
+    },
+    {
+      "interface_id": "B04",
+      "provider_member": 2,
+      "method": "GET",
+      "path": "/api/v1/chain/transactions/0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "hash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "block_number": 101,
+        "contract": "0x1111111111111111111111111111111111111111",
+        "actor": "publisher-example",
+        "success": true,
+        "events": [
+          {
+            "action": "发布并审核",
+            "actor": "学生处",
+            "occurred_at": "2026-12-01T03:00:00Z",
+            "v": 1,
+            "ledger": "fisco",
+            "tx_hash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "block_number": 101
+          }
+        ]
       }
     }
-  ]
+  ],
+  "consumer_member": 6,
+  "api_providers": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "frontend_collaborator": 7
 }
