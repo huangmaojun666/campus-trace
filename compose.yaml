@@ -2,6 +2,8 @@ name: campus-trace
 services:
   db:
     image: postgres:17
+    ports:
+      - "127.0.0.1:15432:5432"
     environment:
       POSTGRES_USER: campus
       POSTGRES_DB: campus

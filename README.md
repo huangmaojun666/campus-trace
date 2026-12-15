@@ -155,6 +155,17 @@ RAG 指检索增强生成。当前原型先筛选状态为 `active` 且三项摘
 
 ## 代码与协作
 
+### PR 自动检查
+
+[PR checks](.github/workflows/pr-checks.yml) 在 PR 创建、重新打开或更新提交时并行运行两项检查。同一 PR 有新提交时会取消旧任务。
+
+| 检查名称 | 验证内容 |
+| --- | --- |
+| Frontend and contracts | Node.js 24 按锁文件安装依赖，构建 Vue 前端、编译 Solidity 合约，确认首页、ABI 和字节码均非空 |
+| Docker and PostgreSQL tests | 构建并启动容器，检查首页与 OpenAPI，运行全部后端测试、版本校验实验和接口样例 |
+
+检查使用独立的 PostgreSQL、模拟账本和离线摘录，无需模型密钥。需要阻止检查失败的 PR 合并时，在 GitHub 的目标分支规则中将上面两项设为必需状态检查。
+
 | 路径 | 内容 |
 | --- | --- |
 | [frontend/](frontend/) | 问答页、审核页、样式与前端构建配置 |
