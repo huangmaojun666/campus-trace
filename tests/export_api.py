@@ -1,7 +1,7 @@
 """在项目根目录运行 python -m tests.export_api，使用临时数据库、禁用外部模型。"""
 import base64
 import json
-from tests.isolation import isolated
+from tests.isolation import isolated, demo
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from backend import main
@@ -11,9 +11,11 @@ def export():
     cases = []
     with isolated(), \
             patch.dict(main.os.environ, LLM_API_KEY=""), TestClient(main.app) as client:
+        headers = {role: demo(client, role) for role in ("student","publisher","reviewer")}
         def call(name, path, body=None, expected=200):
             method = "GET" if body is None else "POST"
-            response = client.request(method, path, json=body)
+            role = "student" if path == "/api/ask" else "reviewer" if path.endswith("/review") else "publisher"
+            response = client.request(method, path, json=body, headers=headers[role])
             assert response.status_code == expected, (name, response.text)
             data = response.json()
             cases.append(dict(name=name,method=method,path=path,body=body,status=expected,response=data))
@@ -21,7 +23,7 @@ def export():
 
         spec = client.get("/openapi.json").json()
         path = "/api/documents"
-        body = dict(title="自习室管理办法",org="教务处",
+        body = dict(title="自习室管理办法",org="学生处",
                     content=base64.b64encode("自习室开放至晚上九点。".encode()).decode(),pdf=False)
         first = call("新建",path,body)
         review = f"{path}/{first['id']}/1/review"

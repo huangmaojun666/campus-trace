@@ -1,7 +1,7 @@
 import base64
 import json
 import os
-from tests.isolation import isolated
+from tests.isolation import isolated, demo
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
@@ -14,18 +14,21 @@ class Flow(unittest.TestCase):
         self.enterContext(isolated())
         self.enterContext(patch.dict(os.environ,LLM_API_KEY=''))
         self.c = self.enterContext(TestClient(main.app))
+        self.publisher = demo(self.c, "publisher")
+        self.reviewer = demo(self.c, "reviewer")
+        self.student = demo(self.c, "student")
         self.q = '奖学金申请条件是什么？'
         self.key = self.ask()['sources'][0]['id']
 
     def ask(self,q=None):
-        return self.c.post('/api/ask',json={'question':q or self.q}).json()
+        return self.c.post('/api/ask',headers=self.student,json={'question':q or self.q}).json()
 
     def upload(self):
-        return self.c.post('/api/documents',json={'title':'奖学金评审办法','org':'学生处',
+        return self.c.post('/api/documents',headers=self.publisher,json={'title':'奖学金评审办法','org':'学生处',
             'id':self.key,'content':base64.b64encode('奖学金申请条件调整为排名前 8%。'.encode()).decode()})
 
     def review(self,action):
-        return self.c.post('/api/documents/'+self.key+'/2/review',json={'action':action})
+        return self.c.post('/api/documents/'+self.key+'/2/review',headers=self.reviewer,json={'action':action})
 
     def test_rank_and_refusal(self):
         self.assertIn('10%',self.ask()['sources'][0]['text'])

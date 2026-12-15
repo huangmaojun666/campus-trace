@@ -13,10 +13,15 @@ def inspect(row, ledger):
             "valid":ok, "actual_hash":actual[0], "actual_root":actual[1]}
 
 
-def retrieve(rows, ledger, question, trusted=True):
+def retrieve(rows, ledger, question, trusted=True, metrics=None):
     hits = []
     for row in rows:
         info = inspect(row, ledger)
+        if metrics is not None:
+            metrics["checks"] += 1
+            metrics["verified"] += int(info["valid"])
+            if info["status"] != "active" or not info["valid"]:
+                metrics["blocked"] += len(json.loads(row["chunks"]))
         if trusted and (info["status"] != "active" or not info["valid"]):
             continue
         for i, chunk in enumerate(json.loads(row["chunks"]),1):

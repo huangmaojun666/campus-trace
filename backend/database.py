@@ -7,6 +7,7 @@ import logging
 import psycopg
 from psycopg.rows import dict_row
 from psycopg import sql
+from .identity import initialize_identity
 
 LEGACY = Path("/legacy/campus.db")
 SCHEMA = """
@@ -67,9 +68,9 @@ def initialize(seed):
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(82272419)")
         db.execute(SCHEMA)
-        if db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
-            return
-        if not os.environ.get("CAMPUS_TEST_SCHEMA") and LEGACY.is_file():
-            import_legacy(db, LEGACY)
         if not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
-            seed(db)
+            if not os.environ.get("CAMPUS_TEST_SCHEMA") and LEGACY.is_file():
+                import_legacy(db, LEGACY)
+            if not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
+                seed(db)
+        initialize_identity(db)
