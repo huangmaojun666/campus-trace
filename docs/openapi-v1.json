@@ -3,7 +3,7 @@
   "info": {
     "title": "知源 · 团队开发目标（未上线）",
     "version": "1.0.0-draft",
-    "description": "全部为待开发操作。示例只用于界面联调，不是实测证据。详见前后端接口文档。"
+    "description": "身份和管理接口已接入，其他功能以运行接口快照为准。"
   },
   "servers": [
     {
@@ -16,11 +16,11 @@
     }
   ],
   "paths": {
-    "/auth/login": {
+    "/auth/register": {
       "post": {
-        "summary": "A01 登录并返回身份与令牌",
-        "operationId": "A01",
-        "description": "待开发 · 公开 · 后端 1 号 · P0",
+        "summary": "A12 学生注册并登录",
+        "operationId": "A12",
+        "description": "可联调 · 公开 · 后端 1 号 · P0",
         "tags": [
           "身份与机构"
         ],
@@ -61,7 +61,66 @@
         "x-owner": 1,
         "x-priority": "P0",
         "x-roles": "公开",
-        "x-status": "planned",
+        "x-status": "可联调",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "A01 登录并返回身份与令牌",
+        "operationId": "A01",
+        "description": "可联调 · 公开 · 后端 1 号 · P0",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P0",
+        "x-roles": "公开",
+        "x-status": "可联调",
         "security": [],
         "requestBody": {
           "required": true,
@@ -79,7 +138,7 @@
       "get": {
         "summary": "A02 刷新页面恢复当前身份",
         "operationId": "A02",
-        "description": "待开发 · 全员 · 后端 1 号 · P0",
+        "description": "可联调 · 全员 · 后端 1 号 · P0",
         "tags": [
           "身份与机构"
         ],
@@ -120,14 +179,14 @@
         "x-owner": 1,
         "x-priority": "P0",
         "x-roles": "全员",
-        "x-status": "planned"
+        "x-status": "可联调"
       }
     },
     "/auth/logout": {
       "post": {
         "summary": "A03 注销当前会话",
         "operationId": "A03",
-        "description": "待开发 · 全员 · 后端 1 号 · P0",
+        "description": "可联调 · 全员 · 后端 1 号 · P0",
         "tags": [
           "身份与机构"
         ],
@@ -168,14 +227,14 @@
         "x-owner": 1,
         "x-priority": "P0",
         "x-roles": "全员",
-        "x-status": "planned"
+        "x-status": "可联调"
       }
     },
     "/users": {
       "get": {
         "summary": "A04 搜索用户与角色",
         "operationId": "A04",
-        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "description": "可联调 · 管 · 后端 1 号 · P1",
         "tags": [
           "身份与机构"
         ],
@@ -285,12 +344,12 @@
         "x-owner": 1,
         "x-priority": "P1",
         "x-roles": "管",
-        "x-status": "planned"
+        "x-status": "可联调"
       },
       "post": {
         "summary": "A05 创建用户并绑定机构",
         "operationId": "A05",
-        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "description": "可联调 · 管 · 后端 1 号 · P1",
         "tags": [
           "身份与机构"
         ],
@@ -331,7 +390,7 @@
         "x-owner": 1,
         "x-priority": "P1",
         "x-roles": "管",
-        "x-status": "planned",
+        "x-status": "可联调",
         "requestBody": {
           "required": true,
           "content": {
@@ -348,7 +407,7 @@
       "patch": {
         "summary": "A06 编辑角色、链账户或停用用户",
         "operationId": "A06",
-        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "description": "可联调 · 管 · 后端 1 号 · P1",
         "tags": [
           "身份与机构"
         ],
@@ -398,7 +457,7 @@
         "x-owner": 1,
         "x-priority": "P1",
         "x-roles": "管",
-        "x-status": "planned",
+        "x-status": "可联调",
         "requestBody": {
           "required": true,
           "content": {
@@ -415,7 +474,7 @@
       "get": {
         "summary": "A07 选择机构",
         "operationId": "A07",
-        "description": "待开发 · 全员 · 后端 1 号 · P0",
+        "description": "可联调 · 全员 · 后端 1 号 · P0",
         "tags": [
           "身份与机构"
         ],
@@ -501,12 +560,12 @@
         "x-owner": 1,
         "x-priority": "P0",
         "x-roles": "全员",
-        "x-status": "planned"
+        "x-status": "可联调"
       },
       "post": {
         "summary": "A08 新增机构",
         "operationId": "A08",
-        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "description": "可联调 · 管 · 后端 1 号 · P1",
         "tags": [
           "身份与机构"
         ],
@@ -547,7 +606,7 @@
         "x-owner": 1,
         "x-priority": "P1",
         "x-roles": "管",
-        "x-status": "planned",
+        "x-status": "可联调",
         "requestBody": {
           "required": true,
           "content": {
@@ -564,7 +623,7 @@
       "patch": {
         "summary": "A09 更名或停用机构",
         "operationId": "A09",
-        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "description": "可联调 · 管 · 后端 1 号 · P1",
         "tags": [
           "身份与机构"
         ],
@@ -614,166 +673,13 @@
         "x-owner": 1,
         "x-priority": "P1",
         "x-roles": "管",
-        "x-status": "planned",
+        "x-status": "可联调",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EditOrg"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/demo-accounts": {
-      "get": {
-        "summary": "A10 仅演示环境列出预设账号",
-        "operationId": "A10",
-        "description": "待开发 · 公开 · 后端 1 号 · P1",
-        "tags": [
-          "身份与机构"
-        ],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 20,
-              "maximum": 100
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "items",
-                    "total",
-                    "page",
-                    "size"
-                  ],
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/User"
-                      }
-                    },
-                    "total": {
-                      "type": "integer"
-                    },
-                    "page": {
-                      "type": "integer"
-                    },
-                    "size": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error401"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error403"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error404"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error409"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error422"
-          },
-          "503": {
-            "$ref": "#/components/responses/Error503"
-          }
-        },
-        "x-owner": 1,
-        "x-priority": "P1",
-        "x-roles": "公开",
-        "x-status": "planned",
-        "security": []
-      }
-    },
-    "/auth/demo-login": {
-      "post": {
-        "summary": "A11 仅演示环境切换预设身份",
-        "operationId": "A11",
-        "description": "待开发 · 公开 · 后端 1 号 · P1",
-        "tags": [
-          "身份与机构"
-        ],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Session"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error401"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error403"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error404"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error409"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error422"
-          },
-          "503": {
-            "$ref": "#/components/responses/Error503"
-          }
-        },
-        "x-owner": 1,
-        "x-priority": "P1",
-        "x-roles": "公开",
-        "x-status": "planned",
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Demo"
               }
             }
           }
@@ -2773,7 +2679,7 @@
       "get": {
         "summary": "M01 汇总文档、问答、验证与趋势",
         "operationId": "M01",
-        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "description": "可联调 · 管 · 后端 1 号 · P1",
         "tags": [
           "看板与日志"
         ],
@@ -2824,14 +2730,14 @@
         "x-owner": 1,
         "x-priority": "P1",
         "x-roles": "管",
-        "x-status": "planned"
+        "x-status": "可联调"
       }
     },
     "/audit-logs": {
       "get": {
         "summary": "M02 按操作者、对象、时间查日志",
         "operationId": "M02",
-        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "description": "可联调 · 管 · 后端 1 号 · P1",
         "tags": [
           "看板与日志"
         ],
@@ -2959,7 +2865,7 @@
         "x-owner": 1,
         "x-priority": "P1",
         "x-roles": "管",
-        "x-status": "planned"
+        "x-status": "可联调"
       }
     },
     "/experiments": {
@@ -3321,7 +3227,7 @@
           },
           "password": {
             "type": "string",
-            "example": "demo-only"
+            "example": "example-password"
           }
         },
         "required": [
@@ -3385,7 +3291,7 @@
           },
           "account": {
             "type": "string",
-            "example": "0xDemo"
+            "example": "0xExample"
           }
         },
         "required": [
@@ -3411,7 +3317,7 @@
           },
           "password": {
             "type": "string",
-            "example": "demo-only"
+            "example": "example-password"
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -3422,7 +3328,7 @@
           },
           "account": {
             "type": "string",
-            "example": "0xDemo"
+            "example": "0xExample"
           }
         },
         "required": [
@@ -3454,7 +3360,7 @@
           },
           "account": {
             "type": "string",
-            "example": "0xDemo"
+            "example": "0xExample"
           }
         },
         "minProperties": 1
@@ -3680,15 +3586,15 @@
           },
           "file_hash": {
             "type": "string",
-            "example": "sha256demo"
+            "example": "sha256example"
           },
           "merkle_root": {
             "type": "string",
-            "example": "rootdemo"
+            "example": "rootexample"
           },
           "meta_hash": {
             "type": "string",
-            "example": "metademo"
+            "example": "metaexample"
           },
           "created_at": {
             "type": "string",
@@ -4120,7 +4026,7 @@
           },
           "leaf": {
             "type": "string",
-            "example": "leafdemo"
+            "example": "leafexample"
           },
           "path": {
             "type": "array",
@@ -4130,7 +4036,7 @@
           },
           "root": {
             "type": "string",
-            "example": "rootdemo"
+            "example": "rootexample"
           },
           "proof_ok": {
             "type": "boolean",
@@ -4156,7 +4062,7 @@
           },
           "hash": {
             "type": "string",
-            "example": "siblingdemo"
+            "example": "siblingexample"
           }
         },
         "required": [
@@ -4340,7 +4246,7 @@
           },
           "actor": {
             "type": "string",
-            "example": "0xDemo"
+            "example": "0xExample"
           },
           "success": {
             "type": "boolean",
@@ -4748,19 +4654,6 @@
           "request_id"
         ]
       },
-      "Demo": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "user_id": {
-            "type": "string",
-            "example": "u1"
-          }
-        },
-        "required": [
-          "user_id"
-        ]
-      },
       "Upload": {
         "type": "object",
         "additionalProperties": false,
@@ -4800,6 +4693,35 @@
         "required": [
           "base_v",
           "file"
+        ]
+      },
+      "Register": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "student01"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "小林"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 256,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "password"
         ]
       }
     },

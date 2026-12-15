@@ -11,8 +11,7 @@ CREATE TABLE IF NOT EXISTS users(
     id text PRIMARY KEY, username text UNIQUE NOT NULL, display_name text NOT NULL,
     role text NOT NULL CHECK(role IN ('student','publisher','reviewer','admin')),
     org_id text NOT NULL REFERENCES orgs(id), enabled boolean NOT NULL DEFAULT true,
-    account text UNIQUE, password_hash text, demo boolean NOT NULL DEFAULT false,
-    CHECK(demo = (password_hash IS NULL))
+    account text UNIQUE, password_hash text NOT NULL
 );
 CREATE TABLE IF NOT EXISTS auth_sessions(
     digest text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id), expires_at timestamptz NOT NULL
@@ -41,6 +40,13 @@ def hash_password(password, salt=None):
 
 def initialize_identity(db):
     db.execute(SCHEMA)
+    # 旧版无密码预置账号退出使用。历史署名、登记摘要与审计记录保持原样。
+    if db.execute("""SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema()
+                     AND table_name='users' AND column_name='demo'""").fetchone():
+        db.execute("DELETE FROM auth_sessions WHERE user_id IN (SELECT id FROM users WHERE demo)")
+        db.execute("UPDATE docs SET author_id=NULL WHERE author_id IN (SELECT id FROM users WHERE demo)")
+        db.execute("DELETE FROM users WHERE demo")
+        db.execute("ALTER TABLE users DROP COLUMN demo, ALTER COLUMN password_hash SET NOT NULL")
     for key, name in (("student-office","学生处"), ("academic","教务处"), ("cs","计算机学院")):
         db.execute("INSERT INTO orgs(id,name) VALUES(%s,%s) ON CONFLICT DO NOTHING", (key,name))
     # 保留已登记的机构名称与元数据哈希，后续授权只看稳定 ID。
@@ -56,9 +62,3 @@ def initialize_identity(db):
         db.execute("""INSERT INTO users(id,username,display_name,role,org_id,password_hash)
                       VALUES('admin','admin','系统管理员','admin','student-office',%s)""",
                    (hash_password(password),))
-    for role, name in (("student","学生"), ("publisher","学生处发布员"),
-                       ("reviewer","独立审核员"), ("admin","演示管理员")):
-        uid = "demo-" + role
-        db.execute("""INSERT INTO users(id,username,display_name,role,org_id,demo)
-                      VALUES(%s,%s,%s,%s,'student-office',true) ON CONFLICT DO NOTHING""",
-                   (uid,uid,name,role))

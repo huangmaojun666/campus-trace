@@ -16,3 +16,9 @@ code{display:block;overflow-wrap:anywhere;color:#46625c;background:#f5f8f7;paddi
 .answer{white-space:pre-line;line-height:2}footer{color:#657a79;font-size:13px;margin:30px 0}
 [role=alert]{color:#ac4118}p,summary{overflow-wrap:anywhere}
 @media(max-width:600px){nav{order:3;width:100%}main{margin-top:24px}section{padding:14px}form:not(.search)>*{width:100%;flex:auto}}
+
+.auth{display:grid;max-width:420px;margin:5vh auto;padding:clamp(18px,4vw,36px);border-radius:18px}
+.auth label{display:grid;gap:5px}
+.auth input{color:#173738;font-size:16px}
+.auth h1{font-size:28px;margin:0 0 10px}
+.auth button[type=button]{background:transparent;color:#086757;border:0}

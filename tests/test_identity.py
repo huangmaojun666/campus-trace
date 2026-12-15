@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from backend import main
-from tests.isolation import demo, isolated
+from tests.isolation import sign_in, isolated
 
 V1 = "/api/v1"
 
@@ -15,10 +15,10 @@ class Identity(unittest.TestCase):
         self.enterContext(isolated())
         self.enterContext(patch.dict(os.environ, LLM_API_KEY=""))
         self.c = self.enterContext(TestClient(main.app))
-        self.admin = demo(self.c, "admin")
-        self.student = demo(self.c, "student")
-        self.publisher = demo(self.c, "publisher")
-        self.reviewer = demo(self.c, "reviewer")
+        self.admin = sign_in(self.c, "admin")
+        self.student = sign_in(self.c, "student")
+        self.publisher = sign_in(self.c, "publisher")
+        self.reviewer = sign_in(self.c, "reviewer")
         self.credentials = dict(username="test-user", password="test-password")
         self.body = dict(**self.credentials, display_name="测试账号", role="publisher", org_id="student-office")
         self.file = dict(title="校规", org="学生处", content=base64.b64encode(b"new content").decode())
@@ -38,11 +38,11 @@ class Identity(unittest.TestCase):
         return {"Authorization": "Bearer " + session["access_token"]}
 
     def test_bootstrap(self):
-        with patch.dict(os.environ, DEMO_MODE="false", INITIAL_ADMIN_PASSWORD="first-login"):
-            main.initialize(main.seed)
+        with patch.dict(os.environ, INITIAL_ADMIN_PASSWORD="changed-on-restart"):
+            main.initialize()
             self.credentials = dict(username="admin",password="first-login")
             headers = self.login()
-            self.assertEqual(self.call("GET","/users",headers=headers)["total"],1)
+            self.assertEqual(self.call("GET","/users",headers=headers)["total"],4)
             self.call("PATCH","/orgs/academic",headers=headers,json={"enabled":False})
             self.assertEqual(len(self.c.get("/api/documents",headers=headers).json()["items"]),3)
         items = self.c.get("/api/documents",headers=self.student).json()["items"]
@@ -63,17 +63,43 @@ class Identity(unittest.TestCase):
             db.execute("UPDATE auth_sessions SET expires_at=now()")
         self.call("GET", "/auth/me", 401, second)
 
-    def test_demo(self):
-        users = self.call("GET", "/auth/demo-accounts", headers={})
-        self.assertEqual(len(users["items"]), 4)
-        uid = self.call("POST", "/users", json=self.body)["id"]
-        self.call("POST", "/auth/demo-login", 404, {}, json={"user_id":uid})
-        self.call("POST", "/auth/demo-login", 422, {}, json={"user_id":"demo-student","role":"admin"})
-        with patch.dict(os.environ, DEMO_MODE="false"):
-            self.call("GET", "/auth/demo-accounts", 404, {})
-            self.call("POST", "/auth/demo-login", 404, {}, json={"user_id":"demo-student"})
-            self.call("GET", "/auth/me", 401, self.student)
-            self.login()
+    def test_register(self):
+        body = dict(self.credentials, display_name="小林")
+        for invalid in ({"username":" "}, {"display_name":" "}, {"password":"short"},
+                        {"role":"admin"}, {"org_id":"cs"}, {"account":"untrusted"}):
+            self.call("POST", "/auth/register", 422, {}, json=body | invalid)
+        self.call("POST", "/auth/register", 409, {}, json=dict(body,username="admin"))
+        session = self.call("POST", "/auth/register", headers={}, json=body)
+        self.assertNotIn("password", str(session))
+        user = session["user"]
+        self.assertEqual((user["role"],user["org_id"]),("student","student-office"))
+        headers = {"Authorization":"Bearer "+session["access_token"]}
+        self.assertEqual(self.call("GET","/auth/me",headers=headers),user)
+        self.call("GET","/users",403,headers)
+        self.call("POST","/auth/register",409,{},json=body)
+        self.call("POST","/auth/logout",headers=headers)
+        self.assertEqual(self.call("GET","/auth/me",headers=self.login()),user)
+        events = self.call("GET","/audit-logs?action=user.register")
+        self.assertEqual(events["items"][0]["actor_id"],user["id"])
+
+    def test_upgrade(self):
+        with main.connection() as db:
+            db.execute("""ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL,
+                          ADD COLUMN demo boolean NOT NULL DEFAULT false""")
+            db.execute("ALTER TABLE users ADD CHECK(demo = (password_hash IS NULL))")
+            db.execute("""INSERT INTO users(id,username,display_name,role,org_id,demo)
+                          VALUES('old','old','旧发布员','publisher','student-office',true)""")
+            db.execute("INSERT INTO auth_sessions VALUES('old','old',now())")
+            db.execute("UPDATE docs SET author_id='old'")
+        main.initialize()
+        main.initialize()
+        with main.connection() as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM users WHERE id='old'").fetchone())
+            self.assertIsNone(db.execute("SELECT 1 FROM auth_sessions WHERE user_id='old'").fetchone())
+            self.assertNotIn("demo",db.execute("SELECT * FROM users LIMIT 1").fetchone())
+        items = self.c.get("/api/documents",headers=self.student).json()["items"]
+        self.assertEqual(len(items),3)
+        self.assertTrue(all(item["valid"] for item in items))
 
     def test_users(self):
         uid = self.call("POST", "/users", json=self.body)["id"]
@@ -101,7 +127,7 @@ class Identity(unittest.TestCase):
         self.call("GET", "/auth/me", 401, headers)
         self.assertEqual(self.call("GET", "/orgs", headers=self.student)["total"], 3)
         self.call("PATCH", "/orgs/student-office", json={"name":"学工处"})
-        main.initialize(main.seed)
+        main.initialize()
         self.assertTrue(all(d["valid"] for d in self.c.get("/api/documents",headers=self.publisher).json()["items"]))
 
     def test_permissions(self):
@@ -135,7 +161,7 @@ class Identity(unittest.TestCase):
         self.assertEqual([stats[k] for k in ("documents","questions","verified","checks","blocked")],[3,1,4,4,1])
         self.assertEqual(len(stats["daily"]),2)
         self.assertEqual(stats["daily"][-1]["questions"],1)
-        path = f"/audit-logs?actor_id=demo-publisher&action=document.publish&target={key}/2"
+        path = f"/audit-logs?actor_id=publisher&action=document.publish&target={key}/2"
         events = self.call("GET",path)
         event = events["items"][0]
         self.assertEqual(event["request_id"],response.headers["X-Request-ID"])

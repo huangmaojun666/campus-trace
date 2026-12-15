@@ -4,7 +4,7 @@ import Library from './Library.vue'
 const page=ref(0), docs=ref([]), ledger=ref('连接中'), error=ref(''), busy=ref(false)
 const question=ref(''), result=ref(null), asked=ref('')
 const examples=['奖学金申请条件是什么？','请假超过几天需要审批？','实验室开放时间']
-const user=ref(null), demos=ref([]), username=ref(''), password=ref(''), org=ref('')
+const user=ref(null), registering=ref(false), displayName=ref(''), confirmPassword=ref(''), username=ref(''), password=ref(''), org=ref('')
 const roles={student:'学生',publisher:'发布员',reviewer:'审核员',admin:'管理员'}
 function clearSession(){
   sessionStorage.removeItem('access_token')
@@ -15,7 +15,6 @@ async function api(path,body){
   const token=sessionStorage.getItem('access_token')
   if(token) headers.Authorization='Bearer '+token
   const response=await fetch('/api/'+path,{headers,method:body?'POST':'GET',body:JSON.stringify(body)})
-  if(response.status===404 && path==='v1/auth/demo-accounts') return {items:[]}
   const data=await response.json()
   if(response.status===401) clearSession()
   if(!response.ok) throw Error(data.message||data.detail||'请检查输入内容')
@@ -34,11 +33,21 @@ async function enter(identity){
   await refresh()
   user.value=identity
 }
-function login(id){
+function switchForm(){
+  registering.value=!registering.value
+  error.value=password.value=confirmPassword.value=''
+}
+function login(){
+  if(busy.value)return
   run(async()=>{
-    const session=id?await api('v1/auth/demo-login',{user_id:id}):
-      await api('v1/auth/login',{username:username.value,password:password.value})
-    password.value=''
+    const body={username:username.value.trim(), password:password.value}
+    if(registering.value){
+      if(password.value!==confirmPassword.value)throw Error('两次输入的密码不一致')
+      body.display_name=displayName.value.trim()
+    }
+    const session=await api(registering.value?'v1/auth/register':'v1/auth/login',body)
+    password.value=confirmPassword.value=displayName.value=''
+    registering.value=false
     sessionStorage.setItem('access_token',session.access_token)
     await enter(session.user)
   })
@@ -63,24 +72,24 @@ function change(path,body,done){
   run(async()=>{await api(path,body);result.value=null;await refresh();done?.()})
 }
 onMounted(()=>run(async()=>{
-  demos.value=(await api('v1/auth/demo-accounts')).items
   if(sessionStorage.getItem('access_token')) await enter(await api('v1/auth/me'))
 }))
 </script>
 <template>
-<header><strong><b>知</b> 知源</strong><nav v-if="user"><button v-for="(s,i) in (user.role==='student'?['制度问答']:['制度问答','文档与审核'])" :class="{on:i===page}" @click="page=i">{{s}}</button></nav><small v-if="user">{{roles[user.role]}} · {{ledger}} <button :disabled="busy" @click="logout">退出</button></small></header>
+<header><strong><b>知</b> 知源</strong><nav v-if="user"><button v-for="(s,i) in (user.role==='student'?['制度问答']:['制度问答','文档与审核'])" :class="{on:i===page}" @click="page=i">{{s}}</button></nav><small v-if="user">{{user.display_name}} · {{roles[user.role]}} · {{ledger}} <button :disabled="busy" @click="logout">退出</button></small></header>
 <main>
 <p v-if="error" role="alert">{{error}}</p>
 <template v-if="!user">
-<h1>登录知源</h1>
-<form @submit.prevent="login()">
-<input v-model="username" autocomplete="username" aria-label="用户名" placeholder="用户名" required>
-<input type="password" v-model="password" autocomplete="current-password" aria-label="密码" placeholder="密码" required>
-<button class="primary" :disabled="busy">登录</button>
+<form class="auth" @submit.prevent="login">
+<h1>{{registering?'注册学生账号':'登录知源'}}</h1>
+<label>用户名<input v-model="username" autocomplete="username" maxlength="120" required></label>
+<label v-if="registering">姓名<input v-model="displayName" autocomplete="name" maxlength="120" required></label>
+<label>密码<input type="password" v-model="password" :autocomplete="registering?'new-password':'current-password'"
+  :minlength="registering?8:1" maxlength="256" :placeholder="registering?'至少 8 个字符':''" required></label>
+<label v-if="registering">确认密码<input type="password" v-model="confirmPassword" autocomplete="new-password" maxlength="256" required></label>
+<button class="primary" :disabled="busy">{{registering?'注册并登录':'登录'}}</button>
+<button type="button" :disabled="busy" @click="switchForm">{{registering?'已有账号？返回登录':'还没有账号？注册学生账号'}}</button>
 </form>
-<section v-if="demos.length"><label>本地演示身份</label>
-<div class="examples"><button v-for="d in demos" :key="d.id" :disabled="busy" @click="login(d.id)">{{d.display_name}}</button></div></section>
-<p v-else-if="!busy">首次部署请在 .env 中配置 INITIAL_ADMIN_PASSWORD，本机演示可开启 DEMO_MODE。</p>
 </template>
 <template v-else-if="!page">
 <label>校园制度库　/　{{docs.filter(d=>d.valid&&d.status==='active').length}} 份有效文件</label>
@@ -97,6 +106,6 @@ onMounted(()=>run(async()=>{
 <section v-else><label>可查询的制度</label><p v-for="d in docs.filter(x=>x.status==='active'&&x.valid)">{{d.title}}　<small>{{d.org}} · V{{d.v}}</small></p></section>
 </template>
 <Library v-else :role="user.role" :org-name="org" :docs="docs" :busy="busy" @change="change"/>
-<footer>课程原型 · 预置条文均为虚构示例。校验仅说明内容与登记记录一致。</footer>
+<footer>校验仅说明内容与登记记录一致。</footer>
 </main>
 </template>
