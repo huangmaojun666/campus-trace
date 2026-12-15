@@ -1,0 +1,17 @@
+**
+!requirements.txt
+!package.json
+!package-lock.json
+!backend/
+!backend/*.py
+!frontend/
+!frontend/*
+!data/
+!data/samples.json
+!tests/
+!tests/*.py
+!experiments/
+!experiments/*.py
+**/__pycache__
+**/*.pyc
+**/.env*

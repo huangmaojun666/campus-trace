@@ -1,0 +1,42 @@
+name: campus-trace
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: campus
+      POSTGRES_DB: campus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campus-local-demo}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "campus", "-d", "campus"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8000"
+    volumes:
+      - campus_data:/legacy:ro
+    environment:
+      PGHOST: db
+      PGUSER: campus
+      PGDATABASE: campus
+      PGPASSWORD: ${POSTGRES_PASSWORD:-campus-local-demo}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LEDGER_MODE: ${LEDGER_MODE:-local}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json',timeout=4).close()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 4
+volumes:
+  pg_data:
+  campus_data:

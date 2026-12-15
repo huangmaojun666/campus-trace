@@ -1,0 +1,11 @@
+{
+  "name": "campus-trace",
+  "private": true,
+  "scripts": {
+    "build": "vite build frontend --outDir ../dist --emptyOutDir",
+    "dev": "vite frontend",
+    "contract": "solcjs --abi --bin contracts/Registry.sol -o build"
+  },
+  "dependencies": {"vue": "^3.5.0"},
+  "devDependencies": {"vite": "^7.2.0", "@vitejs/plugin-vue": "^6.0.0", "solc": "0.6.12"}
+}

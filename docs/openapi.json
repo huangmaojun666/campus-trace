@@ -1,0 +1,767 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "知源 · 校园制度问答",
+    "version": "0.1"
+  },
+  "paths": {
+    "/api/documents": {
+      "get": {
+        "summary": "列出全部文档版本与校验结果",
+        "operationId": "documents_api_documents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "新建文档或提交新版本",
+        "operationId": "upload_api_documents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Upload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "文件、标题无效或已有待审版本",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "原文档不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{key}/{v}/review": {
+      "post": {
+        "summary": "批准、驳回或废止指定版本",
+        "operationId": "review_api_documents__key___v__review_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "V"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未找到该版本",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "校验失败或版本状态冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask": {
+      "post": {
+        "summary": "检索有效条文并返回回答与引用",
+        "operationId": "ask_api_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "模型配置或调用异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Answer": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "拒答",
+              "离线原文摘录",
+              "模型生成"
+            ],
+            "title": "Mode"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "answer",
+          "sources"
+        ],
+        "title": "Answer"
+      },
+      "Document": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
+          },
+          "v": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "V",
+            "description": "版本号"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "org": {
+            "type": "string",
+            "title": "Org"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "description": "UTC 创建时间 YYYY-MM-DD HH:MM:SS"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "rejected",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "file_hash": {
+            "type": "string",
+            "title": "File Hash",
+            "description": "登记的文件 SHA-256"
+          },
+          "merkle": {
+            "type": "string",
+            "title": "Merkle",
+            "description": "登记的分块 Merkle 根"
+          },
+          "meta_hash": {
+            "type": "string",
+            "title": "Meta Hash",
+            "description": "登记的标题、部门与发布人摘要"
+          },
+          "actual_hash": {
+            "type": "string",
+            "title": "Actual Hash",
+            "description": "当前文件 SHA-256"
+          },
+          "actual_root": {
+            "type": "string",
+            "title": "Actual Root",
+            "description": "当前分块 Merkle 根"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid",
+            "description": "三项摘要均一致；可检索还需要 status 为 active"
+          },
+          "preview": {
+            "type": "string",
+            "title": "Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "v",
+          "title",
+          "org",
+          "author",
+          "created",
+          "status",
+          "reviewer",
+          "file_hash",
+          "merkle",
+          "meta_hash",
+          "actual_hash",
+          "actual_root",
+          "valid",
+          "preview"
+        ],
+        "title": "Document"
+      },
+      "DocumentList": {
+        "properties": {
+          "ledger": {
+            "type": "string",
+            "title": "Ledger"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Document"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ledger",
+          "items"
+        ],
+        "title": "DocumentList"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorDetail"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Question": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Question",
+            "examples": [
+              "奖学金申请条件是什么？"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "Question"
+      },
+      "Record": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
+          },
+          "v": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "V",
+            "description": "版本号"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "org": {
+            "type": "string",
+            "title": "Org"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "description": "UTC 创建时间 YYYY-MM-DD HH:MM:SS"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "rejected",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "file_hash": {
+            "type": "string",
+            "title": "File Hash",
+            "description": "登记的文件 SHA-256"
+          },
+          "merkle": {
+            "type": "string",
+            "title": "Merkle",
+            "description": "登记的分块 Merkle 根"
+          },
+          "meta_hash": {
+            "type": "string",
+            "title": "Meta Hash",
+            "description": "登记的标题、部门与发布人摘要"
+          },
+          "actual_hash": {
+            "type": "string",
+            "title": "Actual Hash",
+            "description": "当前文件 SHA-256"
+          },
+          "actual_root": {
+            "type": "string",
+            "title": "Actual Root",
+            "description": "当前分块 Merkle 根"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid",
+            "description": "三项摘要均一致；可检索还需要 status 为 active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "v",
+          "title",
+          "org",
+          "author",
+          "created",
+          "status",
+          "reviewer",
+          "file_hash",
+          "merkle",
+          "meta_hash",
+          "actual_hash",
+          "actual_root",
+          "valid"
+        ],
+        "title": "Record"
+      },
+      "Review": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "active",
+              "rejected",
+              "revoked"
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "Review"
+      },
+      "Source": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
+          },
+          "v": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "V",
+            "description": "版本号"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "org": {
+            "type": "string",
+            "title": "Org"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "description": "UTC 创建时间 YYYY-MM-DD HH:MM:SS"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "rejected",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "file_hash": {
+            "type": "string",
+            "title": "File Hash",
+            "description": "登记的文件 SHA-256"
+          },
+          "merkle": {
+            "type": "string",
+            "title": "Merkle",
+            "description": "登记的分块 Merkle 根"
+          },
+          "meta_hash": {
+            "type": "string",
+            "title": "Meta Hash",
+            "description": "登记的标题、部门与发布人摘要"
+          },
+          "actual_hash": {
+            "type": "string",
+            "title": "Actual Hash",
+            "description": "当前文件 SHA-256"
+          },
+          "actual_root": {
+            "type": "string",
+            "title": "Actual Root",
+            "description": "当前分块 Merkle 根"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid",
+            "description": "三项摘要均一致；可检索还需要 status 为 active"
+          },
+          "chunk": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Chunk",
+            "description": "原文内片段序号，从 1 开始"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "检索相关度，非可信概率"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "v",
+          "title",
+          "org",
+          "author",
+          "created",
+          "status",
+          "reviewer",
+          "file_hash",
+          "merkle",
+          "meta_hash",
+          "actual_hash",
+          "actual_root",
+          "valid",
+          "chunk",
+          "text",
+          "score"
+        ],
+        "title": "Source"
+      },
+      "Upload": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "org": {
+            "type": "string",
+            "enum": [
+              "教务处",
+              "学生处",
+              "计算机学院"
+            ],
+            "title": "Org"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "新建省略，换版传原文档 id"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2800000,
+            "title": "Content",
+            "description": "文件原始字节的 Base64"
+          },
+          "pdf": {
+            "type": "boolean",
+            "title": "Pdf",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "org",
+          "content"
+        ],
+        "title": "Upload"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Version": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
+          },
+          "v": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "V",
+            "description": "版本号"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "v"
+        ],
+        "title": "Version"
+      }
+    }
+  }
+}

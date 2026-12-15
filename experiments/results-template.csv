@@ -1,0 +1,1 @@
+case_id,scene,group,repeat,seed,top_k,model,ledger,expected_doc_id,expected_v,expected_answer,must_refuse,retrieved,checked_bad,detected_bad,context,citations,invalid_citations,citation_count,answer,refused,correct,latency_ms,verify_ms,tx_hash,request_id,error

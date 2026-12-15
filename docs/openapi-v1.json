@@ -1,0 +1,4916 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "知源 · 团队开发目标（未上线）",
+    "version": "1.0.0-draft",
+    "description": "全部为待开发操作。示例只用于界面联调，不是实测证据。详见前后端接口文档。"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "A01 登录并返回身份与令牌",
+        "operationId": "A01",
+        "description": "待开发 · 公开 · 后端 1 号 · P0",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P0",
+        "x-roles": "公开",
+        "x-status": "planned",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "A02 刷新页面恢复当前身份",
+        "operationId": "A02",
+        "description": "待开发 · 全员 · 后端 1 号 · P0",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "A03 注销当前会话",
+        "operationId": "A03",
+        "description": "待开发 · 全员 · 后端 1 号 · P0",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/users": {
+      "get": {
+        "summary": "A04 搜索用户与角色",
+        "operationId": "A04",
+        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/User"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned"
+      },
+      "post": {
+        "summary": "A05 创建用户并绑定机构",
+        "operationId": "A05",
+        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUser"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{user_id}": {
+      "patch": {
+        "summary": "A06 编辑角色、链账户或停用用户",
+        "operationId": "A06",
+        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditUser"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs": {
+      "get": {
+        "summary": "A07 选择机构",
+        "operationId": "A07",
+        "description": "待开发 · 全员 · 后端 1 号 · P0",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Org"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      },
+      "post": {
+        "summary": "A08 新增机构",
+        "operationId": "A08",
+        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Org"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewOrg"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{org_id}": {
+      "patch": {
+        "summary": "A09 更名或停用机构",
+        "operationId": "A09",
+        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Org"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditOrg"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/demo-accounts": {
+      "get": {
+        "summary": "A10 仅演示环境列出预设账号",
+        "operationId": "A10",
+        "description": "待开发 · 公开 · 后端 1 号 · P1",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/User"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "公开",
+        "x-status": "planned",
+        "security": []
+      }
+    },
+    "/auth/demo-login": {
+      "post": {
+        "summary": "A11 仅演示环境切换预设身份",
+        "operationId": "A11",
+        "description": "待开发 · 公开 · 后端 1 号 · P1",
+        "tags": [
+          "身份与机构"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "公开",
+        "x-status": "planned",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Demo"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-bases": {
+      "get": {
+        "summary": "K01 筛选知识库",
+        "operationId": "K01",
+        "description": "待开发 · 全员 · 后端 4 号 · P0",
+        "tags": [
+          "知识库"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enabled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/KB"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      },
+      "post": {
+        "summary": "K02 新建本机构知识库",
+        "operationId": "K02",
+        "description": "待开发 · 发管 · 后端 4 号 · P0",
+        "tags": [
+          "知识库"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KB"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "发管",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewKB"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/knowledge-bases/{kb_id}": {
+      "get": {
+        "summary": "K03 获取知识库详情与文档数",
+        "operationId": "K03",
+        "description": "待开发 · 全员 · 后端 4 号 · P0",
+        "tags": [
+          "知识库"
+        ],
+        "parameters": [
+          {
+            "name": "kb_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KB"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      },
+      "patch": {
+        "summary": "K04 编辑分类或启停",
+        "operationId": "K04",
+        "description": "待开发 · 发管 · 后端 4 号 · P0",
+        "tags": [
+          "知识库"
+        ],
+        "parameters": [
+          {
+            "name": "kb_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KB"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "发管",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditKB"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "K05 删除空知识库",
+        "operationId": "K05",
+        "description": "待开发 · 管 · 后端 4 号 · P1",
+        "tags": [
+          "知识库"
+        ],
+        "parameters": [
+          {
+            "name": "kb_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned"
+      }
+    },
+    "/documents": {
+      "get": {
+        "summary": "D01 检索文档或按待审状态筛选",
+        "operationId": "D01",
+        "description": "待开发 · 全员 · 后端 4 号 · P0",
+        "tags": [
+          "文档与审批"
+        ],
+        "parameters": [
+          {
+            "name": "kb_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Status"
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Document"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      },
+      "post": {
+        "summary": "D02 上传并登记首版",
+        "operationId": "D02",
+        "description": "待开发 · 发 · 后端 4 号 · P0",
+        "tags": [
+          "文档与审批"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "发",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Upload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{doc_id}/versions": {
+      "post": {
+        "summary": "D03 按原文档提交新版",
+        "operationId": "D03",
+        "description": "待开发 · 发 · 后端 4 号 · P0",
+        "tags": [
+          "文档与审批"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "发",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Revision"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "D04 查看全部版本与审核状态",
+        "operationId": "D04",
+        "description": "待开发 · 发审管 · 后端 4 号 · P0",
+        "tags": [
+          "文档与审批"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Version"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "发审管",
+        "x-status": "planned"
+      }
+    },
+    "/documents/{doc_id}/versions/{v}": {
+      "get": {
+        "summary": "D05 查看指定版本正文",
+        "operationId": "D05",
+        "description": "待开发 · 全员 · 后端 4 号 · P0",
+        "tags": [
+          "文档与审批"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/documents/{doc_id}/versions/{v}/file": {
+      "get": {
+        "summary": "D06 获取有权读取的原文件",
+        "operationId": "D06",
+        "description": "待开发 · 全员 · 后端 4 号 · P1",
+        "tags": [
+          "文档与审批"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P1",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/documents/{doc_id}/diff": {
+      "get": {
+        "summary": "D07 比较两版条文",
+        "operationId": "D07",
+        "description": "待开发 · 发审管 · 后端 4 号 · P1",
+        "tags": [
+          "文档与审批"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from_v",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "to_v",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diff"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P1",
+        "x-roles": "发审管",
+        "x-status": "planned"
+      }
+    },
+    "/documents/{doc_id}/versions/{v}/review": {
+      "post": {
+        "summary": "D08 通过、驳回或废止",
+        "operationId": "D08",
+        "description": "待开发 · 审 · 后端 4 号 · P0",
+        "tags": [
+          "文档与审批"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 4,
+        "x-priority": "P0",
+        "x-roles": "审",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats": {
+      "post": {
+        "summary": "Q01 新建限定库范围的会话",
+        "operationId": "Q01",
+        "description": "待开发 · 全员 · 后端 5 号 · P1",
+        "tags": [
+          "会话与问答"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 5,
+        "x-priority": "P1",
+        "x-roles": "全员",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewChat"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Q02 列出自己的会话",
+        "operationId": "Q02",
+        "description": "待开发 · 全员 · 后端 5 号 · P1",
+        "tags": [
+          "会话与问答"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Chat"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 5,
+        "x-priority": "P1",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/chats/{chat_id}/turns": {
+      "get": {
+        "summary": "Q03 加载历史问答与来源快照",
+        "operationId": "Q03",
+        "description": "待开发 · 全员 · 后端 5 号 · P1",
+        "tags": [
+          "会话与问答"
+        ],
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Turn"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 5,
+        "x-priority": "P1",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/chats/{chat_id}": {
+      "delete": {
+        "summary": "Q04 删除自己的会话",
+        "operationId": "Q04",
+        "description": "待开发 · 全员 · 后端 5 号 · P1",
+        "tags": [
+          "会话与问答"
+        ],
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 5,
+        "x-priority": "P1",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/ask": {
+      "post": {
+        "summary": "Q05 单轮问答或带会话上下文提问",
+        "operationId": "Q05",
+        "description": "待开发 · 全员 · 后端 5 号 · P0",
+        "tags": [
+          "会话与问答"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 5,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ask/stream": {
+      "post": {
+        "summary": "Q06 流式输出回答及最终引用",
+        "operationId": "Q06",
+        "description": "待开发 · 全员 · 后端 5 号 · P1",
+        "tags": [
+          "会话与问答"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 5,
+        "x-priority": "P1",
+        "x-roles": "全员",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{doc_id}/versions/{v}/verification": {
+      "get": {
+        "summary": "V01 重验文件、分块、身份和有效状态",
+        "operationId": "V01",
+        "description": "待开发 · 全员 · 后端 3 号 · P0",
+        "tags": [
+          "验证与溯源"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Check"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 3,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof": {
+      "get": {
+        "summary": "V02 获取片段的Merkle路径与验证结果",
+        "operationId": "V02",
+        "description": "待开发 · 全员 · 后端 3 号 · P0",
+        "tags": [
+          "验证与溯源"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "chunk",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proof"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 3,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/documents/{doc_id}/events": {
+      "get": {
+        "summary": "V03 查询版本的发布、审核与失效时间线",
+        "operationId": "V03",
+        "description": "待开发 · 全员 · 后端 3 号 · P0",
+        "tags": [
+          "验证与溯源"
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Event"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 3,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/chain/overview": {
+      "get": {
+        "summary": "B01 读取链高度、群组和合约地址",
+        "operationId": "B01",
+        "description": "待开发 · 全员 · 后端 2 号 · P0",
+        "tags": [
+          "联盟链浏览"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 2,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/chain/nodes": {
+      "get": {
+        "summary": "B02 读取节点状态与拓扑",
+        "operationId": "B02",
+        "description": "待开发 · 管 · 后端 2 号 · P1",
+        "tags": [
+          "联盟链浏览"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Node"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 2,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned"
+      }
+    },
+    "/chain/blocks": {
+      "get": {
+        "summary": "B03 按高度查询区块或浏览最新区块",
+        "operationId": "B03",
+        "description": "待开发 · 发审管 · 后端 2 号 · P1",
+        "tags": [
+          "联盟链浏览"
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Block"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 2,
+        "x-priority": "P1",
+        "x-roles": "发审管",
+        "x-status": "planned"
+      }
+    },
+    "/chain/transactions/{tx_hash}": {
+      "get": {
+        "summary": "B04 核对指定交易回执与事件",
+        "operationId": "B04",
+        "description": "待开发 · 全员 · 后端 2 号 · P0",
+        "tags": [
+          "联盟链浏览"
+        ],
+        "parameters": [
+          {
+            "name": "tx_hash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tx"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 2,
+        "x-priority": "P0",
+        "x-roles": "全员",
+        "x-status": "planned"
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "summary": "M01 汇总文档、问答、验证与趋势",
+        "operationId": "M01",
+        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "tags": [
+          "看板与日志"
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned"
+      }
+    },
+    "/audit-logs": {
+      "get": {
+        "summary": "M02 按操作者、对象、时间查日志",
+        "operationId": "M02",
+        "description": "待开发 · 管 · 后端 1 号 · P1",
+        "tags": [
+          "看板与日志"
+        ],
+        "parameters": [
+          {
+            "name": "actor_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Audit"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 1,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned"
+      }
+    },
+    "/experiments": {
+      "post": {
+        "summary": "E01 在隔离数据集提交对照实验",
+        "operationId": "E01",
+        "description": "待开发 · 管 · 后端 8 号 · P0",
+        "tags": [
+          "实验平台"
+        ],
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "已排队",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 8,
+        "x-priority": "P0",
+        "x-roles": "管",
+        "x-status": "planned",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trial"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "E02 列出以往实验",
+        "operationId": "E02",
+        "description": "待开发 · 管 · 后端 8 号 · P1",
+        "tags": [
+          "实验平台"
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Job"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "size"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Run"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 8,
+        "x-priority": "P1",
+        "x-roles": "管",
+        "x-status": "planned"
+      }
+    },
+    "/experiments/{run_id}": {
+      "get": {
+        "summary": "E03 查询进度、分组指标与逐题输出",
+        "operationId": "E03",
+        "description": "待开发 · 管 · 后端 8 号 · P0",
+        "tags": [
+          "实验平台"
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 8,
+        "x-priority": "P0",
+        "x-roles": "管",
+        "x-status": "planned"
+      }
+    },
+    "/experiments/{run_id}/export": {
+      "get": {
+        "summary": "E04 导出逐题逐轮CSV",
+        "operationId": "E04",
+        "description": "待开发 · 管 · 后端 8 号 · P0",
+        "tags": [
+          "实验平台"
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-owner": 8,
+        "x-priority": "P0",
+        "x-roles": "管",
+        "x-status": "planned"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Role": {
+        "type": "string",
+        "enum": [
+          "student",
+          "publisher",
+          "reviewer",
+          "admin"
+        ]
+      },
+      "Status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "expired",
+          "rejected",
+          "revoked"
+        ]
+      },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "fisco",
+          "local"
+        ]
+      },
+      "Sync": {
+        "type": "string",
+        "enum": [
+          "confirmed",
+          "processing",
+          "failed"
+        ]
+      },
+      "Group": {
+        "type": "string",
+        "enum": [
+          "plain",
+          "central",
+          "chain"
+        ]
+      },
+      "Scene": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "file",
+          "chunk",
+          "version",
+          "pending",
+          "unknown"
+        ]
+      },
+      "Job": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed"
+        ]
+      },
+      "Reason": {
+        "type": "string",
+        "enum": [
+          "file_mismatch",
+          "chunk_mismatch",
+          "metadata_mismatch",
+          "inactive",
+          "unapproved",
+          "issuer_mismatch",
+          "missing",
+          "chain_unavailable"
+        ]
+      },
+      "Login": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "student01"
+          },
+          "password": {
+            "type": "string",
+            "example": "demo-only"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "example": "mock.jwt.token"
+          },
+          "token_type": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "example": 3600
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "user"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "u1"
+          },
+          "username": {
+            "type": "string",
+            "example": "student01"
+          },
+          "display_name": {
+            "type": "string",
+            "example": "示例同学"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "org_id": {
+            "type": "string",
+            "example": "o1"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "account": {
+            "type": "string",
+            "example": "0xDemo"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "role",
+          "org_id",
+          "enabled"
+        ]
+      },
+      "CreateUser": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "student01"
+          },
+          "display_name": {
+            "type": "string",
+            "example": "示例同学"
+          },
+          "password": {
+            "type": "string",
+            "example": "demo-only"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "org_id": {
+            "type": "string",
+            "example": "o1"
+          },
+          "account": {
+            "type": "string",
+            "example": "0xDemo"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "password",
+          "role",
+          "org_id"
+        ]
+      },
+      "EditUser": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "org_id": {
+            "type": "string",
+            "example": "o1"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "display_name": {
+            "type": "string",
+            "example": "示例同学"
+          },
+          "account": {
+            "type": "string",
+            "example": "0xDemo"
+          }
+        },
+        "minProperties": 1
+      },
+      "Org": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "o1"
+          },
+          "name": {
+            "type": "string",
+            "example": "学生处"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "enabled"
+        ]
+      },
+      "NewOrg": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "学生处"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "EditOrg": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "学生处"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "minProperties": 1
+      },
+      "Ack": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "KB": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "k1"
+          },
+          "name": {
+            "type": "string",
+            "example": "奖助学金"
+          },
+          "category": {
+            "type": "string",
+            "example": "学生管理"
+          },
+          "org_id": {
+            "type": "string",
+            "example": "o1"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "document_count": {
+            "type": "integer",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "org_id",
+          "enabled",
+          "document_count"
+        ]
+      },
+      "NewKB": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "奖助学金"
+          },
+          "category": {
+            "type": "string",
+            "example": "学生管理"
+          },
+          "org_id": {
+            "type": "string",
+            "example": "o1"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "org_id"
+        ]
+      },
+      "EditKB": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "奖助学金"
+          },
+          "category": {
+            "type": "string",
+            "example": "学生管理"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "minProperties": 1
+      },
+      "Document": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "d1"
+          },
+          "kb_id": {
+            "type": "string",
+            "example": "k1"
+          },
+          "title": {
+            "type": "string",
+            "example": "奖学金办法"
+          },
+          "org_id": {
+            "type": "string",
+            "example": "o1"
+          },
+          "latest_v": {
+            "type": "integer",
+            "example": 2
+          },
+          "active_v": {
+            "type": "integer",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "kb_id",
+          "title",
+          "org_id",
+          "latest_v"
+        ]
+      },
+      "Version": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "example": "d1"
+          },
+          "v": {
+            "type": "integer",
+            "example": 1
+          },
+          "title": {
+            "type": "string",
+            "example": "奖学金办法"
+          },
+          "kb_id": {
+            "type": "string",
+            "example": "k1"
+          },
+          "org_id": {
+            "type": "string",
+            "example": "o1"
+          },
+          "org_name": {
+            "type": "string",
+            "example": "学生处"
+          },
+          "author_id": {
+            "type": "string",
+            "example": "u2"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          },
+          "file_hash": {
+            "type": "string",
+            "example": "sha256demo"
+          },
+          "merkle_root": {
+            "type": "string",
+            "example": "rootdemo"
+          },
+          "meta_hash": {
+            "type": "string",
+            "example": "metademo"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          },
+          "reviewer_id": {
+            "type": "string",
+            "example": "u3"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          },
+          "comment": {
+            "type": "string",
+            "example": "已核对"
+          },
+          "tx_hash": {
+            "type": "string",
+            "example": "0xMock"
+          }
+        },
+        "required": [
+          "doc_id",
+          "v",
+          "title",
+          "kb_id",
+          "org_id",
+          "org_name",
+          "author_id",
+          "status",
+          "sync",
+          "file_hash",
+          "merkle_root",
+          "meta_hash",
+          "created_at"
+        ]
+      },
+      "Preview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "text": {
+            "type": "string",
+            "example": "申请条件为专业前10%"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "example": 1
+          }
+        },
+        "required": [
+          "version",
+          "text",
+          "chunk_count"
+        ]
+      },
+      "Decision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "comment": {
+            "type": "string",
+            "example": "已复核"
+          }
+        },
+        "required": [
+          "action",
+          "comment"
+        ]
+      },
+      "Action": {
+        "type": "string",
+        "enum": [
+          "approve",
+          "reject",
+          "revoke"
+        ]
+      },
+      "Diff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from_v": {
+            "type": "integer",
+            "example": 1
+          },
+          "to_v": {
+            "type": "integer",
+            "example": 2
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          }
+        },
+        "required": [
+          "from_v",
+          "to_v",
+          "changes"
+        ]
+      },
+      "Change": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "type": "string",
+            "example": "前10%"
+          },
+          "after": {
+            "type": "string",
+            "example": "前8%"
+          },
+          "line": {
+            "type": "integer",
+            "example": 1
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "line"
+        ]
+      },
+      "Chat": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "c1"
+          },
+          "title": {
+            "type": "string",
+            "example": "奖学金咨询"
+          },
+          "kb_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "k1"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kb_ids",
+          "updated_at"
+        ]
+      },
+      "NewChat": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "奖学金咨询"
+          },
+          "kb_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "k1"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "title",
+          "kb_ids"
+        ]
+      },
+      "Ask": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "type": "string",
+            "example": "奖学金申请条件是什么？",
+            "minLength": 2,
+            "maxLength": 300
+          },
+          "kb_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "k1"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "chat_id": {
+            "type": "string",
+            "example": "c1"
+          }
+        },
+        "required": [
+          "question",
+          "kb_ids"
+        ]
+      },
+      "Answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "answer_id": {
+            "type": "string",
+            "example": "a1"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AnswerMode"
+          },
+          "answer": {
+            "type": "string",
+            "example": "申请条件为专业前10%[1]"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "elapsed_ms": {
+            "type": "integer",
+            "example": 420
+          }
+        },
+        "required": [
+          "answer_id",
+          "mode",
+          "answer",
+          "sources",
+          "elapsed_ms"
+        ]
+      },
+      "AnswerMode": {
+        "type": "string",
+        "enum": [
+          "extract",
+          "generated",
+          "refused"
+        ]
+      },
+      "Source": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "example": "d1"
+          },
+          "v": {
+            "type": "integer",
+            "example": 1
+          },
+          "chunk": {
+            "type": "integer",
+            "example": 1
+          },
+          "title": {
+            "type": "string",
+            "example": "奖学金办法"
+          },
+          "org_name": {
+            "type": "string",
+            "example": "学生处"
+          },
+          "text": {
+            "type": "string",
+            "example": "申请条件为专业前10%"
+          },
+          "score": {
+            "type": "number",
+            "example": 0.87
+          },
+          "verified": {
+            "type": "boolean",
+            "example": true
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "tx_hash": {
+            "type": "string",
+            "example": "0xMock"
+          }
+        },
+        "required": [
+          "doc_id",
+          "v",
+          "chunk",
+          "title",
+          "org_name",
+          "text",
+          "score",
+          "verified",
+          "ledger"
+        ]
+      },
+      "Turn": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "type": "string",
+            "example": "奖学金申请条件是什么？"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Answer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          }
+        },
+        "required": [
+          "question",
+          "result",
+          "created_at"
+        ]
+      },
+      "Check": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "example": "d1"
+          },
+          "v": {
+            "type": "integer",
+            "example": 1
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "eligible": {
+            "type": "boolean",
+            "example": true
+          },
+          "file_ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "root_ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "metadata_ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "issuer_ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "approved": {
+            "type": "boolean",
+            "example": true
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            }
+          },
+          "tx_hash": {
+            "type": "string",
+            "example": "0xMock"
+          }
+        },
+        "required": [
+          "doc_id",
+          "v",
+          "ledger",
+          "status",
+          "eligible",
+          "file_ok",
+          "root_ok",
+          "metadata_ok",
+          "issuer_ok",
+          "approved",
+          "checked_at",
+          "reasons"
+        ]
+      },
+      "Proof": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "example": "d1"
+          },
+          "v": {
+            "type": "integer",
+            "example": 1
+          },
+          "chunk": {
+            "type": "integer",
+            "example": 1
+          },
+          "leaf": {
+            "type": "string",
+            "example": "leafdemo"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sibling"
+            }
+          },
+          "root": {
+            "type": "string",
+            "example": "rootdemo"
+          },
+          "proof_ok": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "doc_id",
+          "v",
+          "chunk",
+          "leaf",
+          "path",
+          "root",
+          "proof_ok"
+        ]
+      },
+      "Sibling": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "hash": {
+            "type": "string",
+            "example": "siblingdemo"
+          }
+        },
+        "required": [
+          "side",
+          "hash"
+        ]
+      },
+      "Side": {
+        "type": "string",
+        "enum": [
+          "left",
+          "right"
+        ]
+      },
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "example": "登记"
+          },
+          "actor": {
+            "type": "string",
+            "example": "学生处发布员"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          },
+          "v": {
+            "type": "integer",
+            "example": 1
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "tx_hash": {
+            "type": "string",
+            "example": "0xMock"
+          },
+          "block_number": {
+            "type": "integer",
+            "example": 100
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "occurred_at",
+          "v",
+          "ledger"
+        ]
+      },
+      "Network": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ledger": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "chain_id": {
+            "type": "string",
+            "example": "chain0"
+          },
+          "group_id": {
+            "type": "string",
+            "example": "group0"
+          },
+          "height": {
+            "type": "integer",
+            "example": 100
+          },
+          "contract": {
+            "type": "string",
+            "example": "0xMock"
+          },
+          "nodes_online": {
+            "type": "integer",
+            "example": 4
+          },
+          "tx_count": {
+            "type": "integer",
+            "example": 15
+          }
+        },
+        "required": [
+          "ledger",
+          "chain_id",
+          "group_id",
+          "height",
+          "contract",
+          "nodes_online",
+          "tx_count"
+        ]
+      },
+      "Node": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "n1"
+          },
+          "org_name": {
+            "type": "string",
+            "example": "学生处"
+          },
+          "online": {
+            "type": "boolean",
+            "example": true
+          },
+          "height": {
+            "type": "integer",
+            "example": 100
+          },
+          "peers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "n2"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "org_name",
+          "online",
+          "height",
+          "peers"
+        ]
+      },
+      "Block": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "integer",
+            "example": 100
+          },
+          "hash": {
+            "type": "string",
+            "example": "0xBlock"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          },
+          "tx_hashes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "0xMock"
+            }
+          }
+        },
+        "required": [
+          "number",
+          "hash",
+          "timestamp",
+          "tx_hashes"
+        ]
+      },
+      "Tx": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hash": {
+            "type": "string",
+            "example": "0xMock"
+          },
+          "block_number": {
+            "type": "integer",
+            "example": 100
+          },
+          "contract": {
+            "type": "string",
+            "example": "0xMock"
+          },
+          "actor": {
+            "type": "string",
+            "example": "0xDemo"
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        },
+        "required": [
+          "hash",
+          "block_number",
+          "contract",
+          "actor",
+          "success",
+          "events"
+        ]
+      },
+      "Stats": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "type": "integer",
+            "example": 3
+          },
+          "chunks": {
+            "type": "integer",
+            "example": 15
+          },
+          "questions": {
+            "type": "integer",
+            "example": 20
+          },
+          "verified": {
+            "type": "integer",
+            "example": 18
+          },
+          "blocked": {
+            "type": "integer",
+            "example": 2
+          },
+          "checks": {
+            "type": "integer",
+            "example": 20
+          },
+          "by_org": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            }
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            }
+          }
+        },
+        "required": [
+          "documents",
+          "chunks",
+          "questions",
+          "verified",
+          "blocked",
+          "checks",
+          "by_org",
+          "daily"
+        ]
+      },
+      "Bucket": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "org_name": {
+            "type": "string",
+            "example": "学生处"
+          },
+          "count": {
+            "type": "integer",
+            "example": 1
+          }
+        },
+        "required": [
+          "org_name",
+          "count"
+        ]
+      },
+      "Point": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-15"
+          },
+          "documents": {
+            "type": "integer",
+            "example": 1
+          },
+          "questions": {
+            "type": "integer",
+            "example": 5
+          },
+          "blocked": {
+            "type": "integer",
+            "example": 1
+          }
+        },
+        "required": [
+          "date",
+          "documents",
+          "questions",
+          "blocked"
+        ]
+      },
+      "Audit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "l1"
+          },
+          "actor_id": {
+            "type": "string",
+            "example": "u2"
+          },
+          "action": {
+            "type": "string",
+            "example": "upload"
+          },
+          "target": {
+            "type": "string",
+            "example": "d1"
+          },
+          "result": {
+            "type": "string",
+            "example": "success"
+          },
+          "request_id": {
+            "type": "string",
+            "example": "r1"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "actor_id",
+          "action",
+          "target",
+          "result",
+          "request_id",
+          "created_at"
+        ]
+      },
+      "Trial": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "example": "campus-v1"
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scene"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "repeats": {
+            "type": "integer",
+            "example": 3,
+            "minimum": 1,
+            "maximum": 10
+          },
+          "top_k": {
+            "type": "integer",
+            "example": 3,
+            "minimum": 1,
+            "maximum": 10
+          },
+          "seed": {
+            "type": "integer",
+            "example": 42
+          }
+        },
+        "required": [
+          "dataset_id",
+          "scenes",
+          "groups",
+          "repeats",
+          "top_k",
+          "seed"
+        ]
+      },
+      "Run": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "e1"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Job"
+          },
+          "config": {
+            "$ref": "#/components/schemas/Trial"
+          },
+          "completed": {
+            "type": "integer",
+            "example": 0
+          },
+          "total": {
+            "type": "integer",
+            "example": 324
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T08:00:00Z"
+          },
+          "error": {
+            "type": "string",
+            "example": "模型不可用"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "config",
+          "completed",
+          "total",
+          "created_at"
+        ]
+      },
+      "Result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            }
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sample"
+            }
+          }
+        },
+        "required": [
+          "run",
+          "metrics",
+          "samples"
+        ]
+      },
+      "Metric": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/Scene"
+          },
+          "evaluated": {
+            "type": "integer",
+            "example": 18
+          },
+          "invalid_citations": {
+            "type": "integer",
+            "example": 0
+          },
+          "citation_count": {
+            "type": "integer",
+            "example": 18
+          },
+          "correct": {
+            "type": "integer",
+            "example": 17
+          },
+          "refused": {
+            "type": "integer",
+            "example": 0
+          },
+          "mean_ms": {
+            "type": "number",
+            "example": 312.5
+          },
+          "p95_ms": {
+            "type": "number",
+            "example": 540.2
+          }
+        },
+        "required": [
+          "group",
+          "scene",
+          "evaluated",
+          "invalid_citations",
+          "citation_count",
+          "correct",
+          "refused",
+          "mean_ms",
+          "p95_ms"
+        ]
+      },
+      "Sample": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "example": "N01"
+          },
+          "group": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/Scene"
+          },
+          "repeat": {
+            "type": "integer",
+            "example": 1
+          },
+          "answer": {
+            "type": "string",
+            "example": "申请条件为专业前10%[1]"
+          },
+          "expected": {
+            "type": "string",
+            "example": "10%"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "elapsed_ms": {
+            "type": "integer",
+            "example": 420
+          },
+          "refused": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "case_id",
+          "group",
+          "scene",
+          "repeat",
+          "answer",
+          "expected",
+          "citations",
+          "elapsed_ms",
+          "refused"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "VALIDATION_ERROR"
+          },
+          "message": {
+            "type": "string",
+            "example": "请检查输入字段"
+          },
+          "request_id": {
+            "type": "string",
+            "example": "r1"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ]
+      },
+      "Demo": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "example": "u1"
+          }
+        },
+        "required": [
+          "user_id"
+        ]
+      },
+      "Upload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kb_id": {
+            "type": "string",
+            "example": "k1"
+          },
+          "title": {
+            "type": "string",
+            "example": "奖学金办法"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "kb_id",
+          "title",
+          "file"
+        ]
+      },
+      "Revision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "base_v": {
+            "type": "integer",
+            "example": 1
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "base_v",
+          "file"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "业务参数错误",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "请重新登录",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "角色或机构不允许",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "资源不存在或不可见",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "版本、任务或状态冲突",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "字段校验失败",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error503": {
+        "description": "依赖不可用",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "文件超过限制",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error415": {
+        "description": "文件类型不支持",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error502": {
+        "description": "模型服务异常",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}
