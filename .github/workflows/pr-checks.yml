@@ -26,6 +26,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
       - run: npm run build
       - run: npm run contract
       - name: Verify build outputs
@@ -33,6 +35,22 @@ jobs:
           test -s dist/index.html
           test -s build/contracts_Registry_sol_Registry.abi
           test -s build/contracts_Registry_sol_Registry.bin
+
+  frontend-e2e:
+    name: Student frontend browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium ffmpeg
+      - run: npm run test:e2e
 
   integration:
     name: Docker and PostgreSQL tests

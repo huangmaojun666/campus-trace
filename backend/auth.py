@@ -30,8 +30,8 @@ class Login(Input):
 
 
 class Register(Input):
+    """学生仅提交用户名和密码。display_name 由服务端使用规范化后的 username 生成；role 和 org_id 由服务端固定。"""
     username: Name
-    display_name: Name
     password: Annotated[str, Field(min_length=8, max_length=256)]
 
 
@@ -126,20 +126,20 @@ def active_org(db, org_id):
         raise HTTPException(404, "机构不存在或已停用")
 
 
-def insert_user(db, body, role: Role, org_id: str, account=None):
+def insert_user(db, body, role: Role, org_id: str, account=None, *, display_name=None):
     if body.username.casefold() == "admin":
         raise HTTPException(409, "admin 为初始化保留账号")
     active_org(db, org_id)
     return db.execute(f"""INSERT INTO users AS u(id,username,display_name,password_hash,role,org_id,account)
         VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING {FIELDS}""",
-        (uuid4().hex, body.username, body.display_name, hash_password(body.password),
+        (uuid4().hex, body.username, display_name if display_name is not None else body.display_name, hash_password(body.password),
          role, org_id, account)).fetchone()
 
 
 @router.post("/register", response_model_exclude_none=True, summary="学生注册并登录")
 def register(body: Register, request: Request) -> Session:
     with connection() as db:
-        row = insert_user(db, body, "student", "student-office")
+        row = insert_user(db, body, "student", "student-office", display_name=body.username)
         audit(db, request, row["id"], "user.register", row["id"])
         return issue(db, request, row)
 
