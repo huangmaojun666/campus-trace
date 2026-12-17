@@ -5,6 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from backend import main
 from tests.isolation import isolated, sign_in
@@ -96,3 +98,26 @@ class Documents(DocumentCase):
         self.assertEqual(r.status_code, 200, r.text)
         path = self.path+"/"+r.json()["doc_id"]+"/versions/1"
         self.assertEqual(self.c.get(path, headers=self.pub).json()["text"], "测试")
+
+    def test_text_pdf_and_blank_page(self):
+        writer = PdfWriter()
+        page = writer.add_blank_page(width=300,height=200)
+        blank = io.BytesIO()
+        writer.write(blank)
+        self.assertEqual(self.upload(blank.getvalue(), "blank.pdf").status_code,422)
+        font = DictionaryObject({NameObject("/Type"): NameObject("/Font"),
+                                 NameObject("/Subtype"): NameObject("/Type1"),
+                                 NameObject("/BaseFont"): NameObject("/Helvetica")})
+        page["/Resources"][NameObject("/Font")] = DictionaryObject({NameObject("/F1"):font})
+        content = DecodedStreamObject()
+        content.set_data(b"BT /F1 12 Tf 12 100 Td (Scholarship 10%) Tj ET")
+        page[NameObject("/Contents")] = content
+        buf = io.BytesIO()
+        writer.write(buf)
+        r = self.upload(buf.getvalue(),"policy.pdf")
+        self.assertEqual(r.status_code,200,r.text)
+        path = self.path+"/"+r.json()["doc_id"]+"/versions/1"
+        self.assertIn("Scholarship 10%", self.c.get(path,headers=self.pub).json()["text"])
+        binary = self.c.get(path+"/file",headers=self.pub)
+        self.assertEqual(binary.headers["content-type"], "application/pdf")
+        self.assertEqual(binary.content, buf.getvalue())
