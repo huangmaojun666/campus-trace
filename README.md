@@ -12,7 +12,7 @@
 
 6 号与相关成员交接请先读[6 号成员对接清单](docs/6号成员对接清单.md)，并使用 [HTTP 联调模板](docs/接口联调.http) 和 [JSON 格式样例](docs/integration-examples.json)。**本版学生注册只填用户名、密码**，前后端与两个 OpenAPI 快照已同步；返回的 `User.display_name` 默认取用户名，管理员建号接口仍保留显示名。
 
-**6 号学生端与公共框架已重做**：当前入口为 `frontend/src/main.ts`，含登录、问答、历史会话、知识库和来源详情五页，以及管理端路由接入占位。先看[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。独立预览执行 `npm ci`、`npm run dev:mock`，或在依赖已安装后双击 `preview-student.cmd`。Mock 使用示例数据，顶部常驻标识。默认生产构建连接现有后端，身份走 v1、学生业务显式适配 v0；目标 v1 业务尚待后端实现。
+**6 号学生端与公共框架已重做**：当前入口为 `frontend/src/main.ts`，含登录、问答、历史会话、知识库和来源详情五页，以及[管理概览、账号与机构、审计日志](docs/deliverables/admin/README.md)。先看[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。独立预览执行 `npm ci`、`npm run dev:mock`，或在依赖已安装后双击 `preview-student.cmd`。Mock 使用示例数据，顶部常驻标识。默认生产构建连接现有后端，身份走 v1、学生业务显式适配 v0；目标 v1 业务尚待后端实现。
 
 1 号负责的身份、机构、管理统计和审计接口已实现，见[身份联调与演示](docs/身份联调.md)。其余 v1 功能按[目标接口文档](docs/前后端接口文档.md)和 [v1 OpenAPI](docs/openapi-v1.json) 分工开发。原有 4 个操作均需登录。
 
@@ -30,7 +30,7 @@
 - Windows 使用 Docker Desktop 并切换到 Linux 容器。其他系统可使用 Docker Engine 和支持 `--wait` 的 Docker Compose。
 - 首次构建需要能下载 Docker 镜像、npm 包和 Python 依赖。宿主机无需单独安装 Node.js、Python 或 PostgreSQL。
 - 解压项目，在包含 `compose.yaml`、`Dockerfile` 和 `start.cmd` 的目录打开终端。以下命令都在这个目录执行。
-- 默认使用本机端口 `8080`。复制 `.env.example` 为 `.env`（已有文件直接编辑）。学生可直接注册。首次设置 `INITIAL_ADMIN_PASSWORD` 创建 admin，发布员和审核员由管理员通过 [Swagger](http://127.0.0.1:8080/docs) 建立。
+- 默认使用本机端口 `8080`。复制 `.env.example` 为 `.env`（已有文件直接编辑）。学生可直接注册。首次设置 `INITIAL_ADMIN_PASSWORD` 创建 admin，发布员和审核员由管理员通过[账号与机构](http://127.0.0.1:8080/#/admin/users)建立。
 
 ### 2. 启动应用
 
@@ -61,7 +61,7 @@ docker compose ps
 
 ### 手动演示
 
-新版学生端已接入，7 号管理业务页面尚未交付。以下发布/审核操作目前需通过 Swagger 调用对应接口；管理端占位页没有上传或审核按钮。
+管理员可管理账号、机构和查看审计，文档管理仍为占位页。以下发布/审核操作目前需通过 Swagger 调用对应接口；管理端占位页没有上传或审核按钮。
 
 请在独立测试库中按[身份联调说明](docs/身份联调.md)创建学生、学生处发布员和独立审核员。先用发布员新建《奖学金评审办法》，正文填写“校级奖学金申请条件包括学年成绩排名位于专业前 10%，且本学年无纪律处分。”，再用审核员批准。第 1 步使用学生账号，第 2 步使用发布员，第 4 步使用审核员。只想验证逻辑且不改变现有数据时，直接运行下一节的隔离实验。
 
@@ -96,7 +96,7 @@ docker compose exec -T app python -m experiments.smoke
 
 | 层次 | 当前实现 | 负责的工作 |
 | --- | --- | --- |
-| 前端 | Vue 3、Vite 7、TypeScript、Pinia、Vue Router、Element Plus | 学生五页、来源核验、公共框架；管理端待 7 号接入 |
+| 前端 | Vue 3、Vite 7、TypeScript、Pinia、Vue Router、Element Plus | 学生五页、来源核验、公共框架；管理概览、账号与机构、审计日志 |
 | 后端 | Python 3.13、FastAPI、Pydantic、Uvicorn | JSON API、参数与响应校验、静态网页托管 |
 | 数据库 | PostgreSQL 17、Psycopg 3 | 存储原文、分块、版本和审核记录，通过事务和唯一索引约束版本状态 |
 | 解析与检索 | pypdf、Python Counter、余弦相似度 | 按行分块，每段最多 400 字符；用相邻双字符词频检索，最多返回 3 段 |

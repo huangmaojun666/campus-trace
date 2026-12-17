@@ -1,4 +1,37 @@
 <script setup lang="ts">
-import AppIcon from '@/components/common/AppIcon.vue'
+import { useRouter } from 'vue-router'
+import { Layers, LayoutDashboard, Users, ScrollText, FileText, ArrowUpRight, LogOut } from 'lucide-vue-next'
+import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
+import { errorText } from '@/api/request'
+import { roleLabels } from '@/utils/format'
+import './admin.css'
+
+const auth = useAuthStore(), router = useRouter()
+async function logout() {
+  try { await auth.logout() }
+  catch (error) { ElMessage.warning(errorText(error) + '，本机会话已清理') }
+  finally { await router.replace('/login') }
+}
 </script>
-<template><div class="admin-shell"><aside class="admin-sidebar"><h2>知源 · 管理端</h2><RouterLink to="/admin/overview"><AppIcon name="dashboard" />管理概览</RouterLink><RouterLink to="/admin/documents"><AppIcon name="file" />文档管理</RouterLink><RouterLink to="/ask"><AppIcon name="arrow" />学生端预览</RouterLink></aside><main class="admin-workspace"><RouterView /></main></div></template>
+<template>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="brand light"><span class="brand-mark"><Layers /></span><span><strong>知源.</strong><small>校园可信知识库</small></span></div>
+      <nav aria-label="管理导航">
+        <template v-if="auth.hasRole(['admin'])">
+          <RouterLink to="/admin/overview"><LayoutDashboard />管理概览</RouterLink>
+          <RouterLink to="/admin/users"><Users />账号与机构</RouterLink>
+          <RouterLink to="/admin/audit-logs"><ScrollText />审计日志</RouterLink>
+        </template>
+        <RouterLink v-else to="/admin/documents"><FileText />文档管理</RouterLink>
+        <RouterLink to="/ask"><ArrowUpRight />学生端预览</RouterLink>
+      </nav>
+      <div v-if="auth.user" class="admin-profile">
+        <div><strong>{{ auth.user.display_name }}</strong><small>{{ roleLabels[auth.user.role] }}</small></div>
+        <button aria-label="退出登录" @click="logout"><LogOut :size="18" /></button>
+      </div>
+    </aside>
+    <main class="admin-workspace"><RouterView /></main>
+  </div>
+</template>

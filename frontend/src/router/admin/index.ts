@@ -1,8 +1,11 @@
 import type { RouteRecordRaw } from 'vue-router'
-// 7 号在本目录维护子路由。共享入口已挂载 /admin，子路径不要再次写 /admin。
-const placeholder = () => import('@/views/admin/IntegrationView.vue')
+import { useAuthStore } from '@/stores/auth'
+import { landing } from '../access'
+
 export const adminRoutes: RouteRecordRaw[] = [
-  { path: '', redirect: () => '/admin/documents' },
-  { path: 'overview', component: placeholder, meta: { title: '管理概览', roles: ['admin'] } },
-  { path: 'documents', component: placeholder, meta: { title: '文档管理' } },
+  { path: '', component: () => import('@/views/admin/AdminLayout.vue'), beforeEnter: () => landing(useAuthStore().user?.role) },
+  { path: 'overview', component: () => import('@/views/admin/OverviewView.vue'), meta: { title: '管理概览', roles: ['admin'] } },
+  { path: 'users', component: () => import('@/views/admin/UsersView.vue'), meta: { title: '账号与机构', roles: ['admin'] } },
+  { path: 'audit-logs', component: () => import('@/views/admin/AuditView.vue'), meta: { title: '审计日志', roles: ['admin'] } },
+  { path: 'documents', component: () => import('@/views/admin/IntegrationView.vue'), meta: { title: '文档管理' } },
 ]
