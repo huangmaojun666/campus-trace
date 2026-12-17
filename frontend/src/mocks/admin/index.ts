@@ -1,11 +1,13 @@
 import type { Audit, Org } from '@/api/admin'
 import type { User } from '@/types/api'
 import { scenario } from '../fixtures'
-import { documentMock } from './documents'
+import { kbMock, readBases } from './kb'
+import { documentMock, documentCounts } from './documents'
 
 const orgs: Org[] = [
   { id: 'student-office', name: '学生处', enabled: true },
   { id: 'academic', name: '教务处', enabled: true },
+  { id: 'cs', name: '计算机学院', enabled: true },
   { id: 'library', name: '图书馆', enabled: true },
 ]
 const accounts: User[] = [
@@ -22,6 +24,13 @@ record('login', 'mock-admin')
 export async function adminMock(raw: string, init: RequestInit): Promise<Response | null> {
   const url = new URL(raw, 'http://mock.local')
   const path = url.pathname.replace('/api/v1/', '')
+  if (path === 'knowledge-bases' || path.startsWith('knowledge-bases/')) return kbMock(url, init, documentCounts())
+  if (path === 'ask' && init.body) {
+    const { kb_ids } = JSON.parse(String(init.body))
+    if (readBases().some(k => !k.enabled && kb_ids.includes(k.id))) {
+      return Response.json({ message: '知识库已停用，请重新选择', request_id: 'mock-kb' }, { status: 409 })
+    }
+  }
   if (path === 'ask' || path === 'documents' || path.startsWith('documents/')) return documentMock(url, path, init)
   if (!/^(dashboard|chain\/nodes|audit-logs|users|orgs)(\/[^/]+)?$/.test(path)) return null
   const fail = (message: string, status = 409) => Response.json({ message, request_id: 'mock-request' }, { status })

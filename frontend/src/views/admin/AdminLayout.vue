@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { Layers, LayoutDashboard, Users, ScrollText, FileText, ArrowUpRight, LogOut } from 'lucide-vue-next'
+import { Layers, Library, LayoutDashboard, Users, ScrollText, FileText, ArrowUpRight, LogOut } from 'lucide-vue-next'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { errorText } from '@/api/request'
@@ -24,6 +24,7 @@ async function logout() {
           <RouterLink to="/admin/users"><Users />账号与机构</RouterLink>
           <RouterLink to="/admin/audit-logs"><ScrollText />审计日志</RouterLink>
         </template>
+        <RouterLink v-if="auth.hasRole(['publisher','admin'])" to="/admin/kb"><Library />知识库管理</RouterLink>
         <RouterLink to="/admin/documents"><FileText />文档管理</RouterLink>
         <RouterLink v-if="auth.hasRole(['reviewer'])" to="/admin/reviews"><ScrollText />文档审核</RouterLink>
         <RouterLink to="/ask"><ArrowUpRight />学生端预览</RouterLink>
