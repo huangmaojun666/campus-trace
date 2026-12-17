@@ -2,11 +2,13 @@
 import json
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from web3 import Web3, EthereumTesterProvider
 
 from backend.checks import verify_version
-from backend.fisco import Changed, FiscoLedger, Receipt, LedgerUnavailable, MissingRecord
+from backend.fisco import Changed, FiscoLedger, Receipt, LedgerUnavailable, MissingRecord, RegistryGateway
+from backend.ledger import commitment
 from tests.registry_sample import sample
 
 
@@ -23,13 +25,26 @@ class InMemoryClient:
         fn = getattr(self.registry.functions, method)(*args)
         tx = fn.transact({"from": self.signer, "gas": 1_000_000})
         receipt = self.registry.w3.eth.wait_for_transaction_receipt(tx)
+        return self.decode(receipt, method != "setRoles")
+
+    def lookup(self, operation_id, tx_hash, doc, version, state):
+        if not tx_hash:
+            matches = [e for e in self.registry.events.Changed().get_logs(from_block=0)
+                       if e.args.id == doc and e.args.version == version and e.args.state == state
+                       and e.args.actor == self.signer]
+            if len(matches) != 1:
+                return None
+            tx_hash = matches[0].transactionHash
+        return self.decode(self.registry.w3.eth.get_transaction_receipt(tx_hash), True)
+
+    def decode(self, receipt, changed):
         changes = []
-        if method != "setRoles":
+        if changed:
             for event in self.registry.events.Changed().process_receipt(receipt):
                 if event.address != self.contract:
                     raise LedgerUnavailable("非目标合约事件")
                 changes.append(Changed(**event.args))
-        return Receipt(receipt.status == 1, Web3.to_hex(tx), receipt.blockNumber,
+        return Receipt(receipt.status == 1, Web3.to_hex(receipt.transactionHash), receipt.blockNumber,
                        receipt.to, tuple(changes))
 
 
@@ -102,6 +117,23 @@ class Contract(unittest.TestCase):
         with self.assertRaises(LedgerUnavailable):
             self.rev.review(self.key, 1, "rejected", "reviewer")
         self.assertEqual(self.pub.get_active(self.key), 1)
+
+    def test_reconcile_gateway(self):
+        clients = {x.client.signer: x.client for x in (self.pub, self.rev)}
+        gateway = RegistryGateway(self.pub.client.contract, clients.__getitem__)
+        for v, action in [(1,"register"), (1,"approve"), (2,"register"), (2,"approve"), (2,"revoke")]:
+            account = (self.pub if action == "register" else self.rev).client.signer
+            command = SimpleNamespace(operation_id=f"{v}-{action}", doc_id=self.key, v=v,
+                                      action=action, account=account, hashes=commitment(self.row))
+            self.assertIsNone(gateway.readback(command, None))
+            tx = gateway.submit(command)
+            result = gateway.readback(command, tx)
+            self.assertTrue(result.success)
+            self.assertEqual(result, gateway.readback(command, None))
+            self.assertEqual(result.owner, self.pub.client.signer)
+            self.assertEqual(result.hashes, command.hashes)
+            if v == 2 and action == "approve":
+                self.assertEqual(result.events, ((self.key,1,"expired"), (self.key,2,"active")))
 
 
 if __name__ == "__main__":

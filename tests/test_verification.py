@@ -125,7 +125,7 @@ class Verification(unittest.TestCase):
             for path in (self.check, self.proof, "/events"):
                 self.get(path, status=503)
         with main.connection() as db:
-            db.execute("UPDATE docs SET org_id='academic' WHERE id=%s", (self.key,))
+            db.execute("UPDATE users SET org_id='academic' WHERE id IN ('publisher','reviewer')")
         for path in (self.check, self.proof, "/events"):
             self.get(path, self.publisher, 404)
             self.get(path, self.reviewer, 404)

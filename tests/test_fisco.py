@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import Mock
 
 from backend.checks import verify_version
-from backend.fisco import Changed, Receipt, FiscoLedger, ZERO, document_id
+from backend.fisco import Changed, Receipt, FiscoLedger, RegistryGateway, ZERO, document_id
 from backend.ledger import commitment, LedgerUnavailable, MissingRecord
 from tests.registry_sample import sample
 
@@ -50,6 +50,19 @@ class Adapter(unittest.TestCase):
         self.client.call.side_effect = TimeoutError
         with self.assertRaises(LedgerUnavailable):
             self.ledger.read(self.key, 1)
+
+    def test_gateway_readback(self):
+        gateway = RegistryGateway(self.client.contract, lambda account: self.client)
+        cmd = Mock(operation_id="op", account=self.client.signer, doc_id=self.key, v=1,
+                   action="register", hashes=commitment(self.row))
+        self.client.lookup.return_value = None
+        self.assertIsNone(gateway.readback(cmd, None))
+        self.client.lookup.return_value = self.receipt
+        self.assertFalse(gateway.readback(cmd, "0x"+"00"*32).success)
+        self.client.lookup.side_effect = TimeoutError
+        with self.assertRaises(ConnectionError):
+            gateway.readback(cmd, None)
+        self.client.send.assert_not_called()
 
     def test_eligibility(self):
         values = dict(active=1, owner=self.client.signer, publishers=True, reviewers=True,

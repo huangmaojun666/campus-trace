@@ -1,6 +1,8 @@
 """从真实 HTTP 路由采集本地示例。临时 schema 自动清理，不写入业务库。"""
 import base64
 import json
+from unittest.mock import patch
+from backend.ledger import LedgerUnavailable, LocalLedger
 from fastapi.testclient import TestClient
 from backend.main import app, connection
 from tests.isolation import isolated, sign_in
@@ -31,6 +33,12 @@ def run(client):
         examples[f"check_v{v}"] = request("GET", f"{base}/versions/{v}/verification", student)
         examples[f"proof_v{v}"] = request("GET", f"{base}/versions/{v}/chunks/2/proof", student)
     examples["events"] = request("GET", base+"/events", student)
+    examples["expired_v1"] = request("GET", base+"/versions/1/verification", reviewer)
+    with patch.object(LocalLedger, "read", side_effect=LedgerUnavailable):
+        failure = client.get(base+"/versions/2/verification", headers=student)
+        if failure.status_code != 503:
+            raise AssertionError("断链时应返回 HTTP 503")
+        examples["simulated_outage"] = {"status": failure.status_code, "body": failure.json()}
     with connection() as db:
         db.execute("UPDATE docs SET chunks=replace(chunks, '8%%', '90%%') WHERE id=%s AND v=2", (key,))
     examples["changed"] = request("GET", base+"/versions/2/verification", reviewer)

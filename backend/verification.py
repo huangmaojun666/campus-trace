@@ -57,7 +57,7 @@ class Event(BaseModel):
     block_number: int | None = None
 
 
-def visible(doc_id, v, user):
+def visible(db, doc_id, v, user):
     # 与 V03 共用可见版本范围，查询不到和无权查看统一返回 404。
     filters = ["d.id=%s"]
     args = [doc_id]
@@ -70,13 +70,23 @@ def visible(doc_id, v, user):
         filters.append("d.org_id=%s")
         args.append(user.org_id)
     source = """ FROM docs d JOIN orgs o ON o.id=d.org_id
-                JOIN registry r ON r.id=d.id AND r.v=d.v WHERE """ + " AND ".join(filters)
-    return source, tuple(args)
+                JOIN registry r ON r.id=d.id AND r.v=d.v
+                LEFT JOIN users pub ON pub.id=d.author_id"""
+    # 兼容独立主分支及 4 号的知识库迁移。存在目录时必须核对文档归属与库状态。
+    catalog = db.execute("SELECT to_regclass('knowledge_bases') IS NOT NULL AS ready").fetchone()
+    fields = "d.*, o.enabled AS org_enabled, pub.account AS issuer_account"
+    if catalog["ready"]:
+        source += """ JOIN documents m ON m.id=d.id AND m.org_id=d.org_id
+                      JOIN knowledge_bases k ON k.id=m.kb_id AND k.org_id=m.org_id"""
+        fields += ", k.enabled AS kb_enabled"
+        if user.role == "student":
+            filters.append("k.enabled AND d.sync='confirmed'")
+    return fields, source + " WHERE " + " AND ".join(filters), tuple(args)
 
 
 def load_version(db, ledger, doc_id, v, user):
-    source, args = visible(doc_id, v, user)
-    row = db.execute("SELECT d.*, o.enabled AS org_enabled" + source, args).fetchone()
+    fields, source, args = visible(db, doc_id, v, user)
+    row = db.execute("SELECT " + fields + source, args).fetchone()
     if not row:
         raise HTTPException(404, "版本不存在或不可见")
     check, info = evaluate(row, ledger)
@@ -111,7 +121,7 @@ def proof(doc_id: str, v: Positive, chunk: Positive, user: User = Depends(curren
 def events(doc_id: str, v: int | None = Query(None, ge=1, le=2147483647),
            paging=Depends(pagination), user: User = Depends(current_user)) -> Page[Event]:
     with session() as (db, ledger):
-        source, args = visible(doc_id, v, user)
+        _, source, args = visible(db, doc_id, v, user)
         if not db.execute("SELECT 1" + source + " LIMIT 1", args).fetchone():
             raise HTTPException(404, "版本不存在或不可见")
         query = """SELECT CASE e.state WHEN 'pending' THEN '登记' WHEN 'active' THEN '通过'

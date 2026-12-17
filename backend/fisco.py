@@ -40,6 +40,11 @@ class RegistryClient(Protocol):
     def call(self, method: str, *args): ...
     def send(self, method: str, *args) -> Receipt: ...
 
+    def lookup(self, operation_id: str, tx_hash: str | None, doc: bytes,
+               version: int, state: int) -> Receipt | None:
+        """在绑定的链和群组独立查询。无哈希时按事件与签名账户定位，未确认返回 None。"""
+        ...
+
 
 def save_events(db, key: str, receipt: Receipt, occurred_at: datetime):
     """4 号在同步 registry 的事务内写入已核验的 Changed。时间取自确认区块。"""
@@ -90,6 +95,9 @@ class FiscoLedger:
             receipt = self.client.send(method, *args)
         except OSError as exc:
             raise LedgerUnavailable("未确认交易，请先对账") from exc
+        return self.validate_receipt(receipt)
+
+    def validate_receipt(self, receipt):
         if (not isinstance(receipt, Receipt) or receipt.success is not True
                 or address(receipt.contract) != address(self.client.contract)
                 or not isinstance(receipt.tx_hash, str)
@@ -170,3 +178,97 @@ class FiscoLedger:
         approved = bool(reviewer and address(reviewer) != address(owner)
                         and self._call("reviewers", reviewer) is True)
         return issuer, approved
+
+
+@dataclass(frozen=True)
+class Confirmation:
+    """与 4 号 ledger_sync.Receipt 的字段一致，允许双方分支分别运行。"""
+    tx_hash: str
+    block_number: int
+    contract_address: str
+    account: str
+    events: tuple[tuple[str, int, str], ...]
+    hashes: tuple[str, str, str]
+    active_v: int
+    owner: str
+    success: bool
+
+
+class RegistryGateway:
+    """4 号 reconcile 的 submit/readback 接口。每次回读都查询链端。"""
+    targets = {"register": 1, "approve": 2, "reject": 3, "revoke": 5}
+
+    def __init__(self, contract_address, client_for_account):
+        address(contract_address)
+        self.contract_address = contract_address
+        self.client_for_account = client_for_account
+
+    def _ledger(self, cmd):
+        client = self.client_for_account(cmd.account)
+        if (address(client.signer) != address(cmd.account)
+                or address(client.contract) != address(self.contract_address)):
+            raise LedgerUnavailable("签名账户或合约不一致")
+        return FiscoLedger(client)
+
+    def submit(self, command):
+        ledger = self._ledger(command)
+        key, v = command.doc_id, command.v
+        try:
+            if command.action == "register":
+                hashes = tuple(bytes.fromhex(h) for h in command.hashes)
+                if len(hashes) != 3 or any(len(h) != 32 for h in hashes):
+                    raise ValueError("登记需要三项 bytes32 摘要")
+                return ledger._change("register", key, v, 1, *hashes).tx_hash
+            state = self.targets[command.action]
+            return ledger.review(key, v, STATES[state], command.account).tx_hash
+        except LedgerUnavailable as exc:
+            if isinstance(exc.__cause__, OSError):
+                raise ConnectionError("提交结果未知，后续只回读") from exc
+            raise
+
+    def readback(self, command, tx_hash):
+        """无回执保持 processing，确认不一致按 4 号约定转 failed，网络故障可再查。"""
+        try:
+            return self._readback(command, tx_hash)
+        except (LedgerUnavailable, MissingRecord) as exc:
+            if isinstance(exc.__cause__, OSError):
+                raise ConnectionError("读取链记录失败") from exc
+            return Confirmation(tx_hash or "", -1, self.contract_address, command.account,
+                                (), ("", "", ""), 0, ZERO, False)
+
+    def _readback(self, command, tx_hash):
+        ledger = self._ledger(command)
+        key, v = command.doc_id, command.v
+        doc, target = document_id(key), self.targets[command.action]
+        try:
+            r = ledger.client.lookup(command.operation_id, tx_hash, doc, v, target)
+            if r is None:
+                return None
+            ledger.validate_receipt(r)
+            if tx_hash and r.tx_hash != tx_hash:
+                raise LedgerUnavailable("回读交易哈希不符")
+            if (not isinstance(r.changes, tuple) or not r.changes
+                    or any(not isinstance(e, Changed) or e.id != doc
+                           or address(e.actor) != address(command.account) for e in r.changes)):
+                raise LedgerUnavailable("回读文档或签名人不符")
+            last = r.changes[-1]
+            if (last.version, last.state) != (v, target):
+                raise LedgerUnavailable("回读事件与操作不符")
+            if len(r.changes) > 1:
+                old = r.changes[0]
+                if not (len(r.changes) == 2 and target == 2 and old.state == 4 and 0 < old.version < v
+                        and ledger.read(key, old.version)["status"] == "expired"):
+                    raise LedgerUnavailable("换版事件不匹配")
+            record = ledger.read(key, v)
+            owner = ledger.get_owner(key)
+            actor = owner if target == 1 else record["reviewer"]
+            # revoke 保留原审批人，废止操作者以签名事件为准。
+            hashes = tuple(record[k] for k in ("file_hash", "merkle", "meta_hash"))
+            if (hashes != command.hashes or record["status"] != STATES[target]
+                    or (target != 5 and address(actor) != address(command.account))):
+                raise LedgerUnavailable("回读摘要、角色或状态不匹配")
+            events = tuple((key, e.version, STATES[e.state]) for e in r.changes)
+            return Confirmation(r.tx_hash, r.block_number, self.contract_address, command.account,
+                                events, hashes, ledger.get_active(key), owner, True)
+        except OSError as exc:
+            raise ConnectionError("读取回执失败") from exc
