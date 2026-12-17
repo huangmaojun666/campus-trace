@@ -31,6 +31,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_pending ON registry(id) WHERE status='pend
 -- 身份迁移会回填 org_id，触发延迟外键检查。先完成 docs 的列变更。
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS filename text;
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS media_type text;
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS sync text NOT NULL DEFAULT 'confirmed'
+    CHECK(sync IN ('processing','confirmed','failed'));
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS tx_hash text;
 """
 
 
@@ -89,6 +92,20 @@ CREATE TABLE IF NOT EXISTS reviews(
     FOREIGN KEY(doc_id,v) REFERENCES docs(id,v)
 );
 CREATE INDEX IF NOT EXISTS reviews_version ON reviews(doc_id,v,seq DESC);
+CREATE TABLE IF NOT EXISTS ledger_operations(
+    id text PRIMARY KEY, doc_id text NOT NULL, v integer NOT NULL,
+    action text NOT NULL CHECK(action IN ('register','approve','reject','revoke')),
+    actor_id text NOT NULL REFERENCES users(id), account text, comment text NOT NULL,
+    mode text NOT NULL CHECK(mode IN ('local','fisco')),
+    sync text NOT NULL CHECK(sync IN ('processing','confirmed','failed')),
+    attempted boolean NOT NULL DEFAULT false,
+    tx_hash text, block_number bigint, contract_address text, events jsonb,
+    reason text, created_at timestamptz NOT NULL DEFAULT now(), confirmed_at timestamptz,
+    FOREIGN KEY(doc_id,v) REFERENCES docs(id,v)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_unresolved ON ledger_operations(doc_id) WHERE sync<>'confirmed';
+CREATE UNIQUE INDEX IF NOT EXISTS one_receipt ON ledger_operations(tx_hash) WHERE tx_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ledger_version ON ledger_operations(doc_id,v,created_at);
 """
 
 

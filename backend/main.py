@@ -86,7 +86,7 @@ def rows(db):
 def available_rows(db):
     return db.execute("""SELECT d.* FROM docs d JOIN orgs o ON d.org_id=o.id
                          JOIN documents m ON m.id=d.id JOIN knowledge_bases k ON k.id=m.kb_id
-                         WHERE o.enabled AND k.enabled ORDER BY d.seq DESC""").fetchall()
+                         WHERE o.enabled AND k.enabled AND d.sync='confirmed' ORDER BY d.seq DESC""").fetchall()
 
 
 def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):

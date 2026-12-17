@@ -72,7 +72,7 @@ def add_counts(db, items, user):
         for row in db.execute("""SELECT m.kb_id,d.title,d.org,d.author,d.raw,d.chunks,
                                  r.file_hash,r.merkle,r.meta_hash
             FROM documents m JOIN docs d ON d.id=m.id JOIN registry r ON (r.id,r.v)=(d.id,d.v)
-            WHERE m.kb_id=ANY(%s) AND r.status='active'""", (list(counts),)):
+            WHERE m.kb_id=ANY(%s) AND r.status='active' AND d.sync='confirmed'""", (list(counts),)):
             if verified(row):
                 counts[row["kb_id"]] += 1
     else:
