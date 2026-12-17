@@ -10,6 +10,8 @@
 
 ## 团队开发入口
 
+3 号的 V01–V03 已支持本地联调。参见[合约、接口与验收说明](docs/3号联调与验收.md)、[三段固定样例](docs/registry-sample.json)和[本地响应](docs/verification-examples.json)。容器启动后运行 `docker compose exec -T app python -m tests.demo_verification` 可独立复现。真实联盟链暂未启用。
+
 1 号负责的身份、机构、管理统计和审计接口已实现，见[身份联调与演示](docs/身份联调.md)。其余 v1 功能按[目标接口文档](docs/前后端接口文档.md)和 [v1 OpenAPI](docs/openapi-v1.json) 分工开发。原有 4 个操作均需登录。
 
 |领取任务|开发文档|

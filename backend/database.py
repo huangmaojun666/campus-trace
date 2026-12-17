@@ -28,6 +28,17 @@ CREATE TABLE IF NOT EXISTS registry(
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_active ON registry(id) WHERE status='active';
 CREATE UNIQUE INDEX IF NOT EXISTS one_pending ON registry(id) WHERE status='pending';
+CREATE TABLE IF NOT EXISTS version_events(
+    seq BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id TEXT NOT NULL, v INTEGER NOT NULL, actor TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('pending','active','rejected','expired','revoked')),
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    ledger TEXT NOT NULL DEFAULT 'local', tx_hash TEXT, block_number BIGINT, contract TEXT,
+    CHECK ((ledger='local' AND tx_hash IS NULL AND block_number IS NULL AND contract IS NULL)
+        OR (ledger='fisco' AND tx_hash IS NOT NULL AND block_number IS NOT NULL AND contract IS NOT NULL)),
+    UNIQUE(id,v,state,ledger), FOREIGN KEY(id,v) REFERENCES registry(id,v) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS version_history ON version_events(id,ledger,occurred_at DESC,seq DESC);
 """
 
 
