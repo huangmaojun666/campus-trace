@@ -16,7 +16,13 @@ export function token(): string {
   } catch { return '' }
 }
 export function errorText(error: unknown) {
-  if (error instanceof ApiError) return `${error.message}${error.request_id ? `（请求编号：${error.request_id}）` : ''}`
+  if (error instanceof ApiError) {
+    const generic404 = error.status === 404 && /^(not found|请求失败（404）)$/i.test(error.message.trim())
+    const message = generic404
+      ? '未找到接口或资源（404）。后端可能尚未实现或部署此接口，请确认服务版本和请求地址后重试。'
+      : error.message
+    return message + (error.request_id ? `（请求编号：${error.request_id}）` : '')
+  }
   return error instanceof Error ? error.message : '操作失败，请稍后重试'
 }
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {

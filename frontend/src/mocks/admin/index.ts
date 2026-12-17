@@ -1,5 +1,6 @@
 import type { Audit, Org } from '@/api/admin'
 import type { User } from '@/types/api'
+import { experimentMock } from './experiments'
 import { scenario } from '../fixtures'
 import { kbMock, readBases } from './kb'
 import { documentMock, documentCounts } from './documents'
@@ -24,6 +25,7 @@ record('login', 'mock-admin')
 export async function adminMock(raw: string, init: RequestInit): Promise<Response | null> {
   const url = new URL(raw, 'http://mock.local')
   const path = url.pathname.replace('/api/v1/', '')
+  if (path === 'experiments' || path.startsWith('experiments/')) return experimentMock(path, init)
   if (path === 'knowledge-bases' || path.startsWith('knowledge-bases/')) return kbMock(url, init, documentCounts())
   if (path === 'ask' && init.body) {
     const { kb_ids } = JSON.parse(String(init.body))
