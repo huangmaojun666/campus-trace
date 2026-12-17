@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../src/config', () => ({ isMock: false, sessionKey: 'test.session' }))
-import { request, configureRequest, ApiError } from '../src/api/request'
+import { request, configureRequest, ApiError, errorText } from '../src/api/request'
 const unauthorized = vi.fn(), forbidden = vi.fn()
 beforeEach(() => {
   vi.restoreAllMocks(); unauthorized.mockClear(); forbidden.mockClear()
@@ -10,6 +10,10 @@ beforeEach(() => {
   configureRequest({ unauthorized, forbidden })
 })
 describe('公共请求', () => {
+  it('通用 404 提示后端可能缺少接口，业务 404 保留具体原因', () => {
+    expect(errorText(new ApiError(404, 'HTTP_404', 'Not Found', 'r404'))).toMatch(/后端可能尚未实现或部署.*r404/)
+    expect(errorText(new ApiError(404, 'NOT_FOUND', '文档不存在', 'd1'))).toBe('文档不存在（请求编号：d1）')
+  })
   it('只保留一次前缀，编码筛选条件并带有效 Bearer', async () => {
     sessionStorage.setItem('test.session', JSON.stringify({ access_token: 'test-token', expires_at: Date.now() + 60000 }))
     const fetcher = vi.fn().mockResolvedValue(new Response('{"ok":true}')); vi.stubGlobal('fetch', fetcher)

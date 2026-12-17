@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { Layers, Library, LayoutDashboard, Users, ScrollText, FileText, ArrowUpRight, LogOut } from 'lucide-vue-next'
+import { FlaskConical, Layers, Library, LayoutDashboard, Users, ScrollText, FileText, ArrowUpRight, LogOut } from 'lucide-vue-next'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { errorText } from '@/api/request'
@@ -23,6 +23,7 @@ async function logout() {
           <RouterLink to="/admin/overview"><LayoutDashboard />管理概览</RouterLink>
           <RouterLink to="/admin/users"><Users />账号与机构</RouterLink>
           <RouterLink to="/admin/audit-logs"><ScrollText />审计日志</RouterLink>
+          <RouterLink to="/admin/experiments"><FlaskConical />实验对比</RouterLink>
         </template>
         <RouterLink v-if="auth.hasRole(['publisher','admin'])" to="/admin/kb"><Library />知识库管理</RouterLink>
         <RouterLink to="/admin/documents"><FileText />文档管理</RouterLink>

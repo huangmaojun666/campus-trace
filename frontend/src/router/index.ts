@@ -29,4 +29,12 @@ router.beforeEach(async to => {
   if (!auth.isAuthenticated) return { path: '/login', query: { redirect: to.fullPath } }
   if (to.meta.roles && !auth.hasRole(to.meta.roles)) return '/forbidden'
 })
-router.afterEach(to => { document.title = `${to.meta.title || '知源'} · 校园可信知识库` })
+router.afterEach((to, from, failure) => {
+  if (failure) return
+  document.title = `${to.meta.title || '知源'} · 校园可信知识库`
+  if (to.path === '/ask' && from.path.startsWith('/admin/')) {
+    sessionStorage.setItem('zhiyuan.preview.from', from.fullPath)
+  } else if (to.path === '/login' || to.path.startsWith('/admin/')) {
+    sessionStorage.removeItem('zhiyuan.preview.from')
+  }
+})
