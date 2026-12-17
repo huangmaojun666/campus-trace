@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from . import admin, auth, catalog
+from . import admin, auth, catalog, documents as document_api
 from .auth import current_user, require_role, require_org, audit, User
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -33,7 +33,7 @@ if os.getenv("LEDGER_MODE","local") != "local":
     raise RuntimeError("尚未接入真实链，拒绝以本地模式代替")
 
 
-for router in (auth.router, admin.router, catalog.router):
+for router in (auth.router, admin.router, catalog.router, document_api.router):
     app.include_router(router, prefix="/api/v1", responses={
         status: {"model": ApiError} for status in (400, 401, 403, 404, 409, 422, 503)
     })
@@ -164,10 +164,13 @@ def upload(data: Upload, request: Request, user: User = Depends(require_role("pu
         if data.org != org["name"]:
             raise HTTPException(403, "仅可提交本机构文件")
         if data.id:
-            old = db.execute("SELECT org_id FROM docs WHERE id=%s LIMIT 1", (data.id,)).fetchone()
+            old = db.execute("SELECT org_id,filename FROM docs WHERE id=%s ORDER BY v DESC LIMIT 1",
+                             (data.id,)).fetchone()
             if not old:
                 raise HTTPException(404,"原文档不存在")
             require_org(user, old["org_id"])
+            if old["filename"]:
+                raise HTTPException(409, "请通过 v1 接口提交新版")
         try:
             raw = base64.b64decode(data.content,validate=True)
             if not data.title.strip() or len(raw)>2*1024*1024:
@@ -189,6 +192,8 @@ def review(key:str,v:int,body: Review, request: Request, user: User = Depends(re
         if not row:
             raise HTTPException(404,"未找到该版本")
         require_org(user, row["org_id"])
+        if row["filename"]:
+            raise HTTPException(409, "请通过 v1 接口审核")
         kb_id = db.execute("SELECT kb_id FROM documents WHERE id=%s", (key,)).fetchone()["kb_id"]
         catalog.owned_base(db, user, kb_id)
         if row["author_id"] == user.id:

@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS registry(
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_active ON registry(id) WHERE status='active';
 CREATE UNIQUE INDEX IF NOT EXISTS one_pending ON registry(id) WHERE status='pending';
+-- 身份迁移会回填 org_id，触发延迟外键检查。先完成 docs 的列变更。
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS filename text;
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS media_type text;
 """
 
 

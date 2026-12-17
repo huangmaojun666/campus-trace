@@ -1,0 +1,193 @@
+"""v1 文档列表、版本与正文。"""
+import json
+from datetime import datetime, timezone
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
+from pydantic import BaseModel
+
+from .auth import User, Page, audit, current_user, paginate, pagination, require_org, require_role
+from .catalog import owned_base, verified
+from .database import connection
+from .document_files import read_upload
+from .ledger import LocalLedger
+
+router = APIRouter(prefix="/documents", tags=["文档"])
+Status = Literal["pending", "active", "expired", "rejected", "revoked"]
+manager = require_role("publisher", "reviewer", "admin")
+publisher = require_role("publisher")
+
+
+class Document(BaseModel):
+    id: str
+    kb_id: str
+    title: str
+    org_id: str
+    latest_v: int
+    active_v: int | None = None
+
+
+class DocumentVersion(BaseModel):
+    doc_id: str
+    v: int
+    title: str
+    kb_id: str
+    org_id: str
+    org_name: str
+    author_id: str
+    status: Status
+    sync: Literal["confirmed", "processing", "failed"]
+    file_hash: str
+    merkle_root: str
+    meta_hash: str
+    created_at: datetime
+
+
+class Preview(BaseModel):
+    version: DocumentVersion
+    text: str
+    chunk_count: int
+
+
+JOINS = """ FROM docs d JOIN documents m ON d.id=m.id
+    JOIN knowledge_bases k ON k.id=m.kb_id JOIN orgs o ON o.id=m.org_id
+    JOIN registry r ON (r.id,r.v)=(d.id,d.v) """
+FIELDS = """d.id,d.v,d.seq,d.org_id,d.title,d.org,d.author,d.author_id,d.created,
+            m.kb_id,k.enabled AS kb_enabled,o.enabled AS org_enabled,
+            r.status,r.file_hash,r.merkle,r.meta_hash"""
+
+
+def version(row):
+    return DocumentVersion(doc_id=row["id"], v=row["v"], title=row["title"], kb_id=row["kb_id"],
+        org_id=row["org_id"], org_name=row["org"], author_id=row["author_id"] or "",
+        status=row["status"], sync="confirmed", file_hash=row["file_hash"],
+        merkle_root=row["merkle"], meta_hash=row["meta_hash"],
+        created_at=datetime.fromisoformat(row["created"]).replace(tzinfo=timezone.utc))
+
+
+def lookup(db, user, doc_id, v):
+    row = db.execute(f"SELECT {FIELDS},d.raw,d.chunks,d.filename,d.media_type" + JOINS
+                     + "WHERE d.id=%s AND d.v=%s", (doc_id,v)).fetchone()
+    if row:
+        if user.role == "student":
+            if row["org_enabled"] and row["kb_enabled"] and row["status"] == "active" and verified(row):
+                return row
+        elif user.role == "admin" or row["org_id"] == user.org_id:
+            return row
+    raise HTTPException(404, "文档版本不存在或不可见")
+
+
+@router.get("", response_model_exclude_none=True)
+def list_documents(kb_id: str = "", q: str = "", org_id: str = "", status: Status | None = None,
+                   paging=Depends(pagination), user: User = Depends(current_user)) -> Page[Document]:
+    clauses, args = ["TRUE"], []
+    if user.role in ("publisher", "reviewer"):
+        clauses.append("m.org_id=%s")
+        args.append(user.org_id)
+    if org_id:
+        clauses.append("m.org_id=%s")
+        args.append(org_id)
+    if kb_id:
+        clauses.append("m.kb_id=%s")
+        args.append(kb_id)
+    if q.strip():
+        clauses.append("strpos(lower(d.title), lower(%s))>0")
+        args.append(q.strip())
+    where = " WHERE " + " AND ".join(clauses)
+    with connection(snapshot=True) as db:
+        if user.role == "student":
+            page, size = paging
+            result = dict(page=page, size=size, items=[], total=0)
+            if status and status != "active":
+                return result
+            query = f"SELECT {FIELDS},d.raw,d.chunks" + JOINS + where + """
+                AND k.enabled AND o.enabled AND r.status='active' ORDER BY d.seq DESC"""
+            # 先验证再分页，避免泄露无权查看的版本号及总数。
+            with db.cursor(name="student_docs") as cursor:
+                cursor.execute(query, args)
+                for row in cursor:
+                    if verified(row):
+                        if (page-1)*size <= result["total"] < page*size:
+                            result["items"].append(dict(row, latest_v=row["v"], active_v=row["v"]))
+                        result["total"] += 1
+            return result
+        query = """SELECT m.id,m.org_id,m.kb_id,(array_agg(d.title ORDER BY d.v DESC))[1] AS title,
+            max(d.v) AS latest_v,max(d.v) FILTER (WHERE r.status='active') AS active_v,
+            max(d.seq) AS last_seq""" + JOINS + where + " GROUP BY m.id"
+        if status:
+            query += " HAVING bool_or(r.status=%s)"
+            args.append(status)
+        return paginate(db, query, args, "last_seq DESC", paging)
+
+
+def publish(db, request, user, doc_id, kb_id, title, org, v, upload):
+    filename, media, raw, chunks = upload
+    row = db.execute("""INSERT INTO docs(id,v,title,org,author,raw,chunks,org_id,author_id,filename,media_type)
+        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+        (doc_id,v,title,org,user.username,raw,json.dumps(chunks,ensure_ascii=False),
+         user.org_id,user.id,filename,media)).fetchone()
+    LocalLedger(db).register(row)
+    audit(db, request, user.id, "document.publish", f"{doc_id}/{v}")
+    return version(lookup(db, user, doc_id, v))
+
+
+@router.post("", responses={413: {}, 415: {}})
+def create_document(request: Request, kb_id: Annotated[str, Form(min_length=1)],
+                    title: Annotated[str, Form(min_length=1, max_length=80)], file: UploadFile,
+                    user: User = Depends(publisher)) -> DocumentVersion:
+    if not title.strip() or "\x00" in title:
+        raise HTTPException(422, "请填写有效标题")
+    upload = read_upload(file)
+    with connection() as db:
+        owned_base(db, user, kb_id)
+        org = db.execute("SELECT name FROM orgs WHERE id=%s", (user.org_id,)).fetchone()["name"]
+        doc_id = uuid4().hex
+        db.execute("INSERT INTO documents(id,org_id,kb_id) VALUES(%s,%s,%s)", (doc_id,user.org_id,kb_id))
+        return publish(db, request, user, doc_id, kb_id, title.strip(), org, 1, upload)
+
+
+def lock_document(db, doc_id, user):
+    doc = db.execute("SELECT * FROM documents WHERE id=%s FOR UPDATE", (doc_id,)).fetchone()
+    if not doc:
+        raise HTTPException(404, "文档不存在")
+    require_org(user, doc["org_id"])
+    owned_base(db, user, doc["kb_id"])
+    return doc
+
+
+@router.post("/{doc_id}/versions", responses={413: {}, 415: {}})
+def revise(doc_id: str, request: Request, base_v: Annotated[int, Form(ge=1)], file: UploadFile,
+           user: User = Depends(publisher)) -> DocumentVersion:
+    upload = read_upload(file)
+    with connection() as db:
+        doc = lock_document(db, doc_id, user)
+        latest = db.execute("SELECT title,org,v FROM docs WHERE id=%s ORDER BY v DESC LIMIT 1",
+                            (doc_id,)).fetchone()
+        if latest["v"] != base_v or db.execute(
+                "SELECT 1 FROM registry WHERE id=%s AND status='pending'", (doc_id,)).fetchone():
+            raise HTTPException(409, "已有待审稿或版本已更新，请刷新")
+        return publish(db, request, user, doc_id, doc["kb_id"], latest["title"], latest["org"],
+                       base_v+1, upload)
+
+
+@router.get("/{doc_id}/versions")
+def versions(doc_id: str, paging=Depends(pagination), user: User = Depends(manager)) -> Page[DocumentVersion]:
+    with connection(snapshot=True) as db:
+        query, args = f"SELECT {FIELDS}" + JOINS + " WHERE d.id=%s", [doc_id]
+        if user.role != "admin":
+            query += " AND d.org_id=%s"
+            args.append(user.org_id)
+        result = paginate(db, query, args, "d.v DESC", paging)
+        if not result["total"]:
+            raise HTTPException(404, "文档不存在或不可见")
+        result["items"] = [version(row) for row in result["items"]]
+        return result
+
+
+@router.get("/{doc_id}/versions/{v}")
+def preview(doc_id: str, v: int, user: User = Depends(current_user)) -> Preview:
+    with connection(snapshot=True) as db:
+        row = lookup(db, user, doc_id, v)
+        chunks = json.loads(row["chunks"])
+        return Preview(version=version(row), text="\n".join(chunks), chunk_count=len(chunks))
