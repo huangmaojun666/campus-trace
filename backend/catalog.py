@@ -59,7 +59,10 @@ def visible_bases(user, kb_id=None, q=None, category=None, org_id=None, enabled=
 
 
 def verified(row):
-    return commitment(row) == (row["file_hash"], row["merkle"], row["meta_hash"])
+    try:
+        return commitment(row) == (row["file_hash"], row["merkle"], row["meta_hash"])
+    except (ValueError, TypeError, IndexError, AttributeError):
+        return False
 
 
 def add_counts(db, items, user):

@@ -65,6 +65,8 @@ def import_legacy(db, path):
 
 
 CATALOG_SCHEMA = """
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS filename text;
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS media_type text;
 CREATE TABLE IF NOT EXISTS knowledge_bases(
     id text PRIMARY KEY, org_id text NOT NULL REFERENCES orgs(id),
     name text NOT NULL CHECK(trim(name)<>''), category text NOT NULL CHECK(trim(category)<>''),
