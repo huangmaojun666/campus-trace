@@ -1,0 +1,326 @@
+{
+  "contract_version": "1.1.0-draft",
+  "mock": true,
+  "notice": "6号学生端消费的接口格式样例，全部为Mock占位数据。服务提供方为1至5号；与7号的组件/工程协作见6号成员对接清单。密码不是现有账号；示例哈希、证明与交易不具密码学或真实链意义。",
+  "cases": [
+    {
+      "interface_id": "A12",
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "request": {
+        "username": "student01",
+        "password": "example-pass-123"
+      },
+      "http_status": 200,
+      "response": {
+        "access_token": "<access_token>",
+        "token_type": "Bearer",
+        "expires_in": 28800,
+        "user": {
+          "id": "user-example",
+          "username": "student01",
+          "display_name": "student01",
+          "role": "student",
+          "org_id": "student-office",
+          "enabled": true
+        }
+      },
+      "provider_member": 1
+    },
+    {
+      "interface_id": "A12-invalid",
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "request": {
+        "username": "student01",
+        "password": "example-pass-123",
+        "display_name": "不接收此字段"
+      },
+      "http_status": 422,
+      "response": {
+        "code": "VALIDATION_ERROR",
+        "message": "请检查请求字段和格式",
+        "request_id": "r-example"
+      },
+      "provider_member": 1
+    },
+    {
+      "interface_id": "K01",
+      "method": "GET",
+      "path": "/api/v1/knowledge-bases?enabled=true&page=1&size=20",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "items": [
+          {
+            "id": "kb-student",
+            "name": "学生事务",
+            "category": "学生服务",
+            "org_id": "student-office",
+            "enabled": true,
+            "document_count": 1
+          }
+        ],
+        "page": 1,
+        "size": 20,
+        "total": 1
+      },
+      "provider_member": 4
+    },
+    {
+      "interface_id": "D01",
+      "method": "GET",
+      "path": "/api/v1/documents?status=active&page=1&size=20",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "items": [
+          {
+            "id": "d1",
+            "kb_id": "kb-student",
+            "title": "奖学金评审办法",
+            "org_id": "student-office",
+            "latest_v": 1,
+            "active_v": 1
+          }
+        ],
+        "page": 1,
+        "size": 20,
+        "total": 1
+      },
+      "provider_member": 4
+    },
+    {
+      "interface_id": "D05",
+      "method": "GET",
+      "path": "/api/v1/documents/d1/versions/1",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "version": {
+          "doc_id": "d1",
+          "v": 1,
+          "title": "奖学金评审办法",
+          "kb_id": "kb-student",
+          "org_id": "student-office",
+          "org_name": "学生处",
+          "author_id": "publisher-example",
+          "status": "active",
+          "sync": "confirmed",
+          "file_hash": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "merkle_root": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "meta_hash": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "created_at": "2026-12-01T01:00:00Z",
+          "reviewer_id": "reviewer-example"
+        },
+        "text": "申请条件为专业前10%，且无纪律处分。",
+        "chunk_count": 1
+      },
+      "provider_member": 4
+    },
+    {
+      "interface_id": "Q05",
+      "method": "POST",
+      "path": "/api/v1/ask",
+      "request": {
+        "question": "奖学金申请条件是什么？",
+        "kb_ids": [
+          "kb-student"
+        ]
+      },
+      "http_status": 200,
+      "response": {
+        "answer_id": "a-example",
+        "mode": "extract",
+        "answer": "申请条件为专业前10%，且无纪律处分。 [1]",
+        "sources": [
+          {
+            "doc_id": "d1",
+            "v": 1,
+            "chunk": 1,
+            "title": "奖学金评审办法",
+            "org_name": "学生处",
+            "text": "申请条件为专业前10%，且无纪律处分。",
+            "score": 0.87,
+            "verified": true,
+            "ledger": "local"
+          }
+        ],
+        "elapsed_ms": 420
+      },
+      "provider_member": 5
+    },
+    {
+      "interface_id": "Q05-refused",
+      "method": "POST",
+      "path": "/api/v1/ask",
+      "request": {
+        "question": "明天天气是什么？",
+        "kb_ids": [
+          "kb-student"
+        ]
+      },
+      "http_status": 200,
+      "response": {
+        "answer_id": "a-refused",
+        "mode": "refused",
+        "answer": "没有匹配的有效依据，暂时无法回答。",
+        "sources": [],
+        "elapsed_ms": 200
+      },
+      "provider_member": 5
+    },
+    {
+      "interface_id": "Q03",
+      "method": "GET",
+      "path": "/api/v1/chats/chat-example/turns?page=1&size=20",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "items": [
+          {
+            "question": "奖学金申请条件是什么？",
+            "result": {
+              "answer_id": "a-example",
+              "mode": "extract",
+              "answer": "申请条件为专业前10%，且无纪律处分。 [1]",
+              "sources": [
+                {
+                  "doc_id": "d1",
+                  "v": 1,
+                  "chunk": 1,
+                  "title": "奖学金评审办法",
+                  "org_name": "学生处",
+                  "text": "申请条件为专业前10%，且无纪律处分。",
+                  "score": 0.87,
+                  "verified": true,
+                  "ledger": "local"
+                }
+              ],
+              "elapsed_ms": 420
+            },
+            "created_at": "2026-12-15T02:30:00Z"
+          }
+        ],
+        "page": 1,
+        "size": 20,
+        "total": 1
+      },
+      "provider_member": 5
+    },
+    {
+      "interface_id": "V01",
+      "method": "GET",
+      "path": "/api/v1/documents/d1/versions/1/verification",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "doc_id": "d1",
+        "v": 1,
+        "ledger": "local",
+        "status": "active",
+        "eligible": true,
+        "file_ok": true,
+        "root_ok": true,
+        "metadata_ok": true,
+        "issuer_ok": true,
+        "approved": true,
+        "checked_at": "2026-12-15T02:30:00Z",
+        "reasons": []
+      },
+      "provider_member": 3
+    },
+    {
+      "interface_id": "V02",
+      "method": "GET",
+      "path": "/api/v1/documents/d1/versions/1/chunks/1/proof",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "doc_id": "d1",
+        "v": 1,
+        "chunk": 1,
+        "leaf": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+        "path": [
+          {
+            "side": "right",
+            "hash": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+          }
+        ],
+        "root": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+        "proof_ok": true
+      },
+      "provider_member": 3
+    },
+    {
+      "interface_id": "V03",
+      "method": "GET",
+      "path": "/api/v1/documents/d1/events?v=1&page=1&size=20",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "items": [
+          {
+            "action": "审核通过",
+            "actor": "学生处",
+            "occurred_at": "2026-12-01T03:00:00Z",
+            "v": 1,
+            "ledger": "local"
+          }
+        ],
+        "page": 1,
+        "size": 20,
+        "total": 1
+      },
+      "provider_member": 3
+    },
+    {
+      "interface_id": "B04-chain-unavailable",
+      "method": "GET",
+      "path": "/api/v1/chain/transactions/0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "request": null,
+      "http_status": 503,
+      "response": {
+        "code": "CHAIN_UNAVAILABLE",
+        "message": "链服务暂不可用，无法获取回执",
+        "request_id": "r-example"
+      },
+      "provider_member": 2
+    },
+    {
+      "interface_id": "B04",
+      "provider_member": 2,
+      "method": "GET",
+      "path": "/api/v1/chain/transactions/0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "request": null,
+      "http_status": 200,
+      "response": {
+        "hash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "block_number": 101,
+        "contract": "0x1111111111111111111111111111111111111111",
+        "actor": "publisher-example",
+        "success": true,
+        "events": [
+          {
+            "action": "发布并审核",
+            "actor": "学生处",
+            "occurred_at": "2026-12-01T03:00:00Z",
+            "v": 1,
+            "ledger": "fisco",
+            "tx_hash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "block_number": 101
+          }
+        ]
+      }
+    }
+  ],
+  "consumer_member": 6,
+  "api_providers": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "frontend_collaborator": 7
+}

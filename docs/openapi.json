@@ -3080,12 +3080,6 @@
             "minLength": 1,
             "title": "Username"
           },
-          "display_name": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Display Name"
-          },
           "password": {
             "type": "string",
             "maxLength": 256,
@@ -3097,10 +3091,10 @@
         "type": "object",
         "required": [
           "username",
-          "display_name",
           "password"
         ],
-        "title": "Register"
+        "title": "Register",
+        "description": "学生仅提交用户名和密码。display_name 由服务端使用规范化后的 username 生成；role 和 org_id 由服务端固定。"
       },
       "Review": {
         "properties": {

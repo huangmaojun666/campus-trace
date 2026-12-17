@@ -64,14 +64,15 @@ class Identity(unittest.TestCase):
         self.call("GET", "/auth/me", 401, second)
 
     def test_register(self):
-        body = dict(self.credentials, display_name="小林")
-        for invalid in ({"username":" "}, {"display_name":" "}, {"password":"short"},
+        body = dict(self.credentials)
+        for invalid in ({"username":" "}, {"display_name":"小林"}, {"password":"short"},
                         {"role":"admin"}, {"org_id":"cs"}, {"account":"untrusted"}):
             self.call("POST", "/auth/register", 422, {}, json=body | invalid)
         self.call("POST", "/auth/register", 409, {}, json=dict(body,username="admin"))
         session = self.call("POST", "/auth/register", headers={}, json=body)
         self.assertNotIn("password", str(session))
         user = session["user"]
+        self.assertEqual(user["display_name"], body["username"])
         self.assertEqual((user["role"],user["org_id"]),("student","student-office"))
         headers = {"Authorization":"Bearer "+session["access_token"]}
         self.assertEqual(self.call("GET","/auth/me",headers=headers),user)

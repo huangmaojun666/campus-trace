@@ -3,7 +3,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ frontend/
-RUN npm run build
+COPY experiments/cases.csv experiments/results-template.csv experiments/
+COPY tsconfig.json ./
+RUN npm run typecheck && npm run build
 
 FROM python:3.13-slim
 WORKDIR /app

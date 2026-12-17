@@ -6,12 +6,16 @@
 !backend/*.py
 !frontend/
 !frontend/*
+!frontend/**
+!tsconfig.json
 !data/
 !data/samples.json
 !tests/
 !tests/*.py
 !experiments/
 !experiments/*.py
+!experiments/cases.csv
+!experiments/results-template.csv
 **/__pycache__
 **/*.pyc
 **/.env*

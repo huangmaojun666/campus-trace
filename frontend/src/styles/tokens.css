@@ -1,0 +1,17 @@
+:root {
+  --color-primary: #17675e; --color-primary-hover: #11534b; --color-primary-soft: #eaf3ee;
+  --color-background: #f8faf9; --color-surface: #fff; --color-sidebar: #f0f4f1;
+  --color-text: #253a35; --color-muted: #7a8983; --color-border: #e2e9e4;
+  --color-success: #287b5e; --color-warning: #a66a26; --color-danger: #bb4b45;
+  --color-admin-sidebar: #142f2c; --color-admin-background: #f4f6f8;
+  --radius-sm: 7px; --radius-md: 12px; --radius-lg: 18px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --sidebar-width: 226px; --environment-height: 34px;
+  --font-sans: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --el-color-primary: #17675e; --el-color-primary-light-3: #5d958d; --el-color-primary-light-5: #83afa8;
+  --el-color-primary-light-7: #b1cec8; --el-color-primary-light-8: #d5e5e0; --el-color-primary-light-9: #eef5f1;
+  --el-color-primary-dark-2: #11534b; --el-color-success: #287b5e; --el-color-warning: #a66a26; --el-color-danger: #bb4b45;
+  --el-text-color-primary: #253a35; --el-text-color-regular: #52645c; --el-text-color-placeholder: #8b9992;
+  --el-border-color: #dce5df; --el-border-color-light: #e6ece7; --el-border-radius-base: 7px;
+  --el-font-family: var(--font-sans); --el-font-size-base: 14px;
+}

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "知源 · 团队开发目标（未上线）",
-    "version": "1.0.0-draft",
+    "version": "1.1.0-draft",
     "description": "身份和管理接口已接入，其他功能以运行接口快照为准。"
   },
   "servers": [
@@ -4705,12 +4705,6 @@
             "maxLength": 120,
             "example": "student01"
           },
-          "display_name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120,
-            "example": "小林"
-          },
           "password": {
             "type": "string",
             "minLength": 8,
@@ -4720,9 +4714,9 @@
         },
         "required": [
           "username",
-          "display_name",
           "password"
-        ]
+        ],
+        "description": "学生仅提交用户名和密码。display_name 由服务端使用规范化后的 username 生成；role 和 org_id 由服务端固定。"
       }
     },
     "securitySchemes": {
