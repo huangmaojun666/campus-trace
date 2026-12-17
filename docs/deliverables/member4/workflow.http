@@ -1,0 +1,123 @@
+# VS Code REST Client。仅用于隔离测试库。令牌从本机环境变量读取。
+# 先执行 K02、D02 取得真实 ID。链模式下每次写入后等待 confirmed 再继续。
+@api = http://127.0.0.1:8080/api/v1
+@publisher = {{$processEnv CAMPUS_PUBLISHER_TOKEN}}
+@reviewer = {{$processEnv CAMPUS_REVIEWER_TOKEN}}
+@student = {{$processEnv CAMPUS_STUDENT_TOKEN}}
+@admin = {{$processEnv CAMPUS_ADMIN_TOKEN}}
+@org = student-office
+@kb = {{createKB.response.body.$.id}}
+@doc = {{createDoc.response.body.$.doc_id}}
+
+### K02 本机构发布员建库
+# @name createKB
+POST {{api}}/knowledge-bases
+Authorization: Bearer {{publisher}}
+Content-Type: application/json
+
+{"name":"奖助学金联调库","category":"学生事务","org_id":"{{org}}"}
+
+### K01 学生查启用库，核对 items/page/size/total
+GET {{api}}/knowledge-bases?enabled=true&page=1&size=20
+Authorization: Bearer {{student}}
+
+### D02 首版。上传后学生不可见
+# @name createDoc
+POST {{api}}/documents
+Authorization: Bearer {{publisher}}
+Content-Type: multipart/form-data; boundary=CampusTrace4
+
+--CampusTrace4
+Content-Disposition: form-data; name="kb_id"
+
+{{kb}}
+--CampusTrace4
+Content-Disposition: form-data; name="title"
+
+校级奖学金评审办法
+--CampusTrace4
+Content-Disposition: form-data; name="file"; filename="award-v1.txt"
+Content-Type: text/plain
+
+< ./award-v1.txt
+--CampusTrace4--
+
+### D08 独立审核通过 V1
+POST {{api}}/documents/{{doc}}/versions/1/review
+Authorization: Bearer {{reviewer}}
+Content-Type: application/json
+
+{"action":"approve","comment":"已核对首版"}
+
+### D03 提交换版。同一请求重复提交应为 409
+POST {{api}}/documents/{{doc}}/versions
+Authorization: Bearer {{publisher}}
+Content-Type: multipart/form-data; boundary=CampusTrace4
+
+--CampusTrace4
+Content-Disposition: form-data; name="base_v"
+
+1
+--CampusTrace4
+Content-Disposition: form-data; name="file"; filename="award-v2.txt"
+Content-Type: text/plain
+
+< ./award-v2.txt
+--CampusTrace4--
+
+### D01 管理端一份文档，latest_v=2、active_v=1
+GET {{api}}/documents?kb_id={{kb}}&status=pending&page=1&size=20
+Authorization: Bearer {{reviewer}}
+
+### D04 管理端看两版及 sync
+GET {{api}}/documents/{{doc}}/versions?page=1&size=100
+Authorization: Bearer {{reviewer}}
+
+### D01 学生两次执行。批准前 latest_v=active_v=1，批准后均为 2
+GET {{api}}/documents?kb_id={{kb}}&status=active&page=1&size=20
+Authorization: Bearer {{student}}
+
+### D05 学生可见 V1，批准 V2 后重试应为 404
+GET {{api}}/documents/{{doc}}/versions/1
+Authorization: Bearer {{student}}
+
+### D05 学生读 V2，批准前 404，批准后可见 8%
+GET {{api}}/documents/{{doc}}/versions/2
+Authorization: Bearer {{student}}
+
+### D08 审核通过 V2。之后重跑上方学生查询
+POST {{api}}/documents/{{doc}}/versions/2/review
+Authorization: Bearer {{reviewer}}
+Content-Type: application/json
+
+{"action":"approve","comment":"已核对修订版"}
+
+### K03 两版计为一份文档
+GET {{api}}/knowledge-bases/{{kb}}
+Authorization: Bearer {{student}}
+
+### D06 P1 保留原始字节和文件名
+GET {{api}}/documents/{{doc}}/versions/2/file
+Authorization: Bearer {{student}}
+
+### D07 P1 只改变第一段
+GET {{api}}/documents/{{doc}}/diff?from_v=1&to_v=2
+Authorization: Bearer {{reviewer}}
+
+### K04 停用后重跑学生查询，应看不到正文
+PATCH {{api}}/knowledge-bases/{{kb}}
+Authorization: Bearer {{publisher}}
+Content-Type: application/json
+
+{"enabled":false}
+
+### K05 P1 同机构管理员删除非空库应为 409
+DELETE {{api}}/knowledge-bases/{{kb}}
+Authorization: Bearer {{admin}}
+
+### K04 恢复启用
+PATCH {{api}}/knowledge-bases/{{kb}}
+Authorization: Bearer {{publisher}}
+Content-Type: application/json
+
+{"enabled":true}
