@@ -5,9 +5,9 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from .auth import User, Page, audit, current_user, paginate, pagination, require_org, require_role
+from .auth import Input, User, Page, audit, current_user, paginate, pagination, require_org, require_role
 from .catalog import owned_base, verified
 from .database import connection
 from .document_files import read_upload
@@ -42,6 +42,14 @@ class DocumentVersion(BaseModel):
     merkle_root: str
     meta_hash: str
     created_at: datetime
+    reviewer_id: str | None = None
+    reviewed_at: datetime | None = None
+    comment: str | None = None
+
+
+class Decision(Input):
+    action: Literal["approve", "reject", "revoke"]
+    comment: str = Field(max_length=2000)
 
 
 class Preview(BaseModel):
@@ -53,21 +61,26 @@ class Preview(BaseModel):
 JOINS = """ FROM docs d JOIN documents m ON d.id=m.id
     JOIN knowledge_bases k ON k.id=m.kb_id JOIN orgs o ON o.id=m.org_id
     JOIN registry r ON (r.id,r.v)=(d.id,d.v) """
+WITH_REVIEW = JOINS + """LEFT JOIN LATERAL (
+    SELECT reviewer_id,reviewed_at,comment FROM reviews WHERE doc_id=d.id AND v=d.v
+    ORDER BY seq DESC LIMIT 1) last_review ON true """
+REVIEW_FIELDS = ",last_review.reviewer_id,last_review.reviewed_at,last_review.comment"
 FIELDS = """d.id,d.v,d.seq,d.org_id,d.title,d.org,d.author,d.author_id,d.created,
             m.kb_id,k.enabled AS kb_enabled,o.enabled AS org_enabled,
             r.status,r.file_hash,r.merkle,r.meta_hash"""
 
 
-def version(row):
+def version(row, *, student=False):
+    review = {} if student else {k:row.get(k) for k in ("reviewer_id","reviewed_at","comment")}
     return DocumentVersion(doc_id=row["id"], v=row["v"], title=row["title"], kb_id=row["kb_id"],
         org_id=row["org_id"], org_name=row["org"], author_id=row["author_id"] or "",
         status=row["status"], sync="confirmed", file_hash=row["file_hash"],
         merkle_root=row["merkle"], meta_hash=row["meta_hash"],
-        created_at=datetime.fromisoformat(row["created"]).replace(tzinfo=timezone.utc))
+        created_at=datetime.fromisoformat(row["created"]).replace(tzinfo=timezone.utc), **review)
 
 
 def lookup(db, user, doc_id, v):
-    row = db.execute(f"SELECT {FIELDS},d.raw,d.chunks,d.filename,d.media_type" + JOINS
+    row = db.execute(f"SELECT {FIELDS}{REVIEW_FIELDS},d.raw,d.chunks,d.filename,d.media_type" + WITH_REVIEW
                      + "WHERE d.id=%s AND d.v=%s", (doc_id,v)).fetchone()
     if row:
         if user.role == "student":
@@ -132,7 +145,7 @@ def publish(db, request, user, doc_id, kb_id, title, org, v, upload):
     return version(lookup(db, user, doc_id, v))
 
 
-@router.post("", responses={413: {}, 415: {}})
+@router.post("", responses={413: {}, 415: {}}, response_model_exclude_none=True)
 def create_document(request: Request, kb_id: Annotated[str, Form(min_length=1)],
                     title: Annotated[str, Form(min_length=1, max_length=80)], file: UploadFile,
                     user: User = Depends(publisher)) -> DocumentVersion:
@@ -156,7 +169,7 @@ def lock_document(db, doc_id, user):
     return doc
 
 
-@router.post("/{doc_id}/versions", responses={413: {}, 415: {}})
+@router.post("/{doc_id}/versions", responses={413: {}, 415: {}}, response_model_exclude_none=True)
 def revise(doc_id: str, request: Request, base_v: Annotated[int, Form(ge=1)], file: UploadFile,
            user: User = Depends(publisher)) -> DocumentVersion:
     upload = read_upload(file)
@@ -171,10 +184,10 @@ def revise(doc_id: str, request: Request, base_v: Annotated[int, Form(ge=1)], fi
                        base_v+1, upload)
 
 
-@router.get("/{doc_id}/versions")
+@router.get("/{doc_id}/versions", response_model_exclude_none=True)
 def versions(doc_id: str, paging=Depends(pagination), user: User = Depends(manager)) -> Page[DocumentVersion]:
     with connection(snapshot=True) as db:
-        query, args = f"SELECT {FIELDS}" + JOINS + " WHERE d.id=%s", [doc_id]
+        query, args = f"SELECT {FIELDS}{REVIEW_FIELDS}" + WITH_REVIEW + " WHERE d.id=%s", [doc_id]
         if user.role != "admin":
             query += " AND d.org_id=%s"
             args.append(user.org_id)
@@ -185,9 +198,34 @@ def versions(doc_id: str, paging=Depends(pagination), user: User = Depends(manag
         return result
 
 
-@router.get("/{doc_id}/versions/{v}")
+@router.get("/{doc_id}/versions/{v}", response_model_exclude_none=True)
 def preview(doc_id: str, v: int, user: User = Depends(current_user)) -> Preview:
     with connection(snapshot=True) as db:
         row = lookup(db, user, doc_id, v)
         chunks = json.loads(row["chunks"])
-        return Preview(version=version(row), text="\n".join(chunks), chunk_count=len(chunks))
+        return Preview(version=version(row, student=user.role=="student"),
+                       text="\n".join(chunks), chunk_count=len(chunks))
+
+
+@router.post("/{doc_id}/versions/{v}/review", response_model_exclude_none=True)
+def review(doc_id: str, v: int, body: Decision, request: Request,
+           user: User = Depends(require_role("reviewer"))) -> DocumentVersion:
+    comment = body.comment.strip()
+    if "\x00" in comment or (body.action != "approve" and not comment):
+        raise HTTPException(422, "驳回或废止须填写有效理由")
+    with connection() as db:
+        lock_document(db, doc_id, user)
+        row = lookup(db, user, doc_id, v)
+        if row["author_id"] == user.id:
+            raise HTTPException(403, "禁止自审")
+        expected = "active" if body.action == "revoke" else "pending"
+        if row["status"] != expected:
+            raise HTTPException(409, "版本状态已变化，请刷新")
+        if body.action == "approve" and not verified(row):
+            raise HTTPException(409, "原件、分段或元数据校验失败")
+        state = {"approve":"active", "reject":"rejected", "revoke":"revoked"}[body.action]
+        LocalLedger(db).review(doc_id, v, state, user.username)
+        db.execute("""INSERT INTO reviews(doc_id,v,reviewer_id,action,comment)
+                      VALUES(%s,%s,%s,%s,%s)""", (doc_id, v, user.id, body.action, comment))
+        audit(db, request, user.id, "document."+state, f"{doc_id}/{v}")
+        return version(lookup(db, user, doc_id, v))

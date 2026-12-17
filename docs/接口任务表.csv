@@ -21,7 +21,7 @@ D04,P0,查看全部版本与审核状态,GET,/api/v1/documents/{doc_id}/versions
 D05,P0,查看指定版本正文,GET,/api/v1/documents/{doc_id}/versions/{v},4,6、7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 模式
 D06,P1,获取有权读取的原文件,GET,/api/v1/documents/{doc_id}/versions/{v}/file,4,6、7,,,D6–D8,未开发,,,
 D07,P1,比较两版条文,GET,/api/v1/documents/{doc_id}/diff,4,7,,,D6–D8,未开发,,,
-D08,P0,通过、驳回或废止,POST,/api/v1/documents/{doc_id}/versions/{v}/review,4,7,,,D4,未开发,,,
+D08,P0,通过、驳回或废止,POST,/api/v1/documents/{doc_id}/versions/{v}/review,4,7,,,D4,可联调,tests/test_reviews.py::Reviews,tests/test_reviews.py::Reviews,local 模式
 Q01,P1,新建限定库范围的会话,POST,/api/v1/chats,5,6,,,D6–D8,未开发,,,
 Q02,P1,列出自己的会话,GET,/api/v1/chats,5,6,,,D6–D8,未开发,,,
 Q03,P1,加载历史问答与来源快照,GET,/api/v1/chats/{chat_id}/turns,5,6,,,D6–D8,未开发,,,

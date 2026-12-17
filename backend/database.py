@@ -80,6 +80,14 @@ CREATE TABLE IF NOT EXISTS documents(
     UNIQUE(id,org_id), FOREIGN KEY(kb_id,org_id) REFERENCES knowledge_bases(id,org_id)
 );
 CREATE INDEX IF NOT EXISTS documents_kb ON documents(kb_id);
+CREATE TABLE IF NOT EXISTS reviews(
+    seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    doc_id text NOT NULL, v integer NOT NULL, reviewer_id text NOT NULL REFERENCES users(id),
+    action text NOT NULL CHECK(action IN ('approve','reject','revoke')),
+    comment text NOT NULL, reviewed_at timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY(doc_id,v) REFERENCES docs(id,v)
+);
+CREATE INDEX IF NOT EXISTS reviews_version ON reviews(doc_id,v,seq DESC);
 """
 
 
