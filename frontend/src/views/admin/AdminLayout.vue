@@ -24,7 +24,8 @@ async function logout() {
           <RouterLink to="/admin/users"><Users />账号与机构</RouterLink>
           <RouterLink to="/admin/audit-logs"><ScrollText />审计日志</RouterLink>
         </template>
-        <RouterLink v-else to="/admin/documents"><FileText />文档管理</RouterLink>
+        <RouterLink to="/admin/documents"><FileText />文档管理</RouterLink>
+        <RouterLink v-if="auth.hasRole(['reviewer'])" to="/admin/reviews"><ScrollText />文档审核</RouterLink>
         <RouterLink to="/ask"><ArrowUpRight />学生端预览</RouterLink>
       </nav>
       <div v-if="auth.user" class="admin-profile">
@@ -32,6 +33,6 @@ async function logout() {
         <button aria-label="退出登录" @click="logout"><LogOut :size="18" /></button>
       </div>
     </aside>
-    <main class="admin-workspace"><RouterView /></main>
+    <main class="admin-workspace"><RouterView :key="$route.path" /></main>
   </div>
 </template>

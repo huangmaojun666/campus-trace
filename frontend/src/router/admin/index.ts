@@ -7,5 +7,7 @@ export const adminRoutes: RouteRecordRaw[] = [
   { path: 'overview', component: () => import('@/views/admin/OverviewView.vue'), meta: { title: '管理概览', roles: ['admin'] } },
   { path: 'users', component: () => import('@/views/admin/UsersView.vue'), meta: { title: '账号与机构', roles: ['admin'] } },
   { path: 'audit-logs', component: () => import('@/views/admin/AuditView.vue'), meta: { title: '审计日志', roles: ['admin'] } },
-  { path: 'documents', component: () => import('@/views/admin/IntegrationView.vue'), meta: { title: '文档管理' } },
+  { path: 'documents', component: () => import('@/views/admin/DocumentsView.vue'), meta: { title: '文档管理', roles: ['publisher','reviewer','admin'] } },
+  { path: 'reviews', component: () => import('@/views/admin/DocumentsView.vue'), props: { reviewing: true }, meta: { title: '文档审核', roles: ['reviewer'] } },
+  { path: 'versions/:id', component: () => import('@/views/admin/VersionsView.vue'), props: true, meta: { title: '版本历史', roles: ['publisher','reviewer','admin'] } },
 ]

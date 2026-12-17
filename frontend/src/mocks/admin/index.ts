@@ -1,6 +1,7 @@
 import type { Audit, Org } from '@/api/admin'
 import type { User } from '@/types/api'
 import { scenario } from '../fixtures'
+import { documentMock } from './documents'
 
 const orgs: Org[] = [
   { id: 'student-office', name: '学生处', enabled: true },
@@ -21,6 +22,7 @@ record('login', 'mock-admin')
 export async function adminMock(raw: string, init: RequestInit): Promise<Response | null> {
   const url = new URL(raw, 'http://mock.local')
   const path = url.pathname.replace('/api/v1/', '')
+  if (path === 'ask' || path === 'documents' || path.startsWith('documents/')) return documentMock(url, path, init)
   if (!/^(dashboard|chain\/nodes|audit-logs|users|orgs)(\/[^/]+)?$/.test(path)) return null
   const fail = (message: string, status = 409) => Response.json({ message, request_id: 'mock-request' }, { status })
   if (scenario() === 'error' || (scenario() === 'unavailable' && path === 'chain/nodes')) return fail('模拟服务暂不可用', 503)

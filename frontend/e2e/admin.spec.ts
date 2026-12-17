@@ -59,7 +59,7 @@ test('创建机构和账号，验证停用保护、审计筛选和窄屏', async
 
 test('发布员不能通过菜单或直接地址进入管理员页面', async ({ page }) => {
   await login(page, 'publisher')
-  await expect(page.getByText('文档管理')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '文档管理' })).toBeVisible()
   await expect(page.getByText('账号与机构')).toHaveCount(0)
   await page.goto('/#/admin/users')
   await expect(page).toHaveURL(/forbidden/)
