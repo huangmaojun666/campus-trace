@@ -34,9 +34,9 @@ export async function adminMock(raw: string, init: RequestInit): Promise<Respons
     }
   }
   if (path === 'ask' || path === 'documents' || path.startsWith('documents/')) return documentMock(url, path, init)
-  if (!/^(dashboard|chain\/nodes|audit-logs|users|orgs)(\/[^/]+)?$/.test(path)) return null
+  if (!/^(dashboard|chain\/(nodes|overview|blocks|transactions)|audit-logs|users|orgs)(\/[^/]+)?$/.test(path)) return null
   const fail = (message: string, status = 409) => Response.json({ message, request_id: 'mock-request' }, { status })
-  if (scenario() === 'error' || (scenario() === 'unavailable' && path === 'chain/nodes')) return fail('模拟服务暂不可用', 503)
+  if (scenario() === 'error' || (scenario() === 'unavailable' && path.startsWith('chain/'))) return fail('模拟服务暂不可用，请检查链连接后重试', 503)
   const params = Object.fromEntries(url.searchParams)
   const empty = scenario() === 'empty'
   function page<T>(rows: T[]) {
@@ -55,8 +55,32 @@ export async function adminMock(raw: string, init: RequestInit): Promise<Respons
     return Response.json({ daily, by_org, documents: empty ? 0 : 36, chunks: empty ? 0 : 245,
       questions, blocked, checks: questions * 2, verified: questions * 2 - blocked })
   }
-  if (path === 'chain/nodes') return page(empty ? [] : orgs.slice(0, 3).map((o, i) =>
-    ({ id: 'mock-node-' + i, org_name: o.name, height: i === 2 ? 118 : 125, online: i !== 2 })))
+  if (path === 'chain/nodes') return page(empty ? [] : orgs.slice(0, 3).map((o, i) => ({
+    id: 'mock-node-' + i, org_name: o.name, height: i === 2 ? 118 : 125,
+    online: i !== 2, peers: i === 2 ? [] : ['mock-node-' + (1 - i)],
+  })))
+  if (path.startsWith('chain/')) {
+    const contract = '0x' + 'ab'.repeat(20)
+    const hashes = ['0x' + '1a'.repeat(32), '0x' + '2b'.repeat(32)]
+    if (path === 'chain/overview') return Response.json({
+      ledger: 'fisco', chain_id: 'mock-chain', group_id: '1', contract,
+      height: empty ? 0 : 125, nodes_online: empty ? 0 : 2, tx_count: empty ? 0 : hashes.length,
+    })
+    const rows = Array.from({ length: empty ? 0 : 126 }, (_, i) => ({
+      number: 125 - i, hash: '0x' + (126 - i).toString(16).padStart(64, '0'),
+      timestamp: new Date(Date.UTC(2026, 5, 1, 8, -i)).toISOString(),
+      tx_hashes: hashes[i] ? [hashes[i]] : [],
+    }))
+    if (path === 'chain/blocks') return page(params.number === undefined ? rows : rows.filter(b => b.number === Number(params.number)))
+    const hash = decodeURIComponent(path.slice('chain/transactions/'.length))
+    const block = rows.find(b => b.tx_hashes.includes(hash))
+    if (!block) return fail('未找到对应的交易回执', 404)
+    const actor = '0x' + 'cd'.repeat(20), success = hash === hashes[0]
+    return Response.json({ hash, contract, actor, block_number: block.number, success,
+      events: success ? [{ action: 'publish', actor, occurred_at: block.timestamp, v: 1,
+        ledger: 'fisco', tx_hash: hash, block_number: block.number }] : [],
+    })
+  }
   if (path === 'audit-logs') return page(empty ? [] : history.filter(r =>
     (!params.actor_id || r.actor_id === params.actor_id) && (!params.target || r.target === params.target)
     && (!params.since || r.created_at >= params.since) && (!params.until || r.created_at < params.until)))

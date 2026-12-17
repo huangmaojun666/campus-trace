@@ -1,5 +1,5 @@
-import { request } from '@/api/request'
-import type { User, Page, Role } from '@/types/api'
+import { ApiError, request } from '@/api/request'
+import type { User, Page, Role, Ledger, Tx } from '@/types/api'
 
 export interface Org { id: string; name: string; enabled: boolean }
 export interface Audit {
@@ -11,11 +11,26 @@ export interface Stats {
   by_org: { org_name: string; count: number }[]
   daily: { date: string; questions: number; blocked: number; documents: number }[]
 }
-interface ChainNode { id: string; org_name: string; height: number; online: boolean }
-interface Tx { hash: string; block_number: number; contract: string; actor: string; success: boolean; events: unknown[] }
+interface ChainNode { id: string; org_name: string; height: number; online: boolean; peers: string[] }
+interface Network {
+  ledger: Ledger; chain_id: string; group_id: string; height: number
+  contract: string; nodes_online: number; tx_count: number
+}
+interface Block { number: number; hash: string; timestamp: string; tx_hashes: string[] }
+export async function network() {
+  try { return await request<Network>('/chain/overview') }
+  catch (error) {
+    if (error instanceof ApiError && error.code === 'CHAIN_DISABLED') {
+      throw new ApiError(error.status, error.code, '本地模式未启用真实链，无法查询区块和交易回执', error.request_id)
+    }
+    throw error
+  }
+}
+export const blocks = (page: number, size: number, number?: number) =>
+  request<Page<Block>>('/chain/blocks', { query: { page, size, number } })
 type UserFields = Pick<User, 'display_name' | 'role' | 'org_id'>
 export const dashboard = (days: number) => request<Stats>('/dashboard', { query: { days } })
-export const nodes = () => request<Page<ChainNode>>('/chain/nodes', { query: { size: 5 } })
+export const nodes = (page = 1, size = 5) => request<Page<ChainNode>>('/chain/nodes', { query: { page, size } })
 export const transaction = (hash: string) => request<Tx>('/chain/transactions/' + encodeURIComponent(hash))
 export const users = (query: { page: number; size: number; q?: string; role?: Role; org_id?: string }) =>
   request<Page<User>>('/users', { query })

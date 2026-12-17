@@ -5,6 +5,8 @@ import { landing } from '../access'
 export const adminRoutes: RouteRecordRaw[] = [
   { path: '', component: () => import('@/views/admin/AdminLayout.vue'), beforeEnter: () => landing(useAuthStore().user?.role) },
   { path: 'overview', component: () => import('@/views/admin/OverviewView.vue'), meta: { title: '管理概览', roles: ['admin'] } },
+  { path: 'chain', component: () => import('@/views/admin/ChainView.vue'), meta: { title: '链浏览器', roles: ['publisher','reviewer','admin'] } },
+  { path: 'nodes', component: () => import('@/views/admin/NodesView.vue'), meta: { title: '节点状态', roles: ['admin'] } },
   { path: 'experiments', component: () => import('@/views/admin/ExperimentsView.vue'), meta: { title: '实验对比', roles: ['admin'] } },
   { path: 'users', component: () => import('@/views/admin/UsersView.vue'), meta: { title: '账号与机构', roles: ['admin'] } },
   { path: 'audit-logs', component: () => import('@/views/admin/AuditView.vue'), meta: { title: '审计日志', roles: ['admin'] } },
