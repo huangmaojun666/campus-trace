@@ -1,0 +1,40 @@
+.admin-shell .admin-sidebar { display:flex; flex-direction:column; gap:36px; padding:30px 16px 18px }
+.admin-sidebar .brand { padding:0 12px }
+.admin-sidebar nav { display:grid; gap:6px }
+.admin-sidebar nav a { color:#c2d7d1; font-size:14px; padding:14px; gap:12px; border-radius:8px }
+.admin-sidebar nav a:hover { color:white; background:#ffffff10 }
+.admin-sidebar nav a.router-link-active { background:#24594f; color:white }
+.admin-sidebar nav svg { width:18px; height:18px }
+.admin-profile { margin-top:auto; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #ffffff24; padding:18px 12px 0; overflow-wrap:anywhere }
+.admin-profile small { display:block; margin-top:4px }
+.admin-profile button { background:none; border:0; color:inherit; padding:8px }
+.admin-workspace { font-size:14px; max-width:1600px; margin:0 auto }
+.admin-workspace h1 { font-size:26px; margin:0; line-height:1.4 }
+.admin-workspace h2 { font-size:16px; margin:0 }
+.admin-head, .admin-tools, .admin-page { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+.admin-head { justify-content:space-between; margin-bottom:24px }
+.admin-tools { margin-bottom:18px }
+.admin-tools .el-button + .el-button, .admin-head .el-button + .el-button { margin:0 }
+.admin-tools > .el-input, .admin-tools > .el-select { width:175px }
+.admin-card { padding:22px; border:1px solid var(--color-border); border-radius:var(--radius-md); background:white; min-width:0 }
+.admin-scroll { overflow:auto }
+.admin-scroll table { border-collapse:collapse; width:100%; text-align:left; white-space:nowrap; font-size:13px }
+.admin-scroll th, .admin-scroll td { padding:15px 12px; border-bottom:1px solid var(--color-border); max-width:320px; white-space:normal; overflow-wrap:anywhere; min-width:90px }
+.admin-scroll th { background:var(--color-background); color:#596c67; font-weight:500; white-space:nowrap }
+.admin-scroll td:last-child { min-width:130px }
+.admin-scroll tr:hover { background:#fafcfb }
+.admin-scroll small { display:block; color:#697c75; margin-top:4px }
+.admin-page { margin-top:18px; justify-content:flex-end; font-size:13px }
+.admin-workspace .el-button svg { margin-right:6px }
+.admin-workspace .el-dialog { max-width:94vw }
+@media(max-width:760px) {
+  .admin-shell { flex-direction:column }
+  .admin-shell .admin-sidebar { display:grid; grid-template-columns:1fr auto; width:100%; gap:12px; padding:12px }
+  .admin-profile { margin:0; padding:0; border:none; font-size:12px; max-width:130px }
+  .admin-sidebar nav { grid-column:1/-1; grid-row:2; display:flex; overflow:auto }
+  .admin-sidebar nav a { white-space:nowrap; font-size:12px; padding:8px }
+  .admin-sidebar nav svg { display:none }
+  .admin-shell .admin-workspace { width:100%; padding:20px 12px }
+  .admin-card { padding:14px }
+  .admin-tools > .el-input, .admin-tools > .el-select { width:100% }
+}
