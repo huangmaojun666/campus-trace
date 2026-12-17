@@ -1,5 +1,7 @@
 import type { Preview, Role, Version } from '@/types/api'
-import { activeVersion, hashes, kbs, preview, scenario } from '../fixtures'
+import { activeVersion, hashes, preview, scenario } from '../fixtures'
+
+import { readBases } from './kb'
 
 const org = 'student-office'
 const fail = (message: string, status: number) => Response.json({
@@ -18,6 +20,15 @@ function read(key: string): Preview[] {
   if (activeVersion() === 2) rows.push(preview('d1', 2))
   return rows
 }
+
+export function documentCounts() {
+  const docs = new Map<string, string>()
+  for (const { version } of read('zhiyuan.mock.documents.' + scenario())) docs.set(version.doc_id, version.kb_id)
+  const counts = new Map<string, number>()
+  for (const id of docs.values()) counts.set(id, (counts.get(id) || 0) + 1)
+  return counts
+}
+
 function save(key: string, rows: Preview[], version: Version) {
   try { localStorage.setItem(key, JSON.stringify(rows)) }
   catch { return fail('Mock 存储空间不足，未保存本次操作', 503) }
@@ -85,7 +96,7 @@ export async function documentMock(url: URL, path: string, init: RequestInit) {
     if (role !== 'publisher' || !form) return denied()
     if (last && (Number(form.get('base_v')) !== last.v || history.some(p => p.version.status === 'pending' || p.version.sync === 'processing'))) return conflict()
     const title = last?.title || String(form.get('title') || '').trim()
-    const base = kbs.find(k => k.id === (last?.kb_id || form.get('kb_id')) && k.enabled && k.org_id === org)
+    const base = readBases().find(k => k.id === (last?.kb_id || form.get('kb_id')) && k.enabled && k.org_id === org)
     if (!base || !title) return fail('请检查标题和所属知识库', 422)
     const version: Version = {
       doc_id: id || crypto.randomUUID(), v: (last?.v || 0) + 1, title, kb_id: base.id, org_id: org, org_name: '学生处',
