@@ -3,6 +3,43 @@ import math
 import re
 from collections import Counter
 from io import BytesIO
+from zipfile import ZipFile
+
+from defusedxml.ElementTree import fromstring
+
+LIMIT = 2 * 1024 * 1024
+TYPES = {
+    ".txt": "text/plain",
+    ".md": "text/markdown",
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+
+
+def docx_text(raw):
+    """只读正文 XML，按文档顺序保留表格内的段落，不处理外链和嵌入附件。"""
+    ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    with ZipFile(BytesIO(raw)) as archive:
+        with archive.open("word/document.xml") as stream:
+            xml = stream.read(4 * LIMIT + 1)
+    if len(xml) > 4 * LIMIT:
+        raise ValueError("正文过大")
+    body = fromstring(xml).find(ns + "body")
+    if body is None:
+        raise ValueError("缺少正文")
+    return "\n".join("".join(t.text or "" for t in p.iter(ns + "t"))
+                     for p in body.iter(ns + "p")).encode()
+
+
+def parse_file(raw: bytes, suffix: str) -> list[str]:
+    """供 D02/D03 和离线导入共用。原件另存，不用转换后的正文计算文件摘要。"""
+    suffix = suffix.lower()
+    if suffix not in TYPES or len(raw) > LIMIT:
+        raise ValueError("文件类型或大小不符合要求")
+    chunks = parse(docx_text(raw) if suffix == ".docx" else raw, suffix == ".pdf")
+    if any("\x00" in s for s in chunks):
+        raise ValueError("二进制正文")
+    return chunks
 
 
 def digest(data):

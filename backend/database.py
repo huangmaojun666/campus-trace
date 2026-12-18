@@ -39,7 +39,8 @@ ALTER TABLE docs ADD COLUMN IF NOT EXISTS tx_hash text;
 
 @contextmanager
 def connection(snapshot=False):
-    with psycopg.connect(row_factory=dict_row, connect_timeout=6) as db:
+    # v1 的会话、轮次与审计时间统一返回 UTC，不依赖数据库宿主机时区。
+    with psycopg.connect(row_factory=dict_row, connect_timeout=6, options="-c timezone=UTC") as db:
         if snapshot:
             db.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
         name = os.environ.get("CAMPUS_TEST_SCHEMA")
@@ -141,6 +142,34 @@ def initialize_catalog(db):
                       DEFERRABLE INITIALLY DEFERRED""")
 
 
+QA_SCHEMA = """
+CREATE TABLE IF NOT EXISTS chats(
+    id text PRIMARY KEY, owner_id text NOT NULL REFERENCES users(id),
+    title text NOT NULL, kb_ids text[] NOT NULL CHECK(cardinality(kb_ids)>0),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS chats_owner ON chats(owner_id,updated_at DESC,id);
+CREATE TABLE IF NOT EXISTS chat_turns(
+    seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    chat_id text NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+    question text NOT NULL, result jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS turns_chat ON chat_turns(chat_id,seq);
+"""
+
+VECTOR_SCHEMA = """
+CREATE TABLE IF NOT EXISTS chunk_vectors(
+    doc_id text NOT NULL, v int NOT NULL, chunk int NOT NULL CHECK(chunk>0),
+    model text NOT NULL, revision text NOT NULL, dim int NOT NULL,
+    content_hash text NOT NULL, embedding public.vector NOT NULL,
+    PRIMARY KEY(model,revision,dim,doc_id,v,chunk),
+    FOREIGN KEY(doc_id,v) REFERENCES docs(id,v) ON DELETE CASCADE,
+    CHECK(public.vector_dims(embedding)=dim)
+);
+"""
+
+
 def initialize():
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(82272419)")
@@ -150,3 +179,10 @@ def initialize():
                 import_legacy(db, LEGACY)
         initialize_identity(db)
         initialize_catalog(db)
+        db.execute(QA_SCHEMA)
+        # 临时 schema 的 search_path 不含 public，共享扩展但不共享数据表。
+        if db.execute("SELECT 1 FROM pg_available_extensions WHERE name='vector'").fetchone():
+            db.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+            db.execute(VECTOR_SCHEMA)
+        elif os.getenv("EMBEDDING_BASE_URL"):
+            raise RuntimeError("已启用中文向量检索，请先安装 pgvector")

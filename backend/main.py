@@ -12,7 +12,10 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from . import admin, auth, catalog, documents as document_api
+from . import admin, auth, catalog, chat, documents as document_api
+from .embeddings import EmbeddingUnavailable
+from .retrieval import VerificationUnavailable
+from .rag import ModelFailure
 from .auth import current_user, require_role, require_org, audit, User
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -33,7 +36,7 @@ if os.getenv("LEDGER_MODE","local") != "local":
     raise RuntimeError("尚未接入真实链，拒绝以本地模式代替")
 
 
-for router in (auth.router, admin.router, catalog.router, document_api.router):
+for router in (auth.router, admin.router, catalog.router, document_api.router, chat.router):
     app.include_router(router, prefix="/api/v1", responses={
         status: {"model": ApiError} for status in (400, 401, 403, 404, 409, 422, 503)
     })
@@ -51,7 +54,7 @@ async def request_id(request: Request, call_next):
 
 def failure(request, status, message):
     codes = {400:"BAD_REQUEST", 401:"UNAUTHORIZED", 403:"FORBIDDEN", 404:"NOT_FOUND",
-             409:"CONFLICT", 422:"VALIDATION_ERROR", 503:"SERVICE_UNAVAILABLE"}
+             409:"CONFLICT", 422:"VALIDATION_ERROR", 502:"MODEL_ERROR", 503:"SERVICE_UNAVAILABLE"}
     data = dict(code=codes.get(status, f"HTTP_{status}"), message=message,
                 request_id=request.state.request_id)
     if not request.url.path.startswith("/api/v1/"):
@@ -77,6 +80,17 @@ async def conflict(request, exc):
 @app.exception_handler(psycopg.OperationalError)
 async def unavailable(request, exc):
     return failure(request, 503, "数据库暂不可用")
+
+
+@app.exception_handler(ModelFailure)
+async def model_failed(request, exc):
+    return failure(request, 502, "模型调用或回答引用校验失败")
+
+
+@app.exception_handler(VerificationUnavailable)
+@app.exception_handler(EmbeddingUnavailable)
+async def dependency_failed(request, exc):
+    return failure(request, 503, "核验或嵌入服务暂不可用")
 
 
 def rows(db):
