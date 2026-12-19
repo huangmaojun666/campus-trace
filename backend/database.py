@@ -39,6 +39,12 @@ CREATE TABLE IF NOT EXISTS version_events(
     UNIQUE(id,v,state,ledger), FOREIGN KEY(id,v) REFERENCES registry(id,v) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS version_history ON version_events(id,ledger,occurred_at DESC,seq DESC);
+-- 身份迁移会回填 org_id，触发延迟外键检查。先完成 docs 的列变更。
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS filename text;
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS media_type text;
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS sync text NOT NULL DEFAULT 'confirmed'
+    CHECK(sync IN ('processing','confirmed','failed'));
+ALTER TABLE docs ADD COLUMN IF NOT EXISTS tx_hash text;
 """
 
 
@@ -75,6 +81,77 @@ def import_legacy(db, path):
         logging.getLogger("uvicorn.error").info("已读取旧库 %d 个文档版本",count)
 
 
+CATALOG_SCHEMA = """
+CREATE TABLE IF NOT EXISTS knowledge_bases(
+    id text PRIMARY KEY, org_id text NOT NULL REFERENCES orgs(id),
+    name text NOT NULL CHECK(trim(name)<>''), category text NOT NULL CHECK(trim(category)<>''),
+    enabled boolean NOT NULL DEFAULT true, legacy boolean NOT NULL DEFAULT false,
+    seq bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+    UNIQUE(org_id,name), UNIQUE(id,org_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS legacy_per_org ON knowledge_bases(org_id) WHERE legacy;
+CREATE TABLE IF NOT EXISTS documents(
+    id text PRIMARY KEY, org_id text NOT NULL, kb_id text NOT NULL,
+    UNIQUE(id,org_id), FOREIGN KEY(kb_id,org_id) REFERENCES knowledge_bases(id,org_id)
+);
+CREATE INDEX IF NOT EXISTS documents_kb ON documents(kb_id);
+CREATE TABLE IF NOT EXISTS reviews(
+    seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    doc_id text NOT NULL, v integer NOT NULL, reviewer_id text NOT NULL REFERENCES users(id),
+    action text NOT NULL CHECK(action IN ('approve','reject','revoke')),
+    comment text NOT NULL, reviewed_at timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY(doc_id,v) REFERENCES docs(id,v)
+);
+CREATE INDEX IF NOT EXISTS reviews_version ON reviews(doc_id,v,seq DESC);
+CREATE TABLE IF NOT EXISTS ledger_operations(
+    id text PRIMARY KEY, doc_id text NOT NULL, v integer NOT NULL,
+    action text NOT NULL CHECK(action IN ('register','approve','reject','revoke')),
+    actor_id text NOT NULL REFERENCES users(id), account text, comment text NOT NULL,
+    mode text NOT NULL CHECK(mode IN ('local','fisco')),
+    sync text NOT NULL CHECK(sync IN ('processing','confirmed','failed')),
+    attempted boolean NOT NULL DEFAULT false,
+    tx_hash text, block_number bigint, contract_address text, events jsonb,
+    reason text, created_at timestamptz NOT NULL DEFAULT now(), confirmed_at timestamptz,
+    FOREIGN KEY(doc_id,v) REFERENCES docs(id,v)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_unresolved ON ledger_operations(doc_id) WHERE sync<>'confirmed';
+CREATE UNIQUE INDEX IF NOT EXISTS one_receipt ON ledger_operations(tx_hash) WHERE tx_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ledger_version ON ledger_operations(doc_id,v,created_at);
+"""
+
+
+def legacy_base(db, org_id):
+    row = db.execute("SELECT id FROM knowledge_bases WHERE org_id=%s AND legacy", (org_id,)).fetchone()
+    if row:
+        return row["id"]
+    # 同名的普通库不得被自动当作历史库。
+    return db.execute("""INSERT INTO knowledge_bases(id,org_id,name,category,legacy)
+        SELECT gen_random_uuid()::text,%s,
+          CASE WHEN EXISTS(SELECT 1 FROM knowledge_bases WHERE org_id=%s AND name='历史制度库')
+               THEN '历史制度库-' || gen_random_uuid()::text ELSE '历史制度库' END,'历史制度',true
+        RETURNING id""", (org_id, org_id)).fetchone()["id"]
+
+
+def initialize_catalog(db):
+    db.execute(CATALOG_SCHEMA)
+    conflict = db.execute("""SELECT id FROM docs GROUP BY id
+        HAVING count(DISTINCT org_id)<>1 OR bool_or(org_id IS NULL) LIMIT 1""").fetchone()
+    if conflict:
+        raise RuntimeError(f"文档归属缺失或跨机构，取消迁移：{conflict['id']}")
+    for row in db.execute("""SELECT DISTINCT d.org_id FROM docs d
+                             LEFT JOIN documents m USING(id) WHERE m.id IS NULL""").fetchall():
+        org = row["org_id"]
+        db.execute("""INSERT INTO documents(id,org_id,kb_id)
+                      SELECT DISTINCT id,org_id,%s FROM docs WHERE org_id=%s
+                      ON CONFLICT(id) DO NOTHING""", (legacy_base(db, org), org))
+    # 首次导入时先恢复版本，再由身份迁移回填 org_id，最后建立文档父记录。
+    if not db.execute("""SELECT 1 FROM pg_constraint WHERE conrelid='docs'::regclass
+                         AND conname='docs_document_fk'""").fetchone():
+        db.execute("""ALTER TABLE docs ADD CONSTRAINT docs_document_fk
+                      FOREIGN KEY(id,org_id) REFERENCES documents(id,org_id)
+                      DEFERRABLE INITIALLY DEFERRED""")
+
+
 def initialize():
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(82272419)")
@@ -83,3 +160,4 @@ def initialize():
             if not os.environ.get("CAMPUS_TEST_SCHEMA") and LEGACY.is_file():
                 import_legacy(db, LEGACY)
         initialize_identity(db)
+        initialize_catalog(db)
