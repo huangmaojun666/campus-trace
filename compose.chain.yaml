@@ -1,0 +1,21 @@
+# 在 WSL 中与 compose.yaml 叠加。仅提供 SDK 通信凭据和四份节点公有证书。
+services:
+  app:
+    environment:
+      CHAIN_QUERY_MODE: fisco
+      FISCO_CONTRACT: ${FISCO_CONTRACT:?请指定实际合约地址}
+      FISCO_RPC_HOST: ${FISCO_RPC_HOST:-host.docker.internal}
+      FISCO_CHAIN_ID: ${FISCO_CHAIN_ID:-chain0}
+      FISCO_GROUP_ID: ${FISCO_GROUP_ID:-group0}
+      FISCO_CERT_DIR: /run/fisco
+    volumes:
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/AcademicAffairs/sdk/ca.crt:/run/fisco/AcademicAffairs/sdk/ca.crt:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/AcademicAffairs/sdk/sdk.crt:/run/fisco/AcademicAffairs/sdk/sdk.crt:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/AcademicAffairs/sdk/sdk.key:/run/fisco/AcademicAffairs/sdk/sdk.key:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/AcademicAffairs/node0/conf/ssl.crt:/run/fisco/AcademicAffairs/node0/conf/ssl.crt:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/AcademicAffairs/node1/conf/ssl.crt:/run/fisco/AcademicAffairs/node1/conf/ssl.crt:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/StudentAffairs/sdk/ca.crt:/run/fisco/StudentAffairs/sdk/ca.crt:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/StudentAffairs/sdk/sdk.crt:/run/fisco/StudentAffairs/sdk/sdk.crt:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/StudentAffairs/sdk/sdk.key:/run/fisco/StudentAffairs/sdk/sdk.key:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/StudentAffairs/node2/conf/ssl.crt:/run/fisco/StudentAffairs/node2/conf/ssl.crt:ro"
+      - "${FISCO_CERT_DIR:?请指定 WSL 证书目录}/StudentAffairs/node3/conf/ssl.crt:/run/fisco/StudentAffairs/node3/conf/ssl.crt:ro"
