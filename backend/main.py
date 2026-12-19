@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from . import admin, auth, verification
+from . import admin, auth, verification, chain_api
 from .auth import current_user, require_role, require_org, audit, User
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -34,7 +34,9 @@ if os.getenv("LEDGER_MODE","local") != "local":
     raise RuntimeError("尚未接入真实链，拒绝以本地模式代替")
 
 
-for router in (auth.router, admin.router, verification.router):
+app.add_exception_handler(chain_api.ChainError, chain_api.chain_error)
+
+for router in (auth.router, admin.router, verification.router, chain_api.router):
     app.include_router(router, prefix="/api/v1", responses={
         status: {"model": ApiError} for status in (400, 401, 403, 404, 409, 422, 503)
     })
