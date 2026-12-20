@@ -12,6 +12,7 @@ from .catalog import owned_base, verified
 from .database import connection
 from .document_files import read_upload
 from .ledger import LocalLedger
+from .ledger_sync import record_operation
 
 router = APIRouter(prefix="/documents", tags=["文档"])
 Status = Literal["pending", "active", "expired", "rejected", "revoked"]
@@ -45,6 +46,7 @@ class DocumentVersion(BaseModel):
     reviewer_id: str | None = None
     reviewed_at: datetime | None = None
     comment: str | None = None
+    tx_hash: str | None = None
 
 
 class Decision(Input):
@@ -65,7 +67,7 @@ WITH_REVIEW = JOINS + """LEFT JOIN LATERAL (
     SELECT reviewer_id,reviewed_at,comment FROM reviews WHERE doc_id=d.id AND v=d.v
     ORDER BY seq DESC LIMIT 1) last_review ON true """
 REVIEW_FIELDS = ",last_review.reviewer_id,last_review.reviewed_at,last_review.comment"
-FIELDS = """d.id,d.v,d.seq,d.org_id,d.title,d.org,d.author,d.author_id,d.created,
+FIELDS = """d.id,d.v,d.seq,d.org_id,d.title,d.org,d.author,d.author_id,d.created,d.sync,d.tx_hash,
             m.kb_id,k.enabled AS kb_enabled,o.enabled AS org_enabled,
             r.status,r.file_hash,r.merkle,r.meta_hash"""
 
@@ -74,7 +76,7 @@ def version(row, *, student=False):
     review = {} if student else {k:row.get(k) for k in ("reviewer_id","reviewed_at","comment")}
     return DocumentVersion(doc_id=row["id"], v=row["v"], title=row["title"], kb_id=row["kb_id"],
         org_id=row["org_id"], org_name=row["org"], author_id=row["author_id"] or "",
-        status=row["status"], sync="confirmed", file_hash=row["file_hash"],
+        status=row["status"], sync=row["sync"], tx_hash=row["tx_hash"], file_hash=row["file_hash"],
         merkle_root=row["merkle"], meta_hash=row["meta_hash"],
         created_at=datetime.fromisoformat(row["created"]).replace(tzinfo=timezone.utc), **review)
 
@@ -84,7 +86,8 @@ def lookup(db, user, doc_id, v):
                      + "WHERE d.id=%s AND d.v=%s", (doc_id,v)).fetchone()
     if row:
         if user.role == "student":
-            if row["org_enabled"] and row["kb_enabled"] and row["status"] == "active" and verified(row):
+            if (row["org_enabled"] and row["kb_enabled"] and row["status"] == "active"
+                    and row["sync"] == "confirmed" and verified(row)):
                 return row
         elif user.role == "admin" or row["org_id"] == user.org_id:
             return row
@@ -115,7 +118,7 @@ def list_documents(kb_id: str = "", q: str = "", org_id: str = "", status: Statu
             if status and status != "active":
                 return result
             query = f"SELECT {FIELDS},d.raw,d.chunks" + JOINS + where + """
-                AND k.enabled AND o.enabled AND r.status='active' ORDER BY d.seq DESC"""
+                AND k.enabled AND o.enabled AND r.status='active' AND d.sync='confirmed' ORDER BY d.seq DESC"""
             # 先验证再分页，避免泄露无权查看的版本号及总数。
             with db.cursor(name="student_docs") as cursor:
                 cursor.execute(query, args)
@@ -141,7 +144,8 @@ def publish(db, request, user, doc_id, kb_id, title, org, v, upload):
         (doc_id,v,title,org,user.username,raw,json.dumps(chunks,ensure_ascii=False),
          user.org_id,user.id,filename,media)).fetchone()
     LocalLedger(db).register(row)
-    audit(db, request, user.id, "document.publish", f"{doc_id}/{v}")
+    sync = record_operation(db, row, user, "register")
+    audit(db, request, user.id, "document.publish", f"{doc_id}/{v}", result=sync)
     return version(lookup(db, user, doc_id, v))
 
 
@@ -166,6 +170,9 @@ def lock_document(db, doc_id, user):
         raise HTTPException(404, "文档不存在")
     require_org(user, doc["org_id"])
     owned_base(db, user, doc["kb_id"])
+    if db.execute("SELECT 1 FROM ledger_operations WHERE doc_id=%s AND sync<>'confirmed'",
+                  (doc_id,)).fetchone():
+        raise HTTPException(409, "该文档有待对账操作")
     return doc
 
 
@@ -224,8 +231,6 @@ def review(doc_id: str, v: int, body: Decision, request: Request,
         if body.action == "approve" and not verified(row):
             raise HTTPException(409, "原件、分段或元数据校验失败")
         state = {"approve":"active", "reject":"rejected", "revoke":"revoked"}[body.action]
-        LocalLedger(db).review(doc_id, v, state, user.username)
-        db.execute("""INSERT INTO reviews(doc_id,v,reviewer_id,action,comment)
-                      VALUES(%s,%s,%s,%s,%s)""", (doc_id, v, user.id, body.action, comment))
-        audit(db, request, user.id, "document."+state, f"{doc_id}/{v}")
+        sync = record_operation(db, row, user, body.action, comment)
+        audit(db, request, user.id, "document."+state, f"{doc_id}/{v}", result=sync)
         return version(lookup(db, user, doc_id, v))
