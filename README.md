@@ -6,6 +6,8 @@
 
 > **当前可复现范围**　默认使用本地模拟账本、关键词检索和原文摘录。v1 支持中文嵌入与关键词混合检索、引用、历史会话和 SSE。已在独立 PostgreSQL 测试库上用本机 BGE、Qwen 验证生成与换版。真实联盟链尚未接通。见 [5 号运行说明与实测证据](docs/deliverables/member5/README.md)。
 
+只读链查询见 [2号链查询联调](docs/2号链查询联调.md)。
+
 [快速启动](#快速启动) · [复现换版与校验](#复现换版与校验) · [技术栈](#技术栈) · [前后端接口](#前后端接口) · [分工与排期](docs/分工与排期.md)
 
 ## 团队开发入口
@@ -131,9 +133,9 @@ RAG 指检索增强生成。v0 保留原双字符检索。v1 通过 `POST /api/v
 | `POST /api/documents/{key}/{v}/review` | 通过、驳回、废止 | `key` 取文档 ID，`action` 取 `active`、`rejected` 或 `revoked` |
 | `POST /api/ask` | 提问、查看引用或拒答原因 | 传 `question`，返回 `mode`、`answer`、`sources` |
 
-管理接口可在 Swagger 中使用，独立交易查询尚未接入。页面上的“校验通过”来自响应中的 `valid` 字段。只有 `valid=true` 且 `status=active` 的版本能参与检索。
+管理接口和 B01–B04 均可在 Swagger 中使用。链查询默认关闭，返回 503 和 `CHAIN_DISABLED`。页面上的“校验通过”来自响应中的 `valid` 字段。只有 `valid=true` 且 `status=active` 的版本能参与检索。
 
-[运行接口快照](docs/openapi.json) · [15 组请求响应样例](docs/examples.json)
+[运行接口快照](docs/openapi.json) · [15 组请求响应样例](docs/examples.json) · [双机构回读与四阶段故障实测](docs/deliverables/chain/README.md)
 
 ## 可选配置
 

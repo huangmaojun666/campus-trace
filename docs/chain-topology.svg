@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" width="1440" height="810" role="img" aria-labelledby="title desc">
+  <title id="title">Campus Trace 双机构四节点联盟链拓扑</title>
+  <desc id="desc">同一台 Windows 主机。浏览器访问 Docker 中的 Web 服务，FastAPI 通过两套机构 SDK 证书查询 Ubuntu 中的四个节点。节点两两互连。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#195cc6"/>
+    </marker>
+  </defs>
+  <style>
+    text{font-family:"Microsoft YaHei","Noto Sans CJK SC","PingFang SC",sans-serif;fill:#142f4b;font-size:20px}
+    .head{font-size:36px;font-weight:700}
+    .section{font-size:25px;font-weight:700}
+    .small{font-size:18px;fill:#48617a}
+    .label{font-size:18px;fill:#195cc6;font-weight:700}
+    .service{font-size:24px;font-weight:700}
+    .rpc{fill:none;stroke:#195cc6;stroke-width:3;marker-end:url(#arrow)}
+    .peer{fill:none;stroke:#5c748d;stroke-width:3}
+  </style>
+  <rect width="1440" height="810" fill="#f7f9fc"/>
+  <text x="46" y="65" class="head">Campus Trace ｜ 双机构四节点联盟链</text>
+  <text x="1390" y="61" text-anchor="end" class="small">单台 Windows 主机　/　chain0　/　group0</text>
+  <rect x="45" y="105" width="390" height="575" rx="20" fill="#e9eff8"/>
+  <text x="71" y="150" class="section">Docker Desktop</text>
+  <text x="71" y="181" class="small">Compose · campus-trace</text>
+  <rect x="71" y="216" width="338" height="214" rx="14" fill="#fff" stroke="#b9cce4"/>
+  <text x="95" y="257" class="label">app　/　容器端口 8000</text>
+  <text x="95" y="301" class="service">Vue 管理端 + FastAPI</text>
+  <text x="95" y="343">浏览器访问 127.0.0.1:8080</text>
+  <text x="95" y="387" class="small">B01 概览　B02 节点</text>
+  <text x="95" y="413" class="small">B03 区块　B04 交易</text>
+  <path d="M240 431V510" class="rpc" marker-start="url(#arrow)"/>
+  <text x="260" y="478" class="small">SQL</text>
+  <rect x="71" y="513" width="338" height="129" rx="14" fill="#fff" stroke="#b9cce4"/>
+  <text x="95" y="551" class="label">db　/　容器端口 5432</text>
+  <text x="95" y="590" class="service">PostgreSQL 17</text>
+  <text x="95" y="621" class="small">用户、会话与文档数据</text>
+  <rect x="657" y="105" width="738" height="575" rx="20" fill="#fff" stroke="#d5e0ec"/>
+  <text x="684" y="150" class="section">WSL 2 · Ubuntu 24.04</text>
+  <text x="1367" y="150" text-anchor="end" class="small">FISCO BCOS Air 3.17.0</text>
+  <rect x="683" y="181" width="684" height="197" rx="14" fill="#e2f5f1"/>
+  <rect x="683" y="454" width="684" height="197" rx="14" fill="#f0ecff"/>
+  <text x="708" y="221" class="service" style="fill:#127266">教务处　AcademicAffairs</text>
+  <text x="1340" y="221" class="small" text-anchor="end">机构 CA · SDK 证书</text>
+  <text x="708" y="625" class="service" style="fill:#6046a2">学生处　StudentAffairs</text>
+  <text x="1340" y="625" class="small" text-anchor="end">机构 CA · SDK 证书</text>
+  <path d="M409 325H544V290H680M544 325V532H680" class="rpc" style="marker-end:none"/>
+  <path d="M544 290H680" class="rpc"/>
+  <path d="M544 532H680" class="rpc"/>
+  <text x="544" y="233" text-anchor="middle" class="label">只读 JSON-RPC</text>
+  <text x="544" y="262" text-anchor="middle" class="small">双向 TLS</text>
+  <text x="544" y="583" text-anchor="middle" class="small">按机构选择 SDK</text>
+  <text x="544" y="611" text-anchor="middle" class="small">校验节点证书</text>
+  <path d="M840 304H1210V528H840ZM840 304L1210 528M1210 304L840 528" class="peer"/>
+  <g transform="translate(840 304)" text-anchor="middle">
+    <rect x="-133" y="-55" width="266" height="110" rx="12" fill="#fff" stroke="#52a99b" stroke-width="2"/>
+    <text y="-15" class="service">node0</text>
+    <text y="24" class="small">RPC 20200　P2P 30300</text>
+  </g>
+  <g transform="translate(1210 304)" text-anchor="middle">
+    <rect x="-133" y="-55" width="266" height="110" rx="12" fill="#fff" stroke="#52a99b" stroke-width="2"/>
+    <text y="-15" class="service">node1</text>
+    <text y="24" class="small">RPC 20201　P2P 30301</text>
+  </g>
+  <g transform="translate(840 528)" text-anchor="middle">
+    <rect x="-133" y="-55" width="266" height="110" rx="12" fill="#fff" stroke="#9b86d9" stroke-width="2"/>
+    <text y="-15" class="service">node2</text>
+    <text y="24" class="small">RPC 20202　P2P 30302</text>
+  </g>
+  <g transform="translate(1210 528)" text-anchor="middle">
+    <rect x="-133" y="-55" width="266" height="110" rx="12" fill="#fff" stroke="#9b86d9" stroke-width="2"/>
+    <text y="-15" class="service">node3</text>
+    <text y="24" class="small">RPC 20203　P2P 30303</text>
+  </g>
+  <path d="M49 742H110" class="rpc"/>
+  <text x="129" y="749" class="small">应用访问路径</text>
+  <path d="M312 742H376" class="peer"/>
+  <text x="398" y="749" class="small">节点间 P2P 连接，共 6 条</text>
+  <text x="1390" y="749" class="small" text-anchor="end">链查询走真实节点 · 文档登记与审核仍使用本地账本</text>
+</svg>
