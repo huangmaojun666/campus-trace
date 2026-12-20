@@ -1,0 +1,229 @@
+import csv
+import io
+import json
+import os
+import time
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from backend import main
+from backend import experiments as experiments_api
+from experiments.core import ChainUnavailable, run_trial
+from experiments.scoring import result_columns
+from tests.isolation import isolated, sign_in
+
+V1 = "/api/v1"
+
+
+class Experiments(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(isolated())
+        self.enterContext(patch.dict(os.environ, LLM_API_KEY=""))
+        with experiments_api._LOCK:
+            experiments_api._RUNS.clear()
+        self.c = self.enterContext(TestClient(main.app))
+        self.admin = sign_in(self.c, "admin")
+        self.student = sign_in(self.c, "student")
+
+    def call(self, method, path, status=200, headers=None, **kwargs):
+        response = self.c.request(method, V1 + path, headers=self.admin if headers is None else headers, **kwargs)
+        self.assertEqual(response.status_code, status, response.text)
+        if status >= 400:
+            data = response.json()
+            self.assertEqual(set(data), {"code", "message", "request_id"})
+            self.assertEqual(data["request_id"], response.headers["X-Request-ID"])
+        return response
+
+    def start(self, **overrides):
+        body = {
+            "dataset_id": "campus-v1",
+            "scenes": ["normal"],
+            "groups": ["plain", "central"],
+            "repeats": 1,
+            "top_k": 3,
+            "seed": 42,
+        }
+        body.update(overrides)
+        return self.call("POST", "/experiments", 202, json=body).json()
+
+    def wait(self, run_id, timeout=60):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            result = self.call("GET", f"/experiments/{run_id}").json()
+            if result["run"]["status"] in {"succeeded", "failed"}:
+                return result
+            time.sleep(0.05)
+        self.fail(f"实验 {run_id} 超时未结束")
+
+    def test_permissions_and_validation(self):
+        self.call("GET", "/experiments", 401, headers={})
+        self.call("POST", "/experiments", 401, headers={}, json={})
+        self.call("GET", "/experiments", 403, headers=self.student)
+        self.call("POST", "/experiments", 403, headers=self.student, json={})
+
+        valid = {
+            "dataset_id": "campus-v1",
+            "scenes": ["normal"],
+            "groups": ["plain"],
+            "repeats": 1,
+            "top_k": 3,
+            "seed": 42,
+        }
+        self.call("POST", "/experiments", 404, json={**valid, "dataset_id": "missing"})
+        self.call("POST", "/experiments", 422, json={**valid, "extra": 1})
+        self.call("POST", "/experiments", 422, json={**valid, "scenes": ["normal", "normal"]})
+        self.call("POST", "/experiments", 422, json={**valid, "scenes": []})
+        self.call("POST", "/experiments", 422, json={**valid, "groups": ["chain", "chain"]})
+        self.call("POST", "/experiments", 422, json={**valid, "groups": []})
+        self.call("POST", "/experiments", 422, json={**valid, "scenes": ["bogus"]})
+        self.call("POST", "/experiments", 422, json={**valid, "repeats": 0})
+        self.call("POST", "/experiments", 422, json={**valid, "repeats": 11})
+        self.call("POST", "/experiments", 422, json={**valid, "top_k": 0})
+        self.call("POST", "/experiments", 422, json={**valid, "top_k": 11})
+        self.call("POST", "/experiments", 422, json={**valid, "seed": "abc"})
+        self.assertEqual(self.call("GET", "/experiments").json()["total"], 0)
+
+    def test_core_trial_behavior(self):
+        config = {
+            "dataset_id": "campus-v1",
+            "scenes": ["normal", "file", "chunk", "version", "pending", "unknown"],
+            "groups": ["plain", "central"],
+            "repeats": 1,
+            "top_k": 3,
+            "seed": 42,
+        }
+        result = run_trial(config, per_scene=1)
+        self.assertEqual(result["total"], 12)
+        self.assertEqual(len(result["rows"]), 12)
+        self.assertEqual(len(result["samples"]), 12)
+        rows = {(row["case_id"], row["group"]): row for row in result["rows"]}
+        for row in result["rows"]:
+            self.assertEqual(row["error"], "")
+            self.assertEqual(row["ledger"], "local")
+            self.assertEqual(row["tx_hash"], "")
+            self.assertEqual(row["model"], "offline-extractive")
+
+        self.assertTrue(rows[("N01", "plain")]["correct"])
+        self.assertTrue(rows[("N01", "central")]["correct"])
+        self.assertEqual(rows[("N01", "plain")]["verify_ms"], 0.0)
+        self.assertGreater(rows[("N01", "central")]["verify_ms"], 0)
+
+        for case_id in ("F01", "C01"):
+            plain, central = rows[(case_id, "plain")], rows[(case_id, "central")]
+            self.assertFalse(plain["correct"])
+            self.assertGreaterEqual(plain["invalid_citations"], 1)
+            self.assertTrue(central["correct"])
+            self.assertTrue(central["refused"])
+            self.assertEqual(central["citation_count"], 0)
+            self.assertEqual(central["checked_bad"], 1)
+            self.assertEqual(central["detected_bad"], 1)
+            self.assertEqual(plain["checked_bad"], 0)
+            self.assertEqual(plain["detected_bad"], 0)
+
+        plain_version, central_version = rows[("V01", "plain")], rows[("V01", "central")]
+        self.assertFalse(plain_version["correct"])
+        self.assertTrue(central_version["correct"])
+        self.assertEqual({c["v"] for c in central_version["citations"]}, {2})
+
+        plain_pending, central_pending = rows[("P01", "plain")], rows[("P01", "central")]
+        self.assertFalse(plain_pending["correct"])
+        self.assertTrue(central_pending["correct"])
+        self.assertEqual({c["v"] for c in central_pending["citations"]}, {1})
+
+        for group in ("plain", "central"):
+            unknown = rows[("U01", group)]
+            self.assertFalse(unknown["correct"])
+            self.assertFalse(unknown["refused"])
+
+        with self.assertRaises(ChainUnavailable):
+            run_trial({**config, "groups": ["chain"]}, per_scene=1)
+
+    def test_e01_e03_e04_and_isolation(self):
+        with main.connection() as db:
+            docs_before = db.execute("SELECT count(*) AS n FROM docs").fetchone()["n"]
+            schemas_before = {
+                row["schema_name"]
+                for row in db.execute(
+                    "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'exp_%'"
+                ).fetchall()
+            }
+
+        run = self.start()
+        self.assertEqual(run["status"], "queued")
+        self.assertEqual(run["completed"], 0)
+        self.assertEqual(run["total"], 12)
+        self.assertNotIn("error", run)
+
+        result = self.wait(run["id"])
+        self.assertEqual(result["run"]["status"], "succeeded")
+        self.assertEqual(result["run"]["completed"], 12)
+        self.assertEqual(result["run"]["total"], 12)
+        self.assertEqual(len(result["metrics"]), 2)
+        self.assertEqual({(m["group"], m["scene"]) for m in result["metrics"]}, {("plain", "normal"), ("central", "normal")})
+        for metric in result["metrics"]:
+            self.assertEqual(metric["evaluated"], 6)
+            self.assertEqual(metric["correct"], 6)
+            self.assertEqual(metric["invalid_citations"], 0)
+            self.assertGreater(metric["mean_ms"], 0)
+            self.assertGreaterEqual(metric["p95_ms"], metric["mean_ms"])
+
+        samples = result["samples"]
+        self.assertEqual(len(samples), 12)
+        n01_plain = next(s for s in samples if s["case_id"] == "N01" and s["group"] == "plain")
+        n01_central = next(s for s in samples if s["case_id"] == "N01" and s["group"] == "central")
+        self.assertEqual(n01_plain["expected"], "前10%")
+        self.assertFalse(n01_plain["refused"])
+        self.assertTrue(n01_plain["citations"])
+        self.assertFalse(n01_plain["citations"][0]["verified"])
+        self.assertTrue(n01_central["citations"][0]["verified"])
+        self.assertEqual(n01_central["citations"][0]["ledger"], "local")
+        self.assertNotIn("tx_hash", n01_central["citations"][0])
+        self.assertIsInstance(n01_central["elapsed_ms"], int)
+
+        export = self.call("GET", f"/experiments/{run['id']}/export")
+        self.assertTrue(export.headers["content-type"].startswith("text/csv"))
+        self.assertIn("charset=utf-8", export.headers["content-type"].lower())
+        self.assertIn("attachment", export.headers["content-disposition"])
+        reader = list(csv.reader(io.StringIO(export.text)))
+        self.assertEqual(reader[0], result_columns())
+        self.assertEqual(len(reader), 13)
+        self.assertEqual(len(reader[1]), len(result_columns()))
+
+        page = self.call("GET", "/experiments?status=succeeded&page=1&size=1").json()
+        self.assertEqual(page["total"], 1)
+        self.assertEqual(len(page["items"]), 1)
+        self.assertEqual((page["page"], page["size"]), (1, 1))
+        self.assertEqual(self.call("GET", "/experiments?status=failed").json()["total"], 0)
+        self.assertEqual(self.call("GET", "/experiments?status=queued&size=0", 422).status_code, 422)
+
+        with main.connection() as db:
+            docs_after = db.execute("SELECT count(*) AS n FROM docs").fetchone()["n"]
+            schemas_after = {
+                row["schema_name"]
+                for row in db.execute(
+                    "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'exp_%'"
+                ).fetchall()
+            }
+        self.assertEqual(docs_after, docs_before)
+        self.assertEqual(schemas_after, schemas_before)
+
+    def test_chain_failure_and_export_conflict(self):
+        run = self.start(groups=["chain"])
+        result = self.wait(run["id"])
+        self.assertEqual(result["run"]["status"], "failed")
+        self.assertIn("链", result["run"]["error"])
+        self.assertEqual(result["metrics"], [])
+        self.assertEqual(result["samples"], [])
+        self.call("GET", f"/experiments/{run['id']}/export", 409)
+        self.call("GET", "/experiments/missing", 404)
+        self.call("GET", "/experiments/missing/export", 404)
+        failed = self.call("GET", "/experiments?status=failed").json()
+        self.assertEqual(failed["total"], 1)
+        self.assertEqual(failed["items"][0]["id"], run["id"])
+        self.assertIn("链", failed["items"][0]["error"])
+
+
+if __name__ == "__main__":
+    unittest.main()

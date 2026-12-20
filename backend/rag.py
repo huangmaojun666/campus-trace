@@ -11,7 +11,7 @@ def inspect(row, ledger):
     return evaluate(row, ledger)[1]
 
 
-def retrieve(rows, ledger, question, trusted=True, metrics=None):
+def retrieve(rows, ledger, question, trusted=True, metrics=None, top_k=3):
     hits = []
     for row in rows:
         try:
@@ -35,7 +35,7 @@ def retrieve(rows, ledger, question, trusted=True, metrics=None):
                 score = (1 + score) / 2
             if score >= 0.12 and similarity(question,chunk)>0:
                 hits.append({**info,"chunk":i,"text":chunk,"score":round(score,4)})
-    return sorted(hits,key=lambda x:-x["score"])[:3]
+    return sorted(hits,key=lambda x:-x["score"])[:max(1, int(top_k))]
 
 
 def answer(question, hits):
