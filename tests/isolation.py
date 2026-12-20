@@ -10,7 +10,7 @@ from psycopg import sql
 
 
 @contextmanager
-def isolated():
+def isolated(*, with_samples=True):
     name = 'test_' + uuid.uuid4().hex
     schema = sql.Identifier(name)
     with psycopg.connect(autocommit=True) as conn:
@@ -19,7 +19,8 @@ def isolated():
             with patch.dict(os.environ, CAMPUS_TEST_SCHEMA=name, INITIAL_ADMIN_PASSWORD="first-login"):
                 main.initialize()
                 with main.session(write=True) as (db, ledger):
-                    for title, org, body in json.loads((main.BASE/"data/samples.json").read_text(encoding="utf8")):
+                    samples = json.loads((main.BASE/"data/samples.json").read_text(encoding="utf8")) if with_samples else []
+                    for title, org, body in samples:
                         key, v = main.publish(db, ledger, title, org, body.encode())
                         ledger.review(key, v, "active", "校级审核员")
                     db.execute("UPDATE docs SET org_id=o.id FROM orgs o WHERE docs.org=o.name")
