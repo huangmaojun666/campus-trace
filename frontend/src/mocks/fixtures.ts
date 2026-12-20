@@ -1,5 +1,5 @@
 import type { Source, Preview, Check, KB, Chat, Turn } from '@/types/api'
-export type Scenario = 'normal' | 'revised' | 'refused' | 'unavailable' | 'empty' | 'error' | 'processing'
+export type Scenario = 'normal' | 'revised' | 'refused' | 'unavailable' | 'empty' | 'error' | 'processing' | 'stream-error'
 export const scenarioOptions: { value: Scenario; label: string }[] = [
   { value: 'normal', label: '正常 · V1 生效' }, { value: 'revised', label: '换版 · V2 生效' },
   { value: 'refused', label: '无依据 · 拒答' }, { value: 'unavailable', label: '断链 · 暂不可核验' },
