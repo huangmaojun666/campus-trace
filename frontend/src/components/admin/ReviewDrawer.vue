@@ -9,7 +9,7 @@ import VersionBadge from './VersionBadge.vue'
 import type { Version } from '@/types/api'
 
 const props = defineProps<{ version: Version }>()
-const emit = defineEmits<{ close: []; saved: [value: Version]; conflict: [message: string] }>()
+const emit = defineEmits<{ close: []; saved: [value: Version]; blocked: [error: ApiError] }>()
 const comment = ref(''), busy = ref(false), failure = ref('')
 const { data, loading, error, run } = useAsync(() => preview(props.version.doc_id, props.version.v))
 run()
@@ -23,9 +23,10 @@ async function decide(action: Action) {
       }).catch(() => false)
       if (!confirmed) return
     }
+    failure.value = ''
     emit('saved', await review(props.version, action, comment.value))
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) emit('conflict', errorText(e))
+    if (e instanceof ApiError && [403, 404, 409].includes(e.status)) emit('blocked', e)
     else failure.value = errorText(e)
   } finally { busy.value = false }
 }
@@ -35,11 +36,11 @@ async function decide(action: Action) {
     :close-on-click-modal="!busy" :close-on-press-escape="!busy" @close="emit('close')">
     <AsyncState :loading="loading" :error="error" @retry="run">
       <template v-if="data">
-        <VersionBadge :version="data.version" /> · 提交人 {{ data.version.author_id }}
+        <VersionBadge :version="data.version" /> · 提交人 {{ data.version.author_id || '历史记录未提供' }}
         <p class="text">{{ data.text }}</p>
-        <p v-if="data.version.status !== version.status || data.version.sync !== 'confirmed'" role="alert">版本状态已变化，请关闭并刷新列表。</p>
+        <p v-if="data.version.status !== version.status || data.version.sync !== 'confirmed' || data.version.author_id !== version.author_id" role="alert">版本信息已变化，请关闭并刷新列表。</p>
         <template v-else-if="data.text.trim()">
-          <el-input v-model="comment" type="textarea" :rows="4" :disabled="busy" aria-label="审核意见" placeholder="填写审核意见或废止理由（必填）" />
+          <el-input v-model="comment" type="textarea" :rows="4" maxlength="2000" :disabled="busy" aria-label="审核意见" placeholder="填写审核意见或废止理由（必填）" />
           <p v-if="failure" role="alert">{{ failure }}</p>
           <el-button-group>
             <el-button v-if="version.status === 'active'" :disabled="busy || !comment.trim()" type="danger" @click="decide('revoke')">废止</el-button>

@@ -11,11 +11,16 @@ import TxDetail from '@/components/admin/TxDetail.vue'
 
 const { data: chain, loading, error, run } = useAsync(network)
 const height = ref(''), selected = ref<number>(), page = ref(1), size = 10
-const invalid = ref(false), hash = ref(''), receipt = ref('')
+const invalid = ref(false), hash = ref(''), receipt = ref(''), invalidHash = ref(false)
 const receiptPanel = ref<HTMLElement>(), requestId = ref(0)
-const { data, loading: waiting, error: fault, run: load } = useAsync(() => blocks(page.value, size, selected.value))
+const { data, loading: waiting, error: fault, run: load } = useAsync(() => {
+  // 切换区块时清除上次交易，避免空页或故障时仍展示之前的成功回执。
+  receipt.value = ''
+  return blocks(page.value, size, selected.value)
+})
 
 async function refresh() {
+  receipt.value = ''
   await run()
   if (chain.value?.ledger === 'fisco') await load()
 }
@@ -28,7 +33,10 @@ function search() {
   load()
 }
 function inspect(value: string) {
-  hash.value = receipt.value = value.trim()
+  hash.value = value.trim()
+  invalidHash.value = !/^0x[0-9a-fA-F]{64}$/.test(hash.value)
+  receipt.value = invalidHash.value ? '' : hash.value
+  if (invalidHash.value) return
   requestId.value++
   receiptPanel.value?.scrollIntoView({ block: 'nearest' })
 }
@@ -37,7 +45,7 @@ refresh()
 <template>
   <header class="admin-head">
     <h1>链浏览器</h1>
-    <el-button :loading="loading" @click="refresh"><RefreshCw :size="15" />刷新</el-button>
+    <el-button :loading="loading || waiting" @click="refresh"><RefreshCw :size="15" />刷新</el-button>
   </header>
   <AsyncState :loading="loading" :error="error" :empty="!chain" @retry="refresh">
     <section v-if="chain?.ledger === 'local'" class="admin-card">本地模式未启用真实链，无法查询区块和交易回执。</section>
@@ -53,17 +61,18 @@ refresh()
       <section ref="receiptPanel" class="admin-card">
         <form class="admin-tools" @submit.prevent="inspect(hash)">
           <h2>交易回执</h2>
-          <el-input v-model="hash" @input="receipt = ''" aria-label="交易哈希" placeholder="输入交易哈希，或点击下方区块中的交易" clearable />
+          <el-input v-model="hash" @input="receipt = ''; invalidHash = false" aria-label="交易哈希" placeholder="输入交易哈希，或点击下方区块中的交易" clearable />
           <el-button type="primary" native-type="submit" :disabled="!hash.trim()">查询回执</el-button>
         </form>
+        <p v-if="invalidHash" role="alert">交易哈希应为 0x 开头的 64 位十六进制值。</p>
         <TxDetail v-if="receipt" :key="requestId" :tx-hash="receipt" :ledger="chain.ledger" />
       </section>
       <section class="admin-card">
         <form class="admin-tools" @submit.prevent="search">
           <h2>{{ selected === undefined ? '最新区块' : '区块 #' + selected }}</h2>
-          <el-input v-model="height" inputmode="numeric" aria-label="区块高度" placeholder="输入区块高度" clearable />
-          <el-button type="primary" native-type="submit">查询区块</el-button>
-          <el-button @click="height = ''; search()">最新区块</el-button>
+          <el-input v-model="height" @input="invalid = false" inputmode="numeric" aria-label="区块高度" placeholder="输入区块高度" clearable />
+          <el-button type="primary" native-type="submit" :loading="waiting">查询区块</el-button>
+          <el-button :disabled="waiting" @click="height = ''; search()">最新区块</el-button>
         </form>
         <p v-if="invalid" role="alert">请输入有效的非负整数高度。</p>
         <AdminTable :loading="waiting" :error="fault" :total="data?.total ?? 0" :page="page" :size="size"

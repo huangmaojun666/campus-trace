@@ -1,0 +1,56 @@
+import { test, expect, type Page } from '@playwright/test'
+
+async function history(page: Page, scenario = 'normal') {
+  await page.goto('/#/login')
+  await page.getByLabel('用户名', { exact: true }).fill('publisher')
+  await page.getByLabel('密码', { exact: true }).fill('mock-only')
+  await page.getByRole('button', { name: '登 录' }).click()
+  await expect(page).toHaveURL(/admin\/documents/)
+  await page.evaluate(s => sessionStorage.setItem('zhiyuan.mock.scenario', s), scenario)
+  await page.goto('/#/admin/versions/d1')
+}
+
+test('按版本核对事件与片段，旧版即使片段证明通过也不可引用', async ({ page }) => {
+  await history(page, 'revised')
+  await expect(page.getByLabel('版本事件').locator('li strong')).toHaveText([
+    'V2 · 通过', 'V1 · 已替换', 'V2 · 登记', 'V1 · 通过', 'V1 · 登记',
+  ])
+  await page.getByRole('button', { name: '核验 V1' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('第 1 段证明通过')
+  await expect(dialog).toContainText('当前不可作为可信依据')
+  await expect(dialog).toContainText('版本已失效')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '核验 V2' }).click()
+  await expect(dialog).toContainText('当前可引用')
+  await expect(dialog).toContainText('本地模拟账本')
+  await expect(dialog.locator('blockquote')).toContainText('8%')
+  await expect(dialog.getByText(/交易回执/)).toHaveCount(0)
+  await dialog.getByRole('spinbutton').press('ArrowUp')
+  await expect(dialog).toContainText('第 2 段证明通过')
+  await expect(dialog).toContainText('左兄弟节点')
+  await expect(dialog.locator('blockquote')).toContainText('申请表')
+  await expect(dialog).not.toContainText('第 1 段证明通过')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await dialog.getByRole('button', { name: '展开证明根' }).click()
+  expect(await dialog.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('核验失败后清除成功结果、保留请求编号，恢复后可重试', async ({ page }) => {
+  await history(page)
+  await page.getByRole('button', { name: '核验 V1' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('当前可引用')
+  await page.evaluate(() => sessionStorage.setItem('zhiyuan.mock.scenario', 'unavailable'))
+  await dialog.getByRole('spinbutton').press('ArrowUp')
+  await expect(dialog.getByRole('alert')).toContainText('mock-request')
+  await expect(dialog).not.toContainText('当前可引用')
+  await expect(dialog).not.toContainText('证明通过')
+  await dialog.getByRole('button', { name: '重新核验' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('暂不可核验')
+  await expect(dialog.locator('blockquote')).toHaveCount(0)
+  await page.evaluate(() => sessionStorage.setItem('zhiyuan.mock.scenario', 'normal'))
+  await dialog.getByRole('button', { name: '重试' }).click()
+  await expect(dialog).toContainText('第 2 段证明通过')
+  await expect(dialog).toContainText('当前可引用')
+})

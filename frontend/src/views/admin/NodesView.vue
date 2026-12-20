@@ -26,9 +26,9 @@ run()
       <tr v-for="node in data?.items" :key="node.id">
         <td><code>{{ node.id }}</code></td><td>{{ node.org_name }}</td>
         <td><el-tag :type="node.online ? 'success' : 'danger'">{{ node.online ? '在线' : '离线' }}</el-tag></td>
-        <td>{{ node.height }}</td>
+        <td>{{ node.height < 0 ? '未知' : node.height }}</td>
         <td><div v-for="peer in node.peers" :key="peer"><code>{{ peer }}</code></div>
-          <span v-if="!node.peers.length" class="muted">无连接</span></td>
+          <span v-if="!node.peers.length" class="muted">{{ node.online ? '无连接' : '未知' }}</span></td>
       </tr>
     </AdminTable>
   </section>

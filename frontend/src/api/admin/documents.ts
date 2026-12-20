@@ -13,7 +13,9 @@ export async function documents(query: { q: string; status: Status | ''; page: n
   // D01 按文档分页，D04 才有版本的审核与登记状态。
   const items = await Promise.all(page.items.map(async doc => {
     const history = await versions(doc.id)
-    return { ...doc, history, latest: history.find(v => v.v === doc.latest_v),
+    // 后端按文档锁定写操作，任一版本尚未对账都不能继续换版或审核。
+    const unconfirmed = history.find(v => v.sync !== 'confirmed')
+    return { ...doc, history, unconfirmed, latest: history.find(v => v.v === doc.latest_v),
       active: history.find(v => v.v === doc.active_v) }
   }))
   return { ...page, items }
