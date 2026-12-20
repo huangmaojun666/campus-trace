@@ -4,7 +4,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StrictBool, model_validator
 
-from .auth import (Input, Name, Page, User, active_org, audit, current_user,
+from .auth import (Ack, Input, Name, Page, User, active_org, audit, current_user,
                    paginate, pagination, require_org, require_role)
 from .database import connection
 from .ledger import commitment
@@ -142,3 +142,14 @@ def edit_base(kb_id: str, body: EditKB, request: Request,
                    (body.name, body.category, body.enabled, kb_id))
         audit(db, request, user.id, "kb.edit", kb_id)
         return detail(db, user, kb_id)
+
+
+@router.delete("/{kb_id}")
+def delete_base(kb_id: str, request: Request, user: User = Depends(require_role("admin"))) -> Ack:
+    with connection() as db:
+        owned_base(db, user, kb_id, write=True)
+        if db.execute("SELECT 1 FROM documents WHERE kb_id=%s LIMIT 1", (kb_id,)).fetchone():
+            raise HTTPException(409, "知识库仍有文档，无法删除")
+        db.execute("DELETE FROM knowledge_bases WHERE id=%s", (kb_id,))
+        audit(db, request, user.id, "kb.delete", kb_id)
+        return Ack()

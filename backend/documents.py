@@ -1,10 +1,13 @@
 """v1 文档列表、版本与正文。"""
 import json
 from datetime import datetime, timezone
+from difflib import SequenceMatcher
+from itertools import zip_longest
 from typing import Annotated, Literal
+from urllib.parse import quote
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from .auth import Input, User, Page, audit, current_user, paginate, pagination, require_org, require_role
@@ -234,3 +237,61 @@ def review(doc_id: str, v: int, body: Decision, request: Request,
         sync = record_operation(db, row, user, body.action, comment)
         audit(db, request, user.id, "document."+state, f"{doc_id}/{v}", result=sync)
         return version(lookup(db, user, doc_id, v))
+
+
+class Change(BaseModel):
+    line: int
+    before: str
+    after: str
+
+
+class Diff(BaseModel):
+    from_v: int
+    to_v: int
+    changes: list[Change]
+
+
+def lines(row):
+    # 文本按原始换行比较，PDF / DOCX 按入库后的可引用段落比较。
+    if row["media_type"] in ("text/plain","text/markdown"):
+        return row["raw"].decode("utf-8-sig").splitlines()
+    return json.loads(row["chunks"])
+
+
+@router.get("/{doc_id}/diff")
+def diff(doc_id: str, from_v: int = Query(ge=1), to_v: int = Query(ge=1),
+         user: User = Depends(manager)) -> Diff:
+    if from_v == to_v:
+        raise HTTPException(400, "请选择两个不同版本")
+    with connection(snapshot=True) as db:
+        first = lookup(db, user, doc_id, from_v)
+        second = lookup(db, user, doc_id, to_v)
+        if not verified(first) or not verified(second):
+            raise HTTPException(409, "版本校验失败")
+        a, b = lines(first), lines(second)
+    changes = []
+    for tag, i, end, j, stop in SequenceMatcher(None,a,b).get_opcodes():
+        if tag == "equal":
+            continue
+        for offset, (before, after) in enumerate(zip_longest(a[i:end], b[j:stop], fillvalue="")):
+            changes.append(Change(line=(i if tag == "delete" else j)+offset+1, before=before, after=after))
+    return Diff(from_v=from_v,to_v=to_v,changes=changes)
+
+
+@router.get("/{doc_id}/versions/{v}/file", response_class=Response,
+            responses={200: {"content": {"application/octet-stream": {"schema": {"type":"string","format":"binary"}}}}})
+def download(doc_id: str, v: int, user: User = Depends(current_user)):
+    with connection(snapshot=True) as db:
+        row = lookup(db, user, doc_id, v)
+        if not verified(row):
+            raise HTTPException(409, "原件校验失败")
+        media = row["media_type"]
+        name = row["filename"]
+        if not name:
+            pdf = row["raw"].startswith(b"%PDF-")
+            media = "application/pdf" if pdf else "text/plain"
+            name = f"document-v{v}." + ("pdf" if pdf else "txt")
+        return Response(content=row["raw"], media_type=media, headers={
+            "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name,safe=""),
+            "X-Content-Type-Options":"nosniff",
+        })
