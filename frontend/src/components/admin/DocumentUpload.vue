@@ -9,7 +9,7 @@ import type { Document, Version } from '@/types/api'
 import { isMock } from '@/config'
 
 const props = defineProps<{ target?: Document; org: string }>()
-const emit = defineEmits<{ close: []; saved: [value: Version]; conflict: [message: string] }>()
+const emit = defineEmits<{ close: []; saved: [value: Version]; blocked: [error: ApiError] }>()
 const title = ref(''), kb = ref(''), file = ref<File>(), error = ref(''), busy = ref(false)
 const bases = useAsync(() => enabledBases(props.org))
 if (!props.target) bases.run()
@@ -35,7 +35,7 @@ async function submit() {
   try {
     emit('saved', await upload(file.value, props.target || { title: title.value, kb_id: kb.value }))
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) emit('conflict', errorText(e))
+    if (e instanceof ApiError && [403, 404, 409].includes(e.status)) emit('blocked', e)
     else error.value = errorText(e)
   } finally { busy.value = false }
 }
@@ -46,7 +46,7 @@ async function submit() {
     <el-form label-position="top" :disabled="busy" @submit.prevent="submit">
       <p v-if="target">《{{ target.title }}》 · 基于 V{{ target.latest_v }} 换版，审核通过后生效。</p>
       <template v-else>
-        <el-form-item label="文档标题"><el-input v-model="title" aria-label="文档标题" /></el-form-item>
+        <el-form-item label="文档标题"><el-input v-model="title" maxlength="80" aria-label="文档标题" /></el-form-item>
         <el-form-item label="知识库">
           <el-select v-model="kb" aria-label="知识库" :loading="bases.loading.value" placeholder="选择本机构知识库" no-data-text="本机构没有启用的知识库">
             <el-option v-for="base in bases.data.value" :key="base.id" :label="base.name" :value="base.id" />

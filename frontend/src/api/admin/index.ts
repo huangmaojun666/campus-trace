@@ -31,7 +31,17 @@ export const blocks = (page: number, size: number, number?: number) =>
 type UserFields = Pick<User, 'display_name' | 'role' | 'org_id'>
 export const dashboard = (days: number) => request<Stats>('/dashboard', { query: { days } })
 export const nodes = (page = 1, size = 5) => request<Page<ChainNode>>('/chain/nodes', { query: { page, size } })
-export const transaction = (hash: string) => request<Tx>('/chain/transactions/' + encodeURIComponent(hash))
+export async function transaction(hash: string) {
+  const tx = await request<Tx>('/chain/transactions/' + encodeURIComponent(hash))
+  // 换版回执可包含多条事件，均须归属本次查询的交易和区块。
+  const expected = hash.toLowerCase()
+  if (tx && (tx.hash.toLowerCase() !== expected || tx.events.some(event =>
+    (event.tx_hash != null && event.tx_hash.toLowerCase() !== expected) ||
+    (event.block_number != null && event.block_number !== tx.block_number)))) {
+    throw new Error('回执与查询的交易或区块不一致，暂不可核验。')
+  }
+  return tx
+}
 export const users = (query: { page: number; size: number; q?: string; role?: Role; org_id?: string }) =>
   request<Page<User>>('/users', { query })
 export const logs = (query: { page: number; size: number; actor_id: string; target: string; since?: string; until?: string }) =>

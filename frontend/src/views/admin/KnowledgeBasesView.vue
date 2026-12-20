@@ -15,28 +15,29 @@ const defaults = () => ({ q: '', org_id: '', category: '', enabled: undefined as
 const filters = reactive(defaults())
 let applied = defaults()
 const page = ref(1), size = 10
+const actionError = ref('')
 const orgs = useAsync(organizations)
 const orgName = (id: string) => orgs.data.value?.find(o => o.id === id)?.name || id
 const { data, loading, error, run } = useAsync(() => bases({ ...applied, page: page.value, size }))
-function change(n: number) { page.value = n; run() }
+function change(n: number) { page.value = n; actionError.value = ''; run() }
 function search(reset = false) {
   if (reset) Object.assign(filters, defaults())
   applied = { ...filters, q: filters.q.trim(), category: filters.category.trim() }
   change(1)
 }
-function refresh() { orgs.run(); run() }
+function refresh() { actionError.value = ''; orgs.run(); run() }
 refresh()
 
-const busy = ref(false), open = ref(false), failure = ref(''), conflict = ref('')
+const busy = ref(false), open = ref(false), failure = ref('')
 const form = reactive({ id: '', name: '', category: '' })
 async function edit(row?: KB) {
   busy.value = true
-  failure.value = conflict.value = ''
+  failure.value = actionError.value = ''
   try {
     const detail = row && await getBase(row.id)
     Object.assign(form, { id: detail?.id || '', name: detail?.name || '', category: detail?.category || '' })
     open.value = true
-  } catch (e) { ElMessage.error(errorText(e)); run() }
+  } catch (e) { actionError.value = errorText(e); run() }
   finally { busy.value = false }
 }
 async function save() {
@@ -44,6 +45,7 @@ async function save() {
   const fields = { name: form.name.trim(), category: form.category.trim() }
   if (!fields.name || !fields.category) { failure.value = '请填写知识库名称和类别'; return }
   busy.value = true
+  failure.value = ''
   try {
     if (form.id) await editBase(form.id, fields)
     else await createBase({ ...fields, org_id: user.org_id })
@@ -51,7 +53,13 @@ async function save() {
     ElMessage.success(form.id ? '知识库已更新' : '知识库已创建')
     if (form.id) change(1)
     else search(true)
-  } catch (e) { failure.value = errorText(e) }
+  } catch (e) {
+    if (e instanceof ApiError && [403, 404, 409].includes(e.status)) {
+      open.value = false
+      actionError.value = errorText(e)
+      run()
+    } else failure.value = errorText(e)
+  }
   finally { busy.value = false }
 }
 async function confirmChange(row: KB, remove = false) {
@@ -63,7 +71,7 @@ async function confirmChange(row: KB, remove = false) {
       { confirmButtonText: '确认' + action, cancelButtonText: '取消', type: 'warning' })
   } catch { return }
   busy.value = true
-  conflict.value = ''
+  actionError.value = ''
   try {
     if (remove) await deleteBase(row.id)
     else await editBase(row.id, { enabled: !row.enabled })
@@ -72,8 +80,8 @@ async function confirmChange(row: KB, remove = false) {
     change(leavesPage && data.value?.items.length === 1 ? Math.max(1, page.value - 1) : page.value)
   } catch (e) {
     if (remove && e instanceof ApiError && e.status === 409) {
-      conflict.value = '「' + row.name + '」非空，无法删除。可停用知识库以停止检索。' + errorText(e)
-    } else ElMessage.error(errorText(e))
+      actionError.value = '「' + row.name + '」非空，无法删除。可停用知识库以停止检索。' + errorText(e)
+    } else actionError.value = errorText(e)
     run()
   } finally { busy.value = false }
 }
@@ -96,7 +104,7 @@ async function confirmChange(row: KB, remove = false) {
       <el-button native-type="submit" type="primary"><Search :size="15" />查询</el-button>
       <el-button @click="search(true)">重置</el-button>
     </form>
-    <p v-if="conflict" class="form-error" role="alert">{{ conflict }}</p>
+    <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p>
     <AdminTable :loading="loading || orgs.loading.value" :error="error || orgs.error.value" :total="data?.total || 0"
       :page="page" :size="size" @change="change" @retry="refresh">
       <template #columns><th>知识库名称</th><th>所属机构</th><th>类别</th><th>文档数</th><th>状态</th><th>操作</th></template>
@@ -116,8 +124,8 @@ async function confirmChange(row: KB, remove = false) {
     :close-on-click-modal="false" :show-close="!busy" :close-on-press-escape="!busy">
     <form class="editor" @submit.prevent="save">
       <span>所属机构 · {{ orgName(user.org_id) }}</span>
-      <label>知识库名称<el-input v-model="form.name" aria-label="知识库名称" /></label>
-      <label>类别<el-input v-model="form.category" aria-label="类别" /></label>
+      <label>知识库名称<el-input v-model="form.name" maxlength="120" aria-label="知识库名称" /></label>
+      <label>类别<el-input v-model="form.category" maxlength="120" aria-label="类别" /></label>
       <p v-if="failure" class="form-error" role="alert">{{ failure }}</p>
       <div><el-button :disabled="busy" @click="open = false">取消</el-button><el-button type="primary" native-type="submit" :loading="busy">保存</el-button></div>
     </form>

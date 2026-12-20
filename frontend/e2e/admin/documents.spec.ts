@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import type { Preview, Version } from '../../src/types/api'
 
 async function login(page: Page, role: string) {
   await page.goto('/#/login')
@@ -23,6 +24,17 @@ async function ask(page: Page, v: number) {
   await expect(page.locator('.answer-body')).toContainText(v === 1 ? '10%' : '8%')
 }
 
+// 在已有的演示数据上模拟另一端更新署名或对账结果。
+async function updateMockVersion(page: Page, v: number, patch: Partial<Pick<Version, 'author_id' | 'sync'>>) {
+  await page.evaluate(({ v, patch }) => {
+    const key = 'zhiyuan.mock.documents.normal'
+    const rows: Preview[] = JSON.parse(localStorage.getItem(key)!)
+    const item = rows.find(p => p.version.doc_id === 'd1' && p.version.v === v)!
+    Object.assign(item.version, patch)
+    localStorage.setItem(key, JSON.stringify(rows))
+  }, { v, patch })
+}
+
 test('发布员换版，冲突刷新，审核前后学生引用切换', async ({ page, context }) => {
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
@@ -35,7 +47,7 @@ test('发布员换版，冲突刷新，审核前后学生引用切换', async ({
   await expect(button(page, '提交新版')).toBeDisabled()
   await page.screenshot({ path: test.info().outputPath('pending.png'), fullPage: true })
   await button(stale, '确认提交新版').click()
-  await expect(stale.getByText(/请核对刷新后的版本/)).toBeVisible()
+  await expect(stale.getByText(/mock-request.*请核对刷新后的版本/)).toBeVisible()
   await expect(button(stale, '提交新版')).toBeDisabled()
   const student = await context.newPage()
   await login(student, 'student')
@@ -53,12 +65,55 @@ test('发布员换版，冲突刷新，审核前后学生引用切换', async ({
   await page.reload()
   await expect(row(page)).toContainText(/V2\s*已生效/)
   await row(page).getByText('版本历史').click()
-  await expect(page.getByText('已替换')).toBeVisible()
-  await expect(page.getByText('同意换版')).toBeVisible()
+  await expect(page.locator('.el-timeline').getByText('已替换')).toBeVisible()
+  await expect(page.locator('.el-timeline').getByText('同意换版')).toBeVisible()
   await ask(student, 2)
   await student.locator('.citation-chip').click()
   await expect(student.locator('.source-text')).toContainText('8%')
   expect(errors).toEqual([])
+})
+
+test('待对账时阻止审核，提交时发现自审则保留 403 提示并刷新权限', async ({ page, context }) => {
+  await revise(page)
+  await button(page, '确认提交新版').click()
+  await expect(row(page)).toContainText(/V2\s*待审核/)
+  await updateMockVersion(page, 1, { sync: 'processing' })
+  const reviewer = await context.newPage()
+  await login(reviewer, 'reviewer')
+  await reviewer.getByRole('link', { name: '文档审核' }).click()
+  await expect(button(reviewer, '审核 V2')).toBeDisabled()
+  await expect(row(reviewer)).toContainText('待确认，请稍后刷新')
+  await updateMockVersion(page, 1, { sync: 'confirmed' })
+  await reviewer.reload()
+  await button(reviewer, '审核 V2').click()
+  await reviewer.getByLabel('审核意见').fill('同意')
+  await updateMockVersion(page, 2, { author_id: 'mock-reviewer' })
+  await reviewer.getByRole('button', { name: /通\s*过/ }).click()
+  await expect(reviewer.locator('.admin-card .el-alert')).toContainText(/无权操作此版本.*mock-request/)
+  await expect(button(reviewer, '不可自审 V2')).toBeDisabled()
+  await expect(row(reviewer)).toContainText(/V1\s*已生效.*V2\s*待审核/)
+})
+
+test('管理员没有发布和审核权限，发布员遇到 503 后保留文件且不误报成功', async ({ page, context }) => {
+  const admin = await context.newPage()
+  await login(admin, 'admin')
+  await admin.getByRole('link', { name: '文档管理' }).click()
+  await expect(row(admin)).toBeVisible()
+  await expect(button(admin, '新建文档')).toHaveCount(0)
+  await expect(button(admin, '提交新版')).toHaveCount(0)
+  await expect(admin.getByRole('link', { name: '文档审核' })).toHaveCount(0)
+  await login(page, 'publisher')
+  await Promise.all([page.waitForEvent('load'), page.getByLabel('演示场景').selectOption('unavailable')])
+  await row(page).getByText('提交新版').click()
+  await page.locator('input[type=file]').setInputFiles(file)
+  await button(page, '确认提交新版').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('alert')).toContainText(/链服务暂不可用.*mock-request/)
+  await expect(dialog).toContainText(file.name)
+  await expect(button(page, '确认提交新版')).toBeEnabled()
+  await dialog.getByRole('button', { name: /取\s*消/ }).click()
+  await expect(page.getByText(/登记已确认/)).toHaveCount(0)
+  await expect(row(page)).not.toContainText('V2')
 })
 
 test('驳回保留 V1，废止前需要独立确认', async ({ page, context }) => {
@@ -83,6 +138,10 @@ test('驳回保留 V1，废止前需要独立确认', async ({ page, context }) 
   await page.reload()
   await expect(row(page)).toContainText('暂无')
   await expect(button(page, '提交新版')).toBeEnabled()
+  await updateMockVersion(page, 1, { sync: 'failed' })
+  await page.reload()
+  await expect(row(page)).toContainText('登记失败，请联系管理员对账')
+  await expect(button(page, '提交新版')).toBeDisabled()
 })
 
 test('新建首版校验文件，待审筛选与窄屏', async ({ page }) => {
