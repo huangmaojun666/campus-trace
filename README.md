@@ -4,7 +4,7 @@
 
 例如，奖学金申请门槛从专业前 10% 调整到前 8%。新版待审时，系统仍引用旧规；审核通过后，系统切换到新规。如果新版片段与登记的摘要不一致，系统排除这一版。没有其他匹配的有效依据时，系统拒答。示例均为虚构的教学数据。
 
-> **当前可复现范围**　默认启动 PostgreSQL 和 Web 应用，使用本地模拟账本与原文摘录。无需模型密钥即可演示上传、审核、换版、校验和问答。项目已包含 Solidity 合约，尚未接入真实联盟链。配置兼容的外部模型后可尝试生成式回答，该路径尚未用真实模型验证。
+> **当前可复现范围**　默认使用本地模拟账本、关键词检索和原文摘录。v1 支持中文嵌入与关键词混合检索、引用、历史会话和 SSE。已在独立 PostgreSQL 测试库上用本机 BGE、Qwen 验证生成与换版。真实联盟链尚未接通。见 [5 号运行说明与实测证据](docs/deliverables/member5/README.md)。
 
 [快速启动](#快速启动) · [复现换版与校验](#复现换版与校验) · [技术栈](#技术栈) · [前后端接口](#前后端接口) · [分工与排期](docs/分工与排期.md)
 
@@ -12,7 +12,7 @@
 
 6 号与相关成员交接请先读[6 号成员对接清单](docs/6号成员对接清单.md)，并使用 [HTTP 联调模板](docs/接口联调.http) 和 [JSON 格式样例](docs/integration-examples.json)。**本版学生注册只填用户名、密码**，前后端与两个 OpenAPI 快照已同步；返回的 `User.display_name` 默认取用户名，管理员建号接口仍保留显示名。
 
-**6 号学生端与公共框架已重做**：当前入口为 `frontend/src/main.ts`，含登录、问答、历史会话、知识库和来源详情五页，以及[管理概览、账号与机构、审计日志](docs/deliverables/admin/README.md)。先看[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。独立预览执行 `npm ci`、`npm run dev:mock`，或在依赖已安装后双击 `preview-student.cmd`。Mock 使用示例数据，顶部常驻标识。默认生产构建连接现有后端，身份走 v1、学生业务显式适配 v0；目标 v1 业务尚待后端实现。
+**6 号学生端与公共框架**　入口为 `frontend/src/main.ts`，含登录、问答、历史会话、知识库和来源详情五页，以及[管理概览、账号与机构、审计日志](docs/deliverables/admin/README.md)。见[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。预览执行 `npm ci`、`npm run dev:mock`。默认构建仍适配 v0 学生业务。联调 v1 时，在 `frontend/.env.local` 设置 `VITE_MOCK=false` 和 `VITE_STUDENT_API=v1`，运行 `npm run dev`。本分支已接入 K、D、Q 接口，来源实时核验与交易查询仍需对接。
 
 1 号负责的身份、机构、管理统计和审计接口已实现，见[身份联调与演示](docs/身份联调.md)。其余 v1 功能按[目标接口文档](docs/前后端接口文档.md)和 [v1 OpenAPI](docs/openapi-v1.json) 分工开发。原有 4 个操作均需登录。
 
@@ -99,7 +99,7 @@ docker compose exec -T app python -m experiments.smoke
 | 前端 | Vue 3、Vite 7、TypeScript、Pinia、Vue Router、Element Plus | 学生五页、来源核验、公共框架；管理概览、账号与机构、审计日志 |
 | 后端 | Python 3.13、FastAPI、Pydantic、Uvicorn | JSON API、参数与响应校验、静态网页托管 |
 | 数据库 | PostgreSQL 17、Psycopg 3 | 存储原文、分块、版本和审核记录，通过事务和唯一索引约束版本状态 |
-| 解析与检索 | pypdf、Python Counter、余弦相似度 | 按行分块，每段最多 400 字符；用相邻双字符词频检索，最多返回 3 段 |
+| 解析与检索 | pypdf、defusedxml、pgvector | TXT、MD、文字 PDF、DOCX 按行分块，每段最多 400 字符。v1 可融合中文向量和关键词，默认最多 3 段 |
 | 完整性校验 | SHA-256、Merkle 树 | 比对原文件摘要、全部片段重算的根哈希和发布信息摘要 |
 | 回答生成 | 默认原文摘录，可选 HTTPX 调用外部模型 | 用通过校验的片段组织回答并展示来源 |
 | 合约原型 | Solidity 0.6.12、solcjs | 定义发布、审核、换版与废止规则；计划接入 FISCO BCOS |
@@ -114,7 +114,7 @@ docker compose exec -T app python -m experiments.smoke
                            └─ 用户提问 → 校验版本与摘要 → 检索片段 → 摘录或生成 → 附带引用
 ```
 
-RAG 指检索增强生成。当前原型先筛选状态为 `active` 且三项摘要均一致的文档，再对片段计算相关度。无有效匹配时直接拒答。双字符检索可能将“自习室开放时间”匹配到“实验室开放时间”，使用者仍需核对出处。当前没有语义嵌入模型、独立向量库或多轮对话。
+RAG 指检索增强生成。v0 保留原双字符检索。v1 通过 `POST /api/v1/ask` 限定知识库，每轮重新核验有效版本。配置 `EMBEDDING_BASE_URL` 后启用 pgvector，未配置则使用关键词。配置生成服务后只向它提供通过核验的条文。无有效依据时拒答。参见[问答、索引与实验复现](docs/deliverables/member5/README.md)。
 
 **可信范围**　模拟账本和文档存放在同一数据库，后端按登录账号检查权限。校验通过表示内容与登记记录一致，不能证明政策本身正确、模型回答准确或多个机构已达成共识。请仅在本机演示。合约编译和链上部署是独立步骤，Docker 启动不会创建链节点。
 
