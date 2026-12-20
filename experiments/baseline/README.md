@@ -10,6 +10,7 @@
 - 轮次：`repeats=1`；`top_k=3`；`seed=42`。
 - 模型/账本：`LLM_API_KEY` 为空，使用后端离线原文摘录模式（`model=offline-extractive`）；账本为本地模拟 `LocalLedger`（`ledger=local`，`tx_hash` 为空）。
 - 数据库：本机独立 PostgreSQL 18.6（127.0.0.1:15432，`campus` 库，UTC）；实验核心为每次运行创建临时 schema，仅放入实验 6 篇文档，运行结束删除，不读写业务库文档。
+- 身份隔离：临时 `exp_` schema 同时初始化身份表，创建隔离机构 `experiment-org`（`实验教务处`）与发布员 `experiment-publisher`、独立审核员 `experiment-reviewer`，测试文档写入 `org_id`/`author_id`；运行结束删除临时 schema，不读写业务库身份或文档。该修复与联合候选分支 `test/m6-members` 的 `c7c4691` 一致，用于兼容 3 号新版身份校验。
 
 ## 结果概览
 
@@ -85,6 +86,9 @@ python -m experiments.plots experiments\baseline\results.csv --out-dir experimen
 # 独立复核 36 题
 python -m experiments.review_cases --out experiments\baseline\cases-review.json
 
+# 运行 E01–E04 与隔离身份回归（5 项）
+python -m unittest tests.test_experiments -v
+
 # 运行 smoke 基线（输出保存到日志）
 python -m experiments.smoke *> experiments\baseline\smoke.log
 
@@ -100,3 +104,4 @@ python -m experiments.run_trial --config experiments\baseline\config.json --grou
 - 使用离线原文摘录与本地模拟账本，不代表真实模型、真实链或正式测量。
 - 未做正式预热、轮换与失败超时统计；耗时只用于验证采集字段。
 - 复核为 8 号独立自检，仍需 9 号按实验设计复核错例与至少 20% 其他记录。
+- 隔离身份仅用于实验内校验，账号不可登录，不代表真实业务机构授权；正式实验仍需在依赖就绪后重新运行。

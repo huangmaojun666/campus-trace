@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
 from experiments.core import (
-    DATASETS,
     ChainUnavailable,
     DatasetNotFound,
     InvalidConfig,

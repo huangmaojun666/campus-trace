@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import uuid
 from contextlib import contextmanager
 from time import perf_counter
@@ -14,6 +15,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from backend.database import SCHEMA as BASE_SCHEMA
+from backend.identity import SCHEMA as IDENTITY_SCHEMA, hash_password
 from backend.knowledge import parse
 from backend.ledger import LocalLedger
 from backend.rag import answer, retrieve
@@ -153,6 +155,15 @@ def _work_connection(schema: str):
     try:
         db.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
         db.execute(BASE_SCHEMA)
+        db.execute(IDENTITY_SCHEMA)
+        # 所有身份只存在于本次 exp_ 临时 schema；采用正式校验所需的角色和机构。
+        db.execute("INSERT INTO orgs(id,name) VALUES('experiment-org',%s)", (ORG_NAME,))
+        secret_hash = hash_password(secrets.token_urlsafe(32))
+        for key, name, role in (("experiment-publisher", AUTHOR_NAME, "publisher"),
+                                ("experiment-reviewer", REVIEWER_NAME, "reviewer")):
+            db.execute("""INSERT INTO users(id,username,display_name,password_hash,role,org_id)
+                          VALUES(%s,%s,%s,%s,%s,'experiment-org')""",
+                       (key, name, name, secret_hash, role))
         yield db
         db.commit()
     except Exception:
@@ -169,8 +180,8 @@ def _rows(db) -> list[dict[str, Any]]:
 def _seed_document(db, ledger: LocalLedger, title: str, raw: bytes, key: str) -> None:
     chunks = parse(raw)
     db.execute(
-        """INSERT INTO docs(id,v,title,org,author,raw,chunks)
-           VALUES(%s,1,%s,%s,%s,%s,%s)""",
+        """INSERT INTO docs(id,v,title,org,author,raw,chunks,org_id,author_id)
+           VALUES(%s,1,%s,%s,%s,%s,%s,'experiment-org','experiment-publisher')""",
         (key, title, ORG_NAME, AUTHOR_NAME, raw, json.dumps(chunks, ensure_ascii=False)),
     )
     row = db.execute("SELECT * FROM docs WHERE id=%s AND v=1", (key,)).fetchone()
@@ -183,8 +194,8 @@ def _publish_next(db, ledger: LocalLedger, title: str, raw: bytes, key: str) -> 
     version = int(current) + 1
     chunks = parse(raw)
     db.execute(
-        """INSERT INTO docs(id,v,title,org,author,raw,chunks)
-           VALUES(%s,%s,%s,%s,%s,%s,%s)""",
+        """INSERT INTO docs(id,v,title,org,author,raw,chunks,org_id,author_id)
+           VALUES(%s,%s,%s,%s,%s,%s,%s,'experiment-org','experiment-publisher')""",
         (key, version, title, ORG_NAME, AUTHOR_NAME, raw, json.dumps(chunks, ensure_ascii=False)),
     )
     row = db.execute("SELECT * FROM docs WHERE id=%s AND v=%s", (key, version)).fetchone()

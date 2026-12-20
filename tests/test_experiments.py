@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from backend import main
 from backend import experiments as experiments_api
+from experiments import core
 from experiments.core import ChainUnavailable, run_trial
 from experiments.scoring import result_columns
 from tests.isolation import isolated, sign_in
@@ -154,6 +155,7 @@ class Experiments(unittest.TestCase):
         self.assertEqual(run["status"], "queued")
         self.assertEqual(run["completed"], 0)
         self.assertEqual(run["total"], 12)
+        self.assertTrue(run["created_at"].endswith("Z"))
         self.assertNotIn("error", run)
 
         result = self.wait(run["id"])
@@ -186,6 +188,10 @@ class Experiments(unittest.TestCase):
         self.assertTrue(export.headers["content-type"].startswith("text/csv"))
         self.assertIn("charset=utf-8", export.headers["content-type"].lower())
         self.assertIn("attachment", export.headers["content-disposition"])
+        self.assertEqual(
+            export.headers["content-disposition"],
+            f'attachment; filename="experiment-{run["id"]}.csv"',
+        )
         reader = list(csv.reader(io.StringIO(export.text)))
         self.assertEqual(reader[0], result_columns())
         self.assertEqual(len(reader), 13)
@@ -196,6 +202,8 @@ class Experiments(unittest.TestCase):
         self.assertEqual(len(page["items"]), 1)
         self.assertEqual((page["page"], page["size"]), (1, 1))
         self.assertEqual(self.call("GET", "/experiments?status=failed").json()["total"], 0)
+        self.assertEqual(self.call("GET", "/experiments?status=bogus", 422).status_code, 422)
+        self.assertEqual(self.call("GET", "/experiments?page=2&size=1").json()["items"], [])
         self.assertEqual(self.call("GET", "/experiments?status=queued&size=0", 422).status_code, 422)
 
         with main.connection() as db:
@@ -208,6 +216,83 @@ class Experiments(unittest.TestCase):
             }
         self.assertEqual(docs_after, docs_before)
         self.assertEqual(schemas_after, schemas_before)
+
+    def test_isolated_identity_seed(self):
+        with main.connection() as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM orgs WHERE id='experiment-org'").fetchone())
+            self.assertIsNone(
+                db.execute(
+                    "SELECT 1 FROM users WHERE id IN ('experiment-publisher','experiment-reviewer')"
+                ).fetchone()
+            )
+
+        with core._temporary_schema() as schema:
+            self.assertTrue(schema.startswith("exp_"))
+            with core._work_connection(schema) as db:
+                org = db.execute("SELECT name FROM orgs WHERE id='experiment-org'").fetchone()
+                self.assertEqual(org["name"], core.ORG_NAME)
+                users = {
+                    row["id"]: row
+                    for row in db.execute(
+                        """SELECT id,username,display_name,role,org_id,enabled,password_hash
+                           FROM users WHERE org_id='experiment-org'"""
+                    ).fetchall()
+                }
+                self.assertEqual(set(users), {"experiment-publisher", "experiment-reviewer"})
+                publisher = users["experiment-publisher"]
+                reviewer = users["experiment-reviewer"]
+                self.assertEqual(
+                    (publisher["username"], publisher["display_name"], publisher["role"]),
+                    (core.AUTHOR_NAME, core.AUTHOR_NAME, "publisher"),
+                )
+                self.assertEqual(
+                    (reviewer["username"], reviewer["display_name"], reviewer["role"]),
+                    (core.REVIEWER_NAME, core.REVIEWER_NAME, "reviewer"),
+                )
+                self.assertTrue(publisher["enabled"] and reviewer["enabled"])
+                self.assertEqual(publisher["password_hash"], reviewer["password_hash"])
+                self.assertNotEqual(publisher["password_hash"], core.AUTHOR_NAME)
+
+                ledger = core.LocalLedger(db)
+                core._seed_document(db, ledger, "身份隔离测试", "旧版内容。".encode(), "iso01")
+                seeded = db.execute("SELECT * FROM docs WHERE id='iso01' AND v=1").fetchone()
+                self.assertEqual(
+                    (seeded["org_id"], seeded["author_id"]),
+                    ("experiment-org", "experiment-publisher"),
+                )
+                self.assertEqual((seeded["org"], seeded["author"]), (core.ORG_NAME, core.AUTHOR_NAME))
+                if hasattr(ledger, "identities"):
+                    self.assertEqual(
+                        ledger.identities(seeded, ledger.read("iso01", 1)),
+                        (True, True),
+                    )
+
+                version = core._publish_next(db, ledger, "身份隔离测试", "新版内容。".encode(), "iso01")
+                self.assertEqual(version, 2)
+                pending = db.execute("SELECT * FROM docs WHERE id='iso01' AND v=2").fetchone()
+                self.assertEqual(
+                    (pending["org_id"], pending["author_id"]),
+                    ("experiment-org", "experiment-publisher"),
+                )
+                if hasattr(ledger, "identities"):
+                    self.assertEqual(
+                        ledger.identities(pending, ledger.read("iso01", 2)),
+                        (True, False),
+                    )
+
+        with main.connection() as db:
+            self.assertIsNone(
+                db.execute(
+                    "SELECT 1 FROM information_schema.schemata WHERE schema_name=%s",
+                    (schema,),
+                ).fetchone()
+            )
+            self.assertIsNone(db.execute("SELECT 1 FROM orgs WHERE id='experiment-org'").fetchone())
+            self.assertIsNone(
+                db.execute(
+                    "SELECT 1 FROM users WHERE id IN ('experiment-publisher','experiment-reviewer')"
+                ).fetchone()
+            )
 
     def test_chain_failure_and_export_conflict(self):
         run = self.start(groups=["chain"])

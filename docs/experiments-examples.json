@@ -1,7 +1,7 @@
 {
   "contract_version": "1.1.0-draft",
   "mock": false,
-  "notice": "由当前后端在隔离数据集 campus-v1 上实际调用生成，供 7 号对接 E01–E04 的字段、状态和错误处理。当前为离线原文摘录（model=offline-extractive）+ 本地模拟账本（ledger=local），不是正式实验结果；id、created_at、耗时、request_id 每次调用会变化。C 组真实联盟链未接通：请求含 chain 会进入 failed，不能用 local 冒充 chain，也不能用 0 补齐。",
+  "notice": "由当前后端在隔离数据集 campus-v1 上实际调用生成，供 7 号对接 E01–E04 的字段、状态和错误处理。当前为离线原文摘录（model=offline-extractive）+ 本地模拟账本（ledger=local），不是正式实验结果；id、created_at、耗时、request_id 每次调用会变化。当前临时 exp_ schema 已初始化隔离机构与发布/审核账号以兼容新版身份校验，实验不读写业务库身份或文档。C 组真实联盟链未接通：请求含 chain 会进入 failed，不能用 local 冒充 chain，也不能用 0 补齐。",
   "base_path": "/api/v1",
   "auth": "Authorization: Bearer <管理员 access_token>；仅管理员可访问 E01–E04。",
   "provider_member": 8,
