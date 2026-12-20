@@ -90,9 +90,14 @@ export async function adminMock(raw: string, init: RequestInit): Promise<Respons
     && (!params.since || r.created_at >= params.since) && (!params.until || r.created_at < params.until)))
   const [resource, id] = path.split('/')
   const isOrg = resource === 'orgs'
+  if (!isOrg && new Headers(init.headers).get('Authorization') !== 'Bearer mock-admin') return fail('仅管理员可管理账号', 403)
   if (init.method === 'POST' || init.method === 'PATCH') {
     const body = JSON.parse(String(init.body))
     delete body.password
+    if (!isOrg && 'account' in body) {
+      if (!body.account?.trim()) return fail('请提供有效的链账户地址', 400)
+      if (accounts.some(u => u.id !== id && u.account === body.account)) return fail('链账户地址已使用')
+    }
     const rows = isOrg ? orgs : accounts
     if (id) {
       const row = rows.find(r => r.id === id)
