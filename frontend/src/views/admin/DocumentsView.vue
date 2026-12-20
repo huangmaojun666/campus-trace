@@ -11,6 +11,7 @@ import AdminTable from '@/components/admin/AdminTable.vue'
 import DocumentUpload from '@/components/admin/DocumentUpload.vue'
 import ReviewDrawer from '@/components/admin/ReviewDrawer.vue'
 import VersionBadge from '@/components/admin/VersionBadge.vue'
+import OriginalDownload from '@/components/admin/OriginalDownload.vue'
 
 const props = defineProps<{ reviewing?: boolean }>()
 const user = useAuthStore().user!
@@ -100,7 +101,13 @@ run()
         <td><strong>{{ row.title }}</strong><small>{{ row.id }}</small></td>
         <td>{{ row.latest?.org_name || row.org_id }}</td>
         <td><VersionBadge v-if="row.active" :version="row.active" /><span v-else class="muted">暂无</span></td>
-        <td><VersionBadge v-if="row.latest" :version="row.latest" /><span v-else>请刷新</span></td>
+        <td>
+          <template v-if="row.latest">
+            <VersionBadge :version="row.latest" />
+            <div><OriginalDownload :key="row.latest.v" :version="row.latest" /></div>
+          </template>
+          <span v-else>请刷新</span>
+        </td>
         <td>
           <RouterLink :to="'/admin/versions/' + encodeURIComponent(row.id)">版本历史</RouterLink>
           <el-button v-if="publisher && row.org_id === user.org_id" link type="primary"

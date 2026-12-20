@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import type { Preview, Version } from '../../src/types/api'
 
 async function login(page: Page, role: string) {
@@ -165,4 +166,36 @@ test('新建首版校验文件，待审筛选与窄屏', async ({ page }) => {
   await page.getByRole('option', { name: '已生效' }).click()
   await expect(row(page)).toBeVisible()
   await expect(page.locator('tbody')).not.toContainText('新制度')
+})
+
+test('从文档、审核和版本历史下载指定原件，失败时保留请求编号', async ({ page, context }) => {
+  await login(page, 'publisher')
+  await row(page).getByText('提交新版').click()
+  const original = { name: '奖学金 新版.md', mimeType: 'text/markdown', buffer: Buffer.from('\uFEFF# 前 8%  \r\n') }
+  await page.locator('input[type=file]').setInputFiles(original)
+  await button(page, '确认提交新版').click()
+  const pending = page.waitForEvent('download')
+  await row(page).getByText('下载 V2 原件').click()
+  const result = await pending
+  expect(result.suggestedFilename()).toBe(original.name)
+  expect(await readFile(await result.path())).toEqual(original.buffer)
+
+  const reviewer = await context.newPage()
+  await login(reviewer, 'reviewer')
+  await reviewer.getByRole('link', { name: '文档审核' }).click()
+  await button(reviewer, '审核 V2').click()
+  const review = reviewer.waitForEvent('download')
+  await reviewer.getByRole('dialog').getByText('下载 V2 原件').click()
+  expect((await review).suggestedFilename()).toBe(original.name)
+
+  await row(page).getByText('版本历史').click()
+  await expect(button(page, '下载 V1 原件')).toBeVisible()
+  await page.evaluate(() => sessionStorage.setItem('zhiyuan.mock.scenario', 'error'))
+  await button(page, '下载 V1 原件').click()
+  await expect(page.getByRole('alert')).toContainText('mock-request')
+  await page.evaluate(() => sessionStorage.setItem('zhiyuan.mock.scenario', 'normal'))
+  const old = page.waitForEvent('download')
+  await button(page, '下载 V1 原件').click()
+  expect(await readFile(await (await old).path(), 'utf8')).toContain('10%')
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
