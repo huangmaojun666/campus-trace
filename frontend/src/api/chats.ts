@@ -20,8 +20,8 @@ function save(userId: string, value: LocalChat[]) {
 export async function listChats(userId: string, q = ''): Promise<Chat[]> {
   return isLegacy ? read(userId).filter(c => c.title.includes(q)) : allPages<Chat>('/chats', { q })
 }
-export async function createChat(userId: string, title: string, kb_ids: string[]): Promise<Chat> {
-  if (!isLegacy) return request<Chat>('/chats', { method: 'POST', body: { title, kb_ids } })
+export async function createChat(userId: string, title: string, kb_ids: string[], signal?: AbortSignal): Promise<Chat> {
+  if (!isLegacy) return request<Chat>('/chats', { method: 'POST', body: { title, kb_ids }, signal })
   const chat: LocalChat = { id: crypto.randomUUID(), title, kb_ids, updated_at: new Date().toISOString(), turns: [] }
   save(userId, [chat, ...read(userId)])
   return chat
