@@ -1,0 +1,65 @@
+{
+  "doc_id": "0123456789abcdef0123456789abcdef",
+  "id_bytes32": "3eb1bd439947eb762998e566ccc2e099c791118b2f40579cc4f7da2b5061b7f9",
+  "v": 1,
+  "raw_utf8": "奖学金申请条件\n学年成绩排名专业前 10%。\n本学年无纪律处分。",
+  "metadata_utf8": "[\"奖学金评审办法\", \"学生处\", \"publisher\"]",
+  "file_hash": "856230c8f65efeed8173bba168c971198b6e80754708d819eec8f2e7f2f95ab8",
+  "merkle": "bb251da9b80bdf62b75a1116bddfd5cc9435ac0ae7f7025f4efa7023209c9139",
+  "meta_hash": "0876e3e6b635567c7f07656a80eb09ce90fb10b8a2e370c3f1197910bb6d9c48",
+  "states": {
+    "0": "missing",
+    "1": "pending",
+    "2": "active",
+    "3": "rejected",
+    "4": "expired",
+    "5": "revoked"
+  },
+  "proofs": [
+    {
+      "chunk": 1,
+      "text": "奖学金申请条件",
+      "leaf": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97",
+      "path": [
+        {
+          "side": "right",
+          "hash": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5"
+        },
+        {
+          "side": "right",
+          "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+        }
+      ]
+    },
+    {
+      "chunk": 2,
+      "text": "学年成绩排名专业前 10%。",
+      "leaf": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5",
+      "path": [
+        {
+          "side": "left",
+          "hash": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97"
+        },
+        {
+          "side": "right",
+          "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+        }
+      ]
+    },
+    {
+      "chunk": 3,
+      "text": "本学年无纪律处分。",
+      "leaf": "e041c32078ef6f8b6ffa8815dffb5bdc85c9b62c2ce620725693371f247d4610",
+      "path": [
+        {
+          "side": "right",
+          "hash": "e041c32078ef6f8b6ffa8815dffb5bdc85c9b62c2ce620725693371f247d4610"
+        },
+        {
+          "side": "left",
+          "hash": "5ffa3acf82cb61e397ff221d798ae8c2f0ddafe989c378806d2beb51b7527fe3"
+        }
+      ]
+    }
+  ]
+}

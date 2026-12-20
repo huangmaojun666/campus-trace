@@ -1,32 +1,34 @@
-import json
 import os
 import re
 from .retrieval import SUBJECTS, normalize
 import httpx
 from .knowledge import similarity
-from .ledger import commitment
+from .checks import evaluate
+from .ledger import MissingRecord, read_chunks
 
 
 def inspect(row, ledger):
-    record = ledger.read(row["id"], row["v"])
-    actual = commitment(row)
-    ok = actual == tuple(record[k] for k in ("file_hash","merkle","meta_hash"))
-    return {**{k:row[k] for k in ("title","org","author","created")}, **record,
-            "valid":ok, "actual_hash":actual[0], "actual_root":actual[1]}
+    return evaluate(row, ledger)[1]
 
 
 def retrieve(rows, ledger, question, trusted=True, metrics=None):
     hits = []
     for row in rows:
-        info = inspect(row, ledger)
+        try:
+            check, info = evaluate(row, ledger)
+        except MissingRecord:
+            if metrics is not None:
+                metrics["checks"] += 1
+                metrics["blocked"] += len(read_chunks(row))
+            continue
         if metrics is not None:
             metrics["checks"] += 1
             metrics["verified"] += int(info["valid"])
-            if info["status"] != "active" or not info["valid"]:
-                metrics["blocked"] += len(json.loads(row["chunks"]))
-        if trusted and (info["status"] != "active" or not info["valid"]):
+            if not check["eligible"]:
+                metrics["blocked"] += len(read_chunks(row))
+        if trusted and not check["eligible"]:
             continue
-        for i, chunk in enumerate(json.loads(row["chunks"]),1):
+        for i, chunk in enumerate(read_chunks(row),1):
             q = question.rstrip("？?。").removesuffix("是什么")
             score = similarity(q, row["title"]+" "+chunk)
             if len(q)>=2 and q in chunk:

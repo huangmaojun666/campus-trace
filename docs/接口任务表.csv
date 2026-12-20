@@ -28,9 +28,9 @@ Q03,P1,加载历史问答与来源快照,GET,/api/v1/chats/{chat_id}/turns,5,6,,
 Q04,P1,删除自己的会话,DELETE,/api/v1/chats/{chat_id},5,6,,,D6–D8,可联调,tests/test_qa.py::QA::test_conversations,tests/test_qa.py::QA::test_conversations,仅限本人
 Q05,P0,单轮问答或带会话上下文提问,POST,/api/v1/ask,5,6,,,D4,可联调,docs/deliverables/member5/demo.json,tests/test_qa.py::QA::test_tampering,实测本机 BGE 和 Qwen；真实链待 3 号
 Q06,P1,流式输出回答及最终引用,POST,/api/v1/ask/stream,5,6,,,D6–D8,可联调,tests/test_qa.py::QA::test_failures_and_stream,tests/test_qa.py::Rules::test_disconnect,核对完整答案后分段发送；学生端暂用 Q05
-V01,P0,重验文件、分块、身份和有效状态,GET,/api/v1/documents/{doc_id}/versions/{v}/verification,3,6、7,,,D5,未开发,,,
-V02,P0,获取片段的Merkle路径与验证结果,GET,/api/v1/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof,3,6、7,,,D5,未开发,,,
-V03,P0,查询版本的发布、审核与失效时间线,GET,/api/v1/documents/{doc_id}/events,3,6、7,,,D5,未开发,,,
+V01,P0,重验文件、分块、身份和有效状态,GET,/api/v1/documents/{doc_id}/versions/{v}/verification,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_verification,tests/test_verification.py::Verification::test_rollback_and_issuer,local 可用。待接团队 SDK 和知识库同步字段
+V02,P0,获取片段的Merkle路径与验证结果,GET,/api/v1/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_proof,tests/test_proof.py::Merkle::test_invalid_inputs,local 可用。待核对团队链登记根
+V03,P0,查询版本的发布、审核与失效时间线,GET,/api/v1/documents/{doc_id}/events,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_events,tests/test_verification.py::Verification::test_receipt_isolation,local 可用。待接真实回执与 B04
 B01,P0,读取链高度、群组和合约地址,GET,/api/v1/chain/overview,2,7,,,D5,未开发,,,
 B02,P1,读取节点状态与拓扑,GET,/api/v1/chain/nodes,2,7,,,D6–D8,未开发,,,
 B03,P1,按高度查询区块或浏览最新区块,GET,/api/v1/chain/blocks,2,7,,,D6–D8,未开发,,,
