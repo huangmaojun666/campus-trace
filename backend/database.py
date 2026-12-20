@@ -64,6 +64,55 @@ def import_legacy(db, path):
         logging.getLogger("uvicorn.error").info("已读取旧库 %d 个文档版本",count)
 
 
+CATALOG_SCHEMA = """
+CREATE TABLE IF NOT EXISTS knowledge_bases(
+    id text PRIMARY KEY, org_id text NOT NULL REFERENCES orgs(id),
+    name text NOT NULL CHECK(trim(name)<>''), category text NOT NULL CHECK(trim(category)<>''),
+    enabled boolean NOT NULL DEFAULT true, legacy boolean NOT NULL DEFAULT false,
+    seq bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+    UNIQUE(org_id,name), UNIQUE(id,org_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS legacy_per_org ON knowledge_bases(org_id) WHERE legacy;
+CREATE TABLE IF NOT EXISTS documents(
+    id text PRIMARY KEY, org_id text NOT NULL, kb_id text NOT NULL,
+    UNIQUE(id,org_id), FOREIGN KEY(kb_id,org_id) REFERENCES knowledge_bases(id,org_id)
+);
+CREATE INDEX IF NOT EXISTS documents_kb ON documents(kb_id);
+"""
+
+
+def legacy_base(db, org_id):
+    row = db.execute("SELECT id FROM knowledge_bases WHERE org_id=%s AND legacy", (org_id,)).fetchone()
+    if row:
+        return row["id"]
+    # 同名的普通库不得被自动当作历史库。
+    return db.execute("""INSERT INTO knowledge_bases(id,org_id,name,category,legacy)
+        SELECT gen_random_uuid()::text,%s,
+          CASE WHEN EXISTS(SELECT 1 FROM knowledge_bases WHERE org_id=%s AND name='历史制度库')
+               THEN '历史制度库-' || gen_random_uuid()::text ELSE '历史制度库' END,'历史制度',true
+        RETURNING id""", (org_id, org_id)).fetchone()["id"]
+
+
+def initialize_catalog(db):
+    db.execute(CATALOG_SCHEMA)
+    conflict = db.execute("""SELECT id FROM docs GROUP BY id
+        HAVING count(DISTINCT org_id)<>1 OR bool_or(org_id IS NULL) LIMIT 1""").fetchone()
+    if conflict:
+        raise RuntimeError(f"文档归属缺失或跨机构，取消迁移：{conflict['id']}")
+    for row in db.execute("""SELECT DISTINCT d.org_id FROM docs d
+                             LEFT JOIN documents m USING(id) WHERE m.id IS NULL""").fetchall():
+        org = row["org_id"]
+        db.execute("""INSERT INTO documents(id,org_id,kb_id)
+                      SELECT DISTINCT id,org_id,%s FROM docs WHERE org_id=%s
+                      ON CONFLICT(id) DO NOTHING""", (legacy_base(db, org), org))
+    # 首次导入时先恢复版本，再由身份迁移回填 org_id，最后建立文档父记录。
+    if not db.execute("""SELECT 1 FROM pg_constraint WHERE conrelid='docs'::regclass
+                         AND conname='docs_document_fk'""").fetchone():
+        db.execute("""ALTER TABLE docs ADD CONSTRAINT docs_document_fk
+                      FOREIGN KEY(id,org_id) REFERENCES documents(id,org_id)
+                      DEFERRABLE INITIALLY DEFERRED""")
+
+
 def initialize():
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(82272419)")
@@ -72,3 +121,4 @@ def initialize():
             if not os.environ.get("CAMPUS_TEST_SCHEMA") and LEGACY.is_file():
                 import_legacy(db, LEGACY)
         initialize_identity(db)
+        initialize_catalog(db)

@@ -1,7 +1,7 @@
 import base64
 import json
 import os
-from .database import connection, initialize
+from .database import connection, initialize, legacy_base
 import uuid
 from contextlib import contextmanager, asynccontextmanager
 from pathlib import Path
@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from . import admin, auth, experiments
+from . import admin, auth, catalog, chain_api, experiments
 from .auth import current_user, require_role, require_org, audit, User
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -33,7 +33,9 @@ if os.getenv("LEDGER_MODE","local") != "local":
     raise RuntimeError("尚未接入真实链，拒绝以本地模式代替")
 
 
-for router in (auth.router, admin.router, experiments.router):
+app.add_exception_handler(chain_api.ChainError, chain_api.chain_error)
+
+for router in (auth.router, admin.router, catalog.router, chain_api.router, experiments.router):
     app.include_router(router, prefix="/api/v1", responses={
         status: {"model": ApiError} for status in (400, 401, 403, 404, 409, 422, 503)
     })
@@ -85,7 +87,8 @@ def rows(db):
 
 def available_rows(db):
     return db.execute("""SELECT d.* FROM docs d JOIN orgs o ON d.org_id=o.id
-                         WHERE o.enabled ORDER BY d.seq DESC""").fetchall()
+                         JOIN documents m ON m.id=d.id JOIN knowledge_bases k ON k.id=m.kb_id
+                         WHERE o.enabled AND k.enabled ORDER BY d.seq DESC""").fetchall()
 
 
 def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):
@@ -99,9 +102,19 @@ def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):
         chunks = parse(raw,pdf)
     except Exception as exc:
         raise ValueError("解析失败，请使用 UTF-8 文本或文字型 PDF") from exc
-    v = len(versions)+1
-    db.execute("""INSERT INTO docs(id,v,title,org,author,raw,chunks)
-                  VALUES(%s,%s,%s,%s,%s,%s,%s)""",(key,v,title,org,author or org+"发布员",raw,json.dumps(chunks,ensure_ascii=False)))
+    if versions:
+        org_id = versions[0]["org_id"]
+        kb_id = db.execute("SELECT kb_id FROM documents WHERE id=%s", (key,)).fetchone()["kb_id"]
+    else:
+        org_id = db.execute("SELECT id FROM orgs WHERE name=%s", (org,)).fetchone()["id"]
+        kb_id = legacy_base(db, org_id)
+        db.execute("INSERT INTO documents VALUES(%s,%s,%s)", (key,org_id,kb_id))
+    if not db.execute("SELECT 1 FROM knowledge_bases WHERE id=%s AND enabled FOR SHARE", (kb_id,)).fetchone():
+        raise HTTPException(409, "知识库已停用")
+    v = max((r["v"] for r in versions), default=0)+1
+    db.execute("""INSERT INTO docs(id,v,title,org,author,raw,chunks,org_id)
+                  VALUES(%s,%s,%s,%s,%s,%s,%s,%s)""",
+               (key,v,title,org,author or org+"发布员",raw,json.dumps(chunks,ensure_ascii=False),org_id))
     ledger.register(db.execute("SELECT * FROM docs WHERE id=%s AND v=%s",(key,v)).fetchone())
     return key,v
 
@@ -178,6 +191,8 @@ def review(key:str,v:int,body: Review, request: Request, user: User = Depends(re
         if not row:
             raise HTTPException(404,"未找到该版本")
         require_org(user, row["org_id"])
+        kb_id = db.execute("SELECT kb_id FROM documents WHERE id=%s", (key,)).fetchone()["kb_id"]
+        catalog.owned_base(db, user, kb_id)
         if row["author_id"] == user.id:
             raise HTTPException(403, "禁止自审")
         if body.action=="active" and not inspect(row,ledger)["valid"]:

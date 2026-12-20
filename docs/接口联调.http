@@ -1,5 +1,5 @@
 ### 6号学生端对接使用；在 VS Code REST Client / JetBrains HTTP Client 中打开。
-### 目标 v1：部分接口尚待成员实现，实际状态见接口任务表。
+### 目标 v1：需统一集成后端，分支与实测状态见 6号联调复核与剩余工作.md。
 @baseUrl = http://127.0.0.1:8080/api/v1
 @token = REPLACE_WITH_ACCESS_TOKEN
 @kbId = REPLACE_WITH_KB_ID
@@ -53,6 +53,14 @@ Content-Type: application/json
 ### Q03 会话轮次：返回分页对象，非裸数组。
 GET {{baseUrl}}/chats/{{chatId}}/turns?page=1&size=20
 Authorization: Bearer {{token}}
+
+### Q06 流式：delta.text；done 为完整 Answer；error 含 code/message/request_id。
+POST {{baseUrl}}/ask/stream
+Authorization: Bearer {{token}}
+Accept: text/event-stream
+Content-Type: application/json
+
+{"question":"奖学金申请条件是什么？","kb_ids":["{{kbId}}"],"chat_id":"{{chatId}}"}
 
 ### V01 实时核验。
 GET {{baseUrl}}/documents/{{docId}}/versions/{{version}}/verification

@@ -1,6 +1,7 @@
 import { isLegacy } from '@/config'
 import { request, errorText, ApiError, type RequestOptions } from './request'
 import { downloadFilename } from '@/utils/download'
+import { answerFrom } from './qa'
 import type { KB, Document, Page, LegacyRecord, Preview, Answer, AskInput, Source, Check, Proof, ChainEvent, Tx, SourceDetail, SourceRef } from '@/types/api'
 
 const encode = encodeURIComponent
@@ -27,6 +28,7 @@ export async function getKBs(): Promise<KB[]> {
   const data = await legacyList()
   return [{ id: 'legacy', name: '校园制度库', category: '全部制度', org_id: '', enabled: true, document_count: data.items.filter(d => d.status === 'active' && d.valid).length }]
 }
+export const getOrganizations = () => allPages<{ id: string; name: string; enabled: boolean }>('/orgs')
 export async function getKB(id: string): Promise<KB> {
   if (!isLegacy) return request<KB>(`/knowledge-bases/${encode(id)}`)
   const kb = (await getKBs()).find(k => k.id === id)
@@ -39,7 +41,7 @@ export async function getDocuments(kb_id?: string, q?: string): Promise<Document
   return data.items.filter(d => d.status === 'active' && d.valid && (!q || d.title.includes(q))).map(d => ({ id: d.id, kb_id: 'legacy', title: d.title, org_id: d.org, latest_v: d.v, active_v: d.v }))
 }
 export async function ask(input: AskInput, signal?: AbortSignal): Promise<Answer> {
-  if (!isLegacy) return request<Answer>('/ask', { method: 'POST', body: input, signal, timeout: 60000 })
+  if (!isLegacy) return answerFrom(await request<Answer>('/ask', { method: 'POST', body: input, signal, timeout: 60000 }))
   const start = performance.now()
   const data = await request<{ mode: string; answer: string; sources: LegacyRecord[] }>('/ask', { prefix: '/api', method: 'POST', body: { question: input.question }, signal, timeout: 60000 })
   const sources: Source[] = data.sources.map(s => ({ doc_id: s.id, v: s.v, chunk: s.chunk || 1, title: s.title, org_name: s.org, text: s.text || '', score: s.score || 0, verified: s.valid && s.status === 'active', ledger: 'local' }))
@@ -69,11 +71,7 @@ export async function getSourceDetail(ref: SourceRef): Promise<SourceDetail> {
   if (proof.status === 'fulfilled') result.proof = proof.value
   if (events.status === 'fulfilled') result.events = events.value
   responses.forEach((r, i) => { if (r.status === 'rejected') result.notices.push(`${['正文','当前核验','证明路径','事件记录'][i]}：${errorText(r.reason)}`) })
-  const hash = result.check?.tx_hash || result.preview?.version.tx_hash
-  if (hash && result.check?.ledger === 'fisco') {
-    try { result.tx = await request<Tx>(`/chain/transactions/${encode(hash)}`, { silent: true }) }
-    catch (error) { result.notices.push(`交易回执：${errorText(error)}`) }
-  }
+  // 交易由两端共用的 TxDetail 按当前核验模式获取，避免重复请求 B04。
   return result
 }
 export async function downloadSource(ref: SourceRef) {

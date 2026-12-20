@@ -4,7 +4,7 @@
 
 例如，奖学金申请门槛从专业前 10% 调整到前 8%。新版待审时，系统仍引用旧规；审核通过后，系统切换到新规。如果新版片段与登记的摘要不一致，系统排除这一版。没有其他匹配的有效依据时，系统拒答。示例均为虚构的教学数据。
 
-> **当前可复现范围**　默认启动 PostgreSQL 和 Web 应用，使用本地模拟账本与原文摘录。无需模型密钥即可演示上传、审核、换版、校验和问答。项目已包含 Solidity 合约，尚未接入真实联盟链。配置兼容的外部模型后可尝试生成式回答，该路径尚未用真实模型验证。
+> **当前可复现范围**　默认启动 PostgreSQL 和 Web 应用，使用本地模拟账本与原文摘录。无需模型密钥即可演示上传、审核、换版、校验和问答。可按[链查询联调说明](docs/2号链查询联调.md)单独启用 B01–B04，只读查询 FISCO BCOS。文档登记和审核仍用本地账本。配置兼容的外部模型后可尝试生成式回答，该路径尚未用真实模型验证。
 
 [快速启动](#快速启动) · [复现换版与校验](#复现换版与校验) · [技术栈](#技术栈) · [前后端接口](#前后端接口) · [分工与排期](docs/分工与排期.md)
 
@@ -12,7 +12,7 @@
 
 6 号与相关成员交接请先读[6 号成员对接清单](docs/6号成员对接清单.md)，并使用 [HTTP 联调模板](docs/接口联调.http) 和 [JSON 格式样例](docs/integration-examples.json)。**本版学生注册只填用户名、密码**，前后端与两个 OpenAPI 快照已同步；返回的 `User.display_name` 默认取用户名，管理员建号接口仍保留显示名。
 
-**6 号学生端与公共框架已重做**：当前入口为 `frontend/src/main.ts`，含登录、问答、历史会话、知识库和来源详情五页，以及[管理概览、账号与机构、审计日志](docs/deliverables/admin/README.md)。先看[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。独立预览执行 `npm ci`、`npm run dev:mock`，或在依赖已安装后双击 `preview-student.cmd`。Mock 使用示例数据，顶部常驻标识。默认生产构建连接现有后端，身份走 v1、学生业务显式适配 v0；目标 v1 业务尚待后端实现。
+**6 号学生端与公共框架已重做**：入口为 `frontend/src/main.ts`，包含学生五页与 7 号完整管理端。先看[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。独立预览执行 `npm ci`、`npm run dev:mock`，或双击 `preview-student.cmd`。Mock 顶部常驻标识。默认生产构建适配当前 main 的 v0 业务；`npm run dev:v1` / `npm run build:v1` 接其他成员的 v1 后端。2026-12-20 已复核所有上传分支并完成真实本地模式联合验收，分支、证据与剩余模型/链部署要求见 [6 号联调复核](docs/6号联调复核与剩余工作.md)。
 
 1 号负责的身份、机构、管理统计和审计接口已实现，见[身份联调与演示](docs/身份联调.md)。其余 v1 功能按[目标接口文档](docs/前后端接口文档.md)和 [v1 OpenAPI](docs/openapi-v1.json) 分工开发。原有 4 个操作均需登录。
 
@@ -129,9 +129,9 @@ RAG 指检索增强生成。当前原型先筛选状态为 `active` 且三项摘
 | `POST /api/documents/{key}/{v}/review` | 通过、驳回、废止 | `key` 取文档 ID，`action` 取 `active`、`rejected` 或 `revoked` |
 | `POST /api/ask` | 提问、查看引用或拒答原因 | 传 `question`，返回 `mode`、`answer`、`sources` |
 
-管理接口可在 Swagger 中使用，独立交易查询尚未接入。页面上的“校验通过”来自响应中的 `valid` 字段。只有 `valid=true` 且 `status=active` 的版本能参与检索。
+管理接口和 B01–B04 均可在 Swagger 中使用。链查询默认关闭，返回 503 和 `CHAIN_DISABLED`。页面上的“校验通过”来自响应中的 `valid` 字段。只有 `valid=true` 且 `status=active` 的版本能参与检索。
 
-[运行接口快照](docs/openapi.json) · [15 组请求响应样例](docs/examples.json)
+[运行接口快照](docs/openapi.json) · [15 组请求响应样例](docs/examples.json) · [双机构回读与四阶段故障实测](docs/deliverables/chain/README.md)
 
 ## 可选配置
 

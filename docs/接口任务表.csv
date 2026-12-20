@@ -9,10 +9,10 @@ A07,P0,选择机构,GET,/api/v1/orgs,1,6、7,,,D3,可联调,tests/test_identity.
 A08,P1,新增机构,POST,/api/v1/orgs,1,7,,,D6–D8,可联调,tests/test_identity.py::Identity::test_orgs,tests/test_identity.py::Identity::test_orgs,
 A09,P1,更名或停用机构,PATCH,/api/v1/orgs/{org_id},1,7,,,D6–D8,可联调,tests/test_identity.py::Identity::test_orgs,tests/test_identity.py::Identity::test_orgs,
 A12,P0,学生注册并登录,POST,/api/v1/auth/register,1,6,,,D3,可联调,tests/test_identity.py::Identity::test_register,tests/test_identity.py::Identity::test_register,
-K01,P0,筛选知识库,GET,/api/v1/knowledge-bases,4,6、7,,,D3,未开发,,,
-K02,P0,新建本机构知识库,POST,/api/v1/knowledge-bases,4,7,,,D3,未开发,,,
-K03,P0,获取知识库详情与文档数,GET,/api/v1/knowledge-bases/{kb_id},4,6、7,,,D3,未开发,,,
-K04,P0,编辑分类或启停,PATCH,/api/v1/knowledge-bases/{kb_id},4,7,,,D3,未开发,,,
+K01,P0,筛选知识库,GET,/api/v1/knowledge-bases,4,6、7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,
+K02,P0,新建本机构知识库,POST,/api/v1/knowledge-bases,4,7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,
+K03,P0,获取知识库详情与文档数,GET,/api/v1/knowledge-bases/{kb_id},4,6、7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,
+K04,P0,编辑分类或启停,PATCH,/api/v1/knowledge-bases/{kb_id},4,7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,
 K05,P1,删除空知识库,DELETE,/api/v1/knowledge-bases/{kb_id},4,7,,,D6–D8,未开发,,,
 D01,P0,检索文档或按待审状态筛选,GET,/api/v1/documents,4,6、7,,,D4,未开发,,,
 D02,P0,上传并登记首版,POST,/api/v1/documents,4,7,,,D4,未开发,,,
@@ -31,10 +31,10 @@ Q06,P1,流式输出回答及最终引用,POST,/api/v1/ask/stream,5,6,,,D6–D8,�
 V01,P0,重验文件、分块、身份和有效状态,GET,/api/v1/documents/{doc_id}/versions/{v}/verification,3,6、7,,,D5,未开发,,,
 V02,P0,获取片段的Merkle路径与验证结果,GET,/api/v1/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof,3,6、7,,,D5,未开发,,,
 V03,P0,查询版本的发布、审核与失效时间线,GET,/api/v1/documents/{doc_id}/events,3,6、7,,,D5,未开发,,,
-B01,P0,读取链高度、群组和合约地址,GET,/api/v1/chain/overview,2,7,,,D5,未开发,,,
-B02,P1,读取节点状态与拓扑,GET,/api/v1/chain/nodes,2,7,,,D6–D8,未开发,,,
-B03,P1,按高度查询区块或浏览最新区块,GET,/api/v1/chain/blocks,2,7,,,D6–D8,未开发,,,
-B04,P0,核对指定交易回执与事件,GET,/api/v1/chain/transactions/{tx_hash},2,6、7,,,D5,未开发,,,
+B01,P0,读取链高度、群组和合约地址,GET,/api/v1/chain/overview,2,7,,,D5,可联调,tests/test_chain_api.py::ChainApi::test_overview | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_local_disabled | docs/deliverables/chain/result.json,真链概览和全停 503 通过，待管理端验收
+B02,P1,读取节点状态与拓扑,GET,/api/v1/chain/nodes,2,7,,,D6–D8,可联调,tests/test_chain_api.py::ChainApi::test_nodes_partial_outage | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_auth_first | docs/deliverables/chain/result.json,在线 4→3→0→4 已实测，待管理端验收
+B03,P1,按高度查询区块或浏览最新区块,GET,/api/v1/chain/blocks,2,7,,,D6–D8,可联调,tests/test_chain_api.py::ChainApi::test_blocks | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_bad_parameters | docs/deliverables/chain/result.json,部署区块和恢复后哈希一致，待管理端验收
+B04,P0,核对指定交易回执与事件,GET,/api/v1/chain/transactions/{tx_hash},2,6、7,,,D5,可联调,tests/test_chain_api.py::ChainApi::test_receipt | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_inconsistent_receipt | docs/deliverables/chain/result.json,HelloWorld 回执与断链通过，待 3 号 Registry 事件与 4 号已公开版本
 M01,P1,汇总文档、问答、验证与趋势,GET,/api/v1/dashboard,1,7,,,D6–D8,可联调,tests/test_identity.py::Identity::test_stats_and_audit,tests/test_identity.py::Identity::test_stats_and_audit,
 M02,P1,按操作者、对象、时间查日志,GET,/api/v1/audit-logs,1,7,,,D6–D8,可联调,tests/test_identity.py::Identity::test_stats_and_audit,tests/test_identity.py::Identity::test_stats_and_audit,
 E01,P0,在隔离数据集提交对照实验,POST,/api/v1/experiments,8,7,8号,,D6,可联调,tests/test_experiments.py::Experiments::test_e01_e03_e04_and_isolation;tests/test_experiments.py::Experiments::test_isolated_identity_seed,tests/test_experiments.py::Experiments::test_permissions_and_validation,A/B 已可用；C 组真实联盟链未接通，含 chain 会 failed，不得以 local 冒充 chain；已兼容 3 号新版身份校验（临时 schema 隔离机构/账号，不读写业务身份）；示例见 docs/实验接口示例.md
