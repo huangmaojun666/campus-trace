@@ -3,7 +3,7 @@ import { onUnmounted, ref } from 'vue'
 import { Plus, Search } from 'lucide-vue-next'
 import { ElAlert } from 'element-plus'
 import { documents, versions } from '@/api/admin/documents'
-import { errorText } from '@/api/request'
+import { type ApiError, errorText } from '@/api/request'
 import { useAuthStore } from '@/stores/auth'
 import { useAsync } from '@/composables/useAsync'
 import type { Document, Status, Version } from '@/types/api'
@@ -28,10 +28,10 @@ const target = ref<Document>(), uploading = ref(false), selected = ref<Version>(
 const notice = ref(''), warning = ref(false), syncing = ref(false)
 function open(row?: Document) { target.value = row; uploading.value = true; notice.value = '' }
 function close() { uploading.value = false; selected.value = undefined }
-function conflict(message: string) {
+function blocked(e: ApiError) {
   close()
   warning.value = true
-  notice.value = message + '。请核对刷新后的版本，再决定是否重试。'
+  notice.value = errorText(e) + (e.status === 409 ? '。请核对刷新后的版本，再决定是否重试。' : '')
   run()
 }
 let timer: number, timeout: number
@@ -42,7 +42,9 @@ function saved(value: Version) {
   if (publisher) { q.value = ''; status.value = 'pending' }
   search()
   const label = '《' + value.title + '》V' + value.v
+  let finished = false
   function finish(message: string, failed = false) {
+    finished = true
     window.clearTimeout(timeout)
     window.clearTimeout(timer)
     notice.value = label + ' ' + message
@@ -54,10 +56,10 @@ function saved(value: Version) {
     if (disposed) return
     try {
       const found = (await versions(value.doc_id)).find(v => v.v === value.v)
-      if (disposed || !syncing.value) return
+      if (disposed || finished) return
       if (found && found.sync !== 'processing') return report(found)
       timer = window.setTimeout(poll, 2000)
-    } catch (e) { if (!disposed && syncing.value) finish('查询登记状态失败，' + errorText(e), true) }
+    } catch (e) { if (!disposed && !finished) finish('查询登记状态失败，' + errorText(e), true) }
   }
   function report(v: Version) {
     if (v.sync === 'failed') return finish('登记失败，请联系管理员核对。', true)
@@ -102,19 +104,20 @@ run()
         <td>
           <RouterLink :to="'/admin/versions/' + encodeURIComponent(row.id)">版本历史</RouterLink>
           <el-button v-if="publisher && row.org_id === user.org_id" link type="primary"
-            :disabled="syncing || !row.latest || row.history.some(v => v.status === 'pending' || v.sync === 'processing')" @click="open(row)">提交新版</el-button>
-          <template v-if="reviewing">
+            :disabled="syncing || !row.latest || !!row.unconfirmed || row.history.some(v => v.status === 'pending')" @click="open(row)">提交新版</el-button>
+          <template v-if="reviewing && user.role === 'reviewer' && row.org_id === user.org_id">
             <template v-for="v in row.history" :key="v.v">
-              <el-button v-if="v.status === applied.status" link type="primary" :disabled="syncing || v.sync !== 'confirmed' || v.author_id === user.id"
-                @click="selected = v">{{ v.author_id === user.id ? '不可自审' : v.status === 'pending' ? '审核' : '废止' }} V{{ v.v }}</el-button>
+              <el-button v-if="v.status === applied.status" link type="primary" :disabled="syncing || !!row.unconfirmed || v.author_id === user.id"
+                @click="notice = ''; selected = v">{{ v.author_id === user.id ? '不可自审' : v.status === 'pending' ? '审核' : '废止' }} V{{ v.v }}</el-button>
             </template>
           </template>
+          <small v-if="row.unconfirmed">V{{ row.unconfirmed.v }} {{ row.unconfirmed.sync === 'failed' ? '登记失败，请联系管理员对账' : '待确认，请稍后刷新' }}</small>
         </td>
       </tr>
     </AdminTable>
   </section>
-  <DocumentUpload v-if="uploading" :target="target" :org="user.org_id" @close="close" @saved="saved" @conflict="conflict" />
-  <ReviewDrawer v-if="selected" :version="selected" @close="close" @saved="saved" @conflict="conflict" />
+  <DocumentUpload v-if="uploading" :target="target" :org="user.org_id" @close="close" @saved="saved" @blocked="blocked" />
+  <ReviewDrawer v-if="selected" :version="selected" @close="close" @saved="saved" @blocked="blocked" />
 </template>
 <style scoped>
 .el-alert { margin-bottom:16px }

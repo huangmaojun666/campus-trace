@@ -1,4 +1,4 @@
-import type { Preview, Role, Version } from '@/types/api'
+import type { ChainEvent, Preview, Role, Version } from '@/types/api'
 import { activeVersion, hashes, preview, scenario } from '../fixtures'
 
 import { readBases } from './kb'
@@ -17,7 +17,11 @@ function read(key: string): Preview[] {
   if (saved) return JSON.parse(saved)
   if (scenario() === 'empty') return []
   const rows = ['d1','d2','d3'].map(id => preview(id, 1))
-  if (activeVersion() === 2) rows.push(preview('d1', 2))
+  if (activeVersion() === 2) {
+    const next = preview('d1', 2)
+    next.version.reviewed_at = '2026-12-10T03:00:00Z'
+    rows.push(next)
+  }
   return rows
 }
 
@@ -106,6 +110,26 @@ export async function documentMock(url: URL, path: string, init: RequestInit) {
     rows.push({ version, text, chunk_count: text ? text.split('\n').length : 0 })
     return save(key, rows, version)
   }
+  if (resource === 'events' && !student) {
+    if (scenario() === 'unavailable') return fail('链服务暂不可用', 503)
+    const events: ChainEvent[] = []
+    for (const { version } of history) {
+      const { v, status, author_id, created_at, reviewer_id, reviewed_at } = version
+      if (version.sync !== 'confirmed') continue
+      events.push({ v, action: '登记', actor: author_id, occurred_at: created_at, ledger: 'local' })
+      if (reviewer_id && reviewed_at) {
+        const action = status === 'rejected' ? '驳回' : status === 'revoked' ? '废止' : '通过'
+        events.push({ v, action, actor: reviewer_id, occurred_at: reviewed_at, ledger: 'local' })
+      }
+      if (status === 'expired') {
+        const next = history.find(p => p.version.v > v && ['expired','active','revoked'].includes(p.version.status))?.version
+        if (next?.reviewed_at && next.reviewer_id)
+          events.push({ v, action: '已替换', actor: next.reviewer_id, occurred_at: next.reviewed_at, ledger: 'local' })
+      }
+    }
+    return page(events.filter(e => !params.v || e.v === Number(params.v)).reverse()
+      .sort((a,b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at)))
+  }
   if (resource !== 'versions') return null
   if (!rawV) return student ? denied() : page(history.map(p => p.version))
   const item = history.find(p => p.version.v === Number(rawV))
@@ -126,11 +150,17 @@ export async function documentMock(url: URL, path: string, init: RequestInit) {
   if (!suffix) return Response.json(item)
   if (scenario() === 'unavailable') return fail('链服务暂不可用', 503)
   if (suffix === 'verification') return Response.json({
-    doc_id: id, v: version.v, ledger: 'local', status: version.status, eligible: active(item), approved: active(item),
+    doc_id: id, v: version.v, ledger: 'local', status: version.status, eligible: active(item),
+    approved: ['active','expired','revoked'].includes(version.status),
     file_ok: true, root_ok: true, metadata_ok: true, issuer_ok: true, checked_at: new Date().toISOString(), reasons: active(item) ? [] : ['inactive'],
   })
   if (suffix === 'file') return new Response(item.text, { headers: { 'Content-Disposition': 'attachment; filename="' + id + '-v' + rawV + '.txt"' } })
-  if (suffix === 'chunks') return Response.json({ doc_id: id, v: version.v, chunk: 1, leaf: hashes.leaf,
-    path: [{ side: 'right', hash: hashes.meta }], root: hashes.root, proof_ok: true })
+  if (suffix === 'chunks') {
+    const chunk = Number(path.split('/')[5])
+    if (!Number.isInteger(chunk) || chunk < 1 || chunk > item.chunk_count) return fail('片段不存在', 404)
+    return Response.json({ doc_id: id, v: version.v, chunk, leaf: hashes.leaf,
+      path: item.chunk_count === 1 ? [] : [{ side: chunk % 2 ? 'right' : 'left', hash: hashes.meta }],
+      root: hashes.root, proof_ok: true })
+  }
   return null
 }

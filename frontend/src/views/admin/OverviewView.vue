@@ -1,29 +1,28 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Files, MessagesSquare, ShieldCheck, ShieldAlert, RefreshCw, Network } from 'lucide-vue-next'
-import { dashboard, nodes } from '@/api/admin'
-import { ApiError } from '@/api/request'
+import { dashboard, network, nodes } from '@/api/admin'
 import AsyncState from '@/components/common/AsyncState.vue'
 import { useAsync } from '@/composables/useAsync'
 
 const days = ref(7)
 const { data, loading, error, run } = useAsync(() => dashboard(days.value))
-const { data: chain, loading: waiting, error: fault, run: refreshNodes } = useAsync(async () => {
-  try { return await nodes() }
-  catch (e) {
-    if (e instanceof ApiError && e.status === 404) return null
-    throw e
-  }
-})
+const { data: chain, loading: waiting, error: fault, run: refreshNetwork } = useAsync(network)
+const { data: list, loading: pending, error: nodeError, run: refreshNodes } = useAsync(() => nodes())
+async function refreshChain() {
+  await refreshNetwork()
+  if (chain.value?.ledger === 'fisco') await refreshNodes()
+}
 watch(days, run, { immediate: true })
-refreshNodes()
+refreshChain()
 const peak = computed(() => Math.max(1, ...data.value?.daily.flatMap(d => [d.questions, d.blocked]) || []))
 const metrics = computed(() => {
   const s = data.value
   return s ? [
     { label: '文档总数', value: s.documents, note: s.chunks + ' 个知识片段', icon: Files },
     { label: '问答次数', value: s.questions, note: '近 ' + days.value + ' 天', icon: MessagesSquare },
-    { label: '校验次数', value: s.checks, note: s.verified + ' 次通过', icon: ShieldCheck },
+    { label: '校验通过率', value: s.checks ? (100 * s.verified / s.checks).toFixed(1) + '%' : '暂无数据',
+      note: `${s.verified} 次通过 / ${s.checks} 次校验`, icon: ShieldCheck },
     { label: '拦截次数', value: s.blocked, note: '近 ' + days.value + ' 天', icon: ShieldAlert },
   ] : []
 })
@@ -35,7 +34,7 @@ const metrics = computed(() => {
       <el-select v-model="days" aria-label="统计周期" style="width:110px;margin-right:10px">
         <el-option v-for="n in [7, 14, 30]" :key="n" :value="n" :label="'近 ' + n + ' 天'" />
       </el-select>
-      <el-button :loading="loading || waiting" @click="run(); refreshNodes()"><RefreshCw :size="15" />刷新</el-button>
+      <el-button :loading="loading || waiting || pending" @click="run(); refreshChain()"><RefreshCw :size="15" />刷新</el-button>
     </div>
   </header>
   <AsyncState :loading="loading" :error="error" @retry="run">
@@ -72,17 +71,27 @@ const metrics = computed(() => {
     </template>
   </AsyncState>
   <section class="admin-card">
-    <div class="admin-head"><h2>链节点概览</h2><small v-if="chain">显示 {{ chain.items.length }} / {{ chain.total }} 个节点</small></div>
-    <AsyncState :loading="waiting" :error="fault" @retry="refreshNodes">
-      <div v-if="!chain?.items.length" class="empty"><Network :size="20" /> {{ chain ? '暂无节点' : '当前服务未提供链节点接口' }}</div>
-      <div v-else class="admin-scroll">
-        <table><thead><tr><th>节点</th><th>所属机构</th><th>状态</th><th>区块高度</th></tr></thead>
-          <tbody><tr v-for="n in chain.items" :key="n.id">
-            <td>{{ n.id }}</td><td>{{ n.org_name }}</td>
-            <td><el-tag :type="n.online ? 'success' : 'danger'">{{ n.online ? '在线' : '离线' }}</el-tag></td>
-            <td>{{ n.height }}</td>
-          </tr></tbody>
-        </table>
+    <div class="admin-head"><h2>链节点概览</h2><RouterLink to="/admin/nodes">查看全部节点</RouterLink></div>
+    <AsyncState :loading="waiting" :error="fault" :empty="!chain" @retry="refreshChain">
+      <div v-if="chain?.ledger === 'local'" class="empty">本地模式未启用真实链。</div>
+      <div v-else-if="chain">
+        <div class="admin-tools">
+          <strong>区块高度 #{{ chain.height }}</strong>
+          <span>在线节点 {{ chain.nodes_online }}</span><span>交易总数 {{ chain.tx_count }}</span>
+          <small v-if="list">显示 {{ list.items.length }} / {{ list.total }} 个节点</small>
+        </div>
+        <AsyncState :loading="pending" :error="nodeError" @retry="refreshChain">
+          <div v-if="!list?.items.length" class="empty"><Network :size="20" /> 暂无节点</div>
+          <div v-else class="admin-scroll">
+            <table><thead><tr><th>节点</th><th>所属机构</th><th>状态</th><th>区块高度</th></tr></thead>
+              <tbody><tr v-for="n in list.items" :key="n.id">
+                <td>{{ n.id }}</td><td>{{ n.org_name }}</td>
+                <td><el-tag :type="n.online ? 'success' : 'danger'">{{ n.online ? '在线' : '离线' }}</el-tag></td>
+                <td>{{ n.height < 0 ? '未知' : n.height }}</td>
+              </tr></tbody>
+            </table>
+          </div>
+        </AsyncState>
       </div>
     </AsyncState>
   </section>

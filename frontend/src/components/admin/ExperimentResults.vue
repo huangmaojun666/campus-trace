@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { methods, scenes, type Result, type Scene } from '@/api/admin/experiments'
 import { isMock } from '@/config'
+import HashValue from '@/components/common/HashValue.vue'
 
 const props = defineProps<{ result: Result }>()
 const config = props.result.run.config
@@ -43,14 +44,14 @@ function rate(n: number, total: number) {
               </td>
               <td>{{ rate(m.refused,m.evaluated) }} · {{ m.refused }} / {{ m.evaluated }}</td>
               <td>{{ rate(m.invalid_citations,m.citation_count) }} · {{ m.invalid_citations }} / {{ m.citation_count }}</td>
-              <td>{{ +m.mean_ms.toFixed(1) }} / {{ +m.p95_ms.toFixed(1) }}</td>
+              <td>{{ m.mean_ms }} / {{ m.p95_ms }}</td>
             </template>
             <td v-else colspan="4">暂无评测数据</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="note">无效引用率按引用总数计算，无引用时显示「—」。拒答题按预期拒答计为正确。</p>
+    <p class="note">统计仅包含成功评测的样本。无效引用率按引用总数计算，无引用时显示「—」。应拒答题需拒答且无引用才计为正确。</p>
     <div class="admin-tools">
       <h2>逐题对比</h2>
       <template v-if="ids.length">
@@ -68,7 +69,8 @@ function rate(n: number, total: number) {
           <div v-for="(c,i) in sample.citations" :key="i" class="source">
             <b>[{{ i+1 }}] {{ c.title }} · V{{ c.v }}</b>
             <small>{{ c.doc_id }} · 片段 {{ c.chunk }} · {{ c.ledger === 'local' ? '本地登记' : '链上登记' }}</small>
-            <small>{{ c.verified ? (isMock ? '模拟核验通过' : '核验通过') : '未核验通过' }}</small>
+            <small>{{ c.verified ? (isMock ? '模拟核验通过' : '核验通过') : group === 'plain' ? '未执行核验' : '核验未通过' }}</small>
+            <HashValue v-if="c.ledger === 'fisco' && c.tx_hash" label="交易哈希" :value="c.tx_hash" />
             {{ c.text }}
           </div>
           <small v-if="!sample.citations.length">无引用</small>

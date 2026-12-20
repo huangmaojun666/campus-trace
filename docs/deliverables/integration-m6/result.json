@@ -1,0 +1,39 @@
+{
+  "tested_at": "2026-12-20T05:05:57.736Z",
+  "base_url": "http://127.0.0.1:4180",
+  "ledger": "local",
+  "mode": "extract",
+  "checks": [
+    "真实发布与独立审核后，Q01/Q05 引用 V1",
+    "V2 待审核时学生继续引用 V1",
+    "独立审核 V2 后重新问答只引用 V2",
+    "真实 Q06 完整结束，未补发 Q05",
+    "V1 失效后核验不标绿，原文不重放",
+    "Q02/Q03 恢复真实会话，完成4轮且没有流式重复保存",
+    "另一角色停用知识库后，学生返回页面会刷新范围并阻止继续提问"
+  ],
+  "screenshots": [
+    "v1-source.png",
+    "v2-answer.png"
+  ],
+  "doc_id": "d456a9c694b3477cb3343e061c7afd62",
+  "request_paths": [
+    "/api/v1/ask",
+    "/api/v1/ask/stream",
+    "/api/v1/auth/login",
+    "/api/v1/auth/me",
+    "/api/v1/chats",
+    "/api/v1/chats/2d51f0e1afbc466fa40b0c70f3684b27/turns",
+    "/api/v1/documents",
+    "/api/v1/documents/8ef61142be364fc18f21bc9c5429b689/versions",
+    "/api/v1/documents/d456a9c694b3477cb3343e061c7afd62/events",
+    "/api/v1/documents/d456a9c694b3477cb3343e061c7afd62/versions",
+    "/api/v1/documents/d456a9c694b3477cb3343e061c7afd62/versions/1",
+    "/api/v1/documents/d456a9c694b3477cb3343e061c7afd62/versions/1/chunks/1/proof",
+    "/api/v1/documents/d456a9c694b3477cb3343e061c7afd62/versions/1/review",
+    "/api/v1/documents/d456a9c694b3477cb3343e061c7afd62/versions/1/verification",
+    "/api/v1/documents/d456a9c694b3477cb3343e061c7afd62/versions/2",
+    "/api/v1/documents/d456a9c694b3477cb3343e061c7afd62/versions/2/review",
+    "/api/v1/knowledge-bases"
+  ]
+}

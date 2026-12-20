@@ -28,6 +28,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build:v1
       - run: npm run build
       - run: npm run contract
       - name: Verify build outputs

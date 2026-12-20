@@ -1,10 +1,14 @@
 import { adminMock } from './admin'
 import { activeVersion, scenario, kbs, preview, check, source, hashes, seedChat, seedTurns } from './fixtures'
-import type { Chat, Turn, Role } from '@/types/api'
+import type { Answer, Chat, Turn, Role } from '@/types/api'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json', 'X-Request-ID': 'mock-request' } })
 const failure = (message: string, status = 503, code = 'MOCK_ERROR') => json({ code, message, request_id: 'mock-request' }, status)
 let chats: (Chat & { turns: Turn[] })[] = [{ ...seedChat, turns: [...seedTurns] }]
 function mockUser(role: Role, username = role) { return { id: `mock-${role}`, username, display_name: role === 'student' ? username : '管理端开发者', role, org_id: 'student-office', enabled: true } }
+function saveTurn(body: { chat_id?: string; question: string }, result: Answer) {
+  const chat = chats.find(c => c.id === body.chat_id)
+  if (chat) { chat.turns.push({ question: body.question, result, created_at: new Date().toISOString() }); chat.updated_at = new Date().toISOString() }
+}
 async function delay(signal?: AbortSignal | null) {
   return new Promise<void>((resolve, reject) => {
     const abort = () => { clearTimeout(timer); reject(new DOMException('已取消', 'AbortError')) }
@@ -35,8 +39,39 @@ export async function mockFetch(raw: string, init: RequestInit): Promise<Respons
     return json(user?.role === role ? user : mockUser(role))
   }
   if (path === '/auth/logout') { sessionStorage.removeItem('zhiyuan.mock.identity'); return json({ ok: true }) }
+  if (path === '/ask/stream') {
+    const headers = new Headers(init.headers); headers.set('X-Mock-Defer-Save', '1')
+    const response = await mockFetch('/api/v1/ask', { ...init, headers })
+    if (!response.ok) return response
+    const answer = await response.json() as Answer
+    let cancelled = false
+    const encoder = new TextEncoder()
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (event: string, value: unknown) => controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(value)}\n\n`))
+        void (async () => {
+          for (let offset = 0; offset < answer.answer.length; offset += 8) {
+            await new Promise(resolve => setTimeout(resolve, 80))
+            if (cancelled) return
+            send('delta', { text: answer.answer.slice(offset, offset + 8) })
+            if (scenario() === 'stream-error') {
+              send('error', { code: 'MODEL_ERROR', message: '模拟流式生成失败，请重新提问', request_id: 'mock-stream-error' })
+              controller.close(); return
+            }
+          }
+          if (cancelled) return
+          saveTurn(body, answer); send('done', answer); controller.close()
+        })().catch(error => { if (!cancelled) controller.error(error) })
+      },
+      cancel() { cancelled = true },
+    })
+    return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'X-Request-ID': 'mock-stream' } })
+  }
   const admin = await adminMock(raw, init)
-  if (admin) return admin
+  if (admin) {
+    if (path === '/ask' && admin.ok && !new Headers(init.headers).has('X-Mock-Defer-Save')) saveTurn(body, await admin.clone().json() as Answer)
+    return admin
+  }
   if (scenario() === 'error') return failure('Mock 服务故障，请切回正常场景后重试')
   const page = <T>(items: T[]) => {
     const n = Number(url.searchParams.get('page') || 1), size = Number(url.searchParams.get('size') || 20)
@@ -70,7 +105,7 @@ export async function mockFetch(raw: string, init: RequestInit): Promise<Respons
     const refused = ['refused','empty','processing'].includes(scenario()) || !body.kb_ids.includes(matchingKB) || !/奖学金|申请|材料|请假|实验室/.test(body.question)
     const s = source(id, id === 'd1' ? activeVersion() : 1)
     const answer = { answer_id: crypto.randomUUID(), mode: refused ? 'refused' : 'extract', answer: refused ? '在所选知识库中没有找到通过核验且与问题匹配的有效条文，暂时无法回答。请调整问题或联系相关部门。' : `根据《${s.title}》：\n${s.text} [1]\n\n请以发布部门的现行通知为准。`, sources: refused ? [] : [s], elapsed_ms: 420 }
-    if (body.chat_id) { const chat = chats.find(c => c.id === body.chat_id); if (chat) { chat.turns.push({ question: body.question, result: answer as Turn['result'], created_at: new Date().toISOString() }); chat.updated_at = new Date().toISOString() } }
+    if (!new Headers(init.headers).has('X-Mock-Defer-Save')) saveTurn(body, answer as Answer)
     return json(answer)
   }
   const versionMatch = path.match(/^\/documents\/([^/]+)\/versions\/(\d+)(.*)$/)
