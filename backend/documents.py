@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Res
 from pydantic import BaseModel, Field
 
 from .auth import Input, User, Page, audit, current_user, paginate, pagination, require_org, require_role
-from .catalog import owned_base, verified
+from .catalog import owned_base, verified, student_verified
 from .database import connection
 from .document_files import read_upload
 from .ledger import LocalLedger
@@ -65,13 +65,13 @@ class Preview(BaseModel):
 
 JOINS = """ FROM docs d JOIN documents m ON d.id=m.id
     JOIN knowledge_bases k ON k.id=m.kb_id JOIN orgs o ON o.id=m.org_id
-    JOIN registry r ON (r.id,r.v)=(d.id,d.v) """
+    JOIN registry r ON (r.id,r.v)=(d.id,d.v) LEFT JOIN users pub ON pub.id=d.author_id """
 WITH_REVIEW = JOINS + """LEFT JOIN LATERAL (
     SELECT reviewer_id,reviewed_at,comment FROM reviews WHERE doc_id=d.id AND v=d.v
     ORDER BY seq DESC LIMIT 1) last_review ON true """
 REVIEW_FIELDS = ",last_review.reviewer_id,last_review.reviewed_at,last_review.comment"
 FIELDS = """d.id,d.v,d.seq,d.org_id,d.title,d.org,d.author,d.author_id,d.created,d.sync,d.tx_hash,
-            m.kb_id,k.enabled AS kb_enabled,o.enabled AS org_enabled,
+            m.kb_id,k.enabled AS kb_enabled,o.enabled AS org_enabled,pub.account AS issuer_account,
             r.status,r.file_hash,r.merkle,r.meta_hash"""
 
 
@@ -90,7 +90,7 @@ def lookup(db, user, doc_id, v):
     if row:
         if user.role == "student":
             if (row["org_enabled"] and row["kb_enabled"] and row["status"] == "active"
-                    and row["sync"] == "confirmed" and verified(row)):
+                    and row["sync"] == "confirmed" and student_verified(row)):
                 return row
         elif user.role == "admin" or row["org_id"] == user.org_id:
             return row
@@ -126,7 +126,7 @@ def list_documents(kb_id: str = "", q: str = "", org_id: str = "", status: Statu
             with db.cursor(name="student_docs") as cursor:
                 cursor.execute(query, args)
                 for row in cursor:
-                    if verified(row):
+                    if student_verified(row):
                         if (page-1)*size <= result["total"] < page*size:
                             result["items"].append(dict(row, latest_v=row["v"], active_v=row["v"]))
                         result["total"] += 1

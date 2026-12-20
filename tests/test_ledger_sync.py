@@ -69,4 +69,14 @@ class LedgerSync(DocumentCase):
         self.gateway.readback.return_value = self.receipt("active","tx2","reviewer",1)
         self.assertEqual(reconcile(op["id"],self.gateway), "confirmed")
         self.assertEqual(self.gateway.submit.call_count,2)
-        self.assertEqual(self.listing(self.stu, kb_id=self.kb)["items"][0]["active_v"],1)
+        # 回执已确认也必须独立查链。没有真实合约配置时不能只靠数据库放行。
+        with patch.dict(os.environ, FISCO_CONTRACT=""):
+            self.assertEqual(self.c.get(self.path, headers=self.stu, params={"kb_id": self.kb}).status_code, 503)
+        with patch("backend.catalog.chain_ledger") as read:
+            ledger = read.return_value
+            ledger.kind = "fisco"
+            ledger.read.return_value = dict(zip(("file_hash","merkle","meta_hash"), self.hashes),
+                                            status="active")
+            ledger.identities.return_value = (True, True)
+            self.assertEqual(self.listing(self.stu, kb_id=self.kb)["items"][0]["active_v"],1)
+            ledger.read.assert_called_once_with(self.doc, 1)

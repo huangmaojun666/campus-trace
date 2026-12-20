@@ -126,13 +126,21 @@ def block_data(raw, number):
                 timestamp=when.isoformat().replace("+00:00", "Z"), tx_hashes=hashes)
 
 
+def log_address(log):
+    # Air 3.17.0 的 logEntries.address 不带 0x，但回执 to 带前缀。
+    value = field(log, "address")
+    if isinstance(value, str) and len(value) == 40:
+        value = "0x" + value
+    return hex_value(value, 20)
+
+
 def changed_events(logs, contract, actor, block, tx_hash):
     events = []
     for log in array(logs):
         topics = array(field(log, "topics"))
         if not topics or hex_value(topics[0], 32) != CHANGED:
             continue
-        if hex_value(field(log, "address"), 20) != contract:
+        if log_address(log) != contract:
             continue
         require(len(topics) == 2, "Changed 索引字段数量错误")
         hex_value(topics[1], 32)  # 文档摘要 ID 不通过 B04 对外返回
@@ -145,11 +153,30 @@ def changed_events(logs, contract, actor, block, tx_hash):
     return events
 
 
-class ChainClient:
-    def __init__(self, nodes, chain, group, contract):
-        self.nodes = nodes
+class GroupReader:
+    """部署前也可通过群组配置校验区块与链标识。"""
+
+    def __init__(self, chain, group):
         self.chain = chain
         self.group = group
+        require(chain and group, "缺少链或群组")
+
+    def probe(self, node):
+        info = node.call("getGroupInfo", self.group)
+        require(field(info, "chainID") == self.chain and field(info, "groupID") == self.group,
+                f"{node.name} 链或群组不符")
+        stats = node.call("getTotalTransactionCount", self.group, "")
+        return integer(field(stats, "blockNumber")), integer(field(stats, "transactionCount"))
+
+    def block(self, node, number):
+        data = node.call("getBlockByNumber", self.group, "", number, False, True)
+        return block_data(data, number)
+
+
+class ChainClient(GroupReader):
+    def __init__(self, nodes, chain, group, contract):
+        super().__init__(chain, group)
+        self.nodes = nodes
         self.contract = hex_value(contract, 20)
         require(self.contract != ZERO and chain and group and nodes, "链配置不完整")
 
@@ -161,13 +188,6 @@ class ChainClient:
         return cls([Endpoint(i, host, Path(folder)) for i in range(4)],
                    os.getenv("FISCO_CHAIN_ID", "chain0"), os.getenv("FISCO_GROUP_ID", "group0"),
                    os.getenv("FISCO_CONTRACT", ""))
-
-    def probe(self, node):
-        info = node.call("getGroupInfo", self.group)
-        require(field(info, "chainID") == self.chain and field(info, "groupID") == self.group,
-                f"{node.name} 链或群组不符")
-        stats = node.call("getTotalTransactionCount", self.group, "")
-        return integer(field(stats, "blockNumber")), integer(field(stats, "transactionCount"))
 
     def online(self):
         def check(node):
@@ -204,10 +224,6 @@ class ChainClient:
             rows.append(dict(id=node.name, org_name=node.org, online=node in live,
                              height=live[node][0] if node in live else -1, peers=sorted(set(peers))))
         return rows
-
-    def block(self, node, number):
-        data = node.call("getBlockByNumber", self.group, "", number, False, True)
-        return block_data(data, number)
 
     def blocks(self, number, page, size):
         live = self.online()

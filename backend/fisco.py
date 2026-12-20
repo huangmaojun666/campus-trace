@@ -30,6 +30,7 @@ class Receipt:
     block_number: int
     contract: str
     changes: tuple[Changed, ...]
+    timestamp: str | None = None
 
 
 class RegistryClient(Protocol):
@@ -77,6 +78,12 @@ def digest_hex(value):
     return value.hex()
 
 
+class RevertedTransaction(LedgerUnavailable):
+    def __init__(self, tx_hash):
+        super().__init__("链上交易执行失败")
+        self.tx_hash = tx_hash
+
+
 class FiscoLedger:
     mode = "FISCO BCOS"
     kind = "fisco"
@@ -98,12 +105,16 @@ class FiscoLedger:
         return self.validate_receipt(receipt)
 
     def validate_receipt(self, receipt):
-        if (not isinstance(receipt, Receipt) or receipt.success is not True
+        if (not isinstance(receipt, Receipt)
                 or address(receipt.contract) != address(self.client.contract)
                 or not isinstance(receipt.tx_hash, str)
                 or not re.fullmatch(r"0x[0-9a-fA-F]{64}", receipt.tx_hash)
                 or type(receipt.block_number) is not int or receipt.block_number < 0):
             raise LedgerUnavailable("未取得已确认的合约交易回执")
+        if receipt.success is False:
+            raise RevertedTransaction(receipt.tx_hash)
+        if receipt.success is not True:
+            raise LedgerUnavailable("回执状态无效")
         return receipt
 
     def set_roles(self, account, publish, review):
@@ -192,6 +203,7 @@ class Confirmation:
     active_v: int
     owner: str
     success: bool
+    verified_receipt: Receipt | None = None
 
 
 class RegistryGateway:
@@ -221,6 +233,9 @@ class RegistryGateway:
                 return ledger._change("register", key, v, 1, *hashes).tx_hash
             state = self.targets[command.action]
             return ledger.review(key, v, STATES[state], command.account).tx_hash
+        except RevertedTransaction as exc:
+            # 可明确定位失败交易，保留哈希供独立回读后标记 failed。
+            return exc.tx_hash
         except LedgerUnavailable as exc:
             if isinstance(exc.__cause__, OSError):
                 raise ConnectionError("提交结果未知，后续只回读") from exc
@@ -269,6 +284,6 @@ class RegistryGateway:
                 raise LedgerUnavailable("回读摘要、角色或状态不匹配")
             events = tuple((key, e.version, STATES[e.state]) for e in r.changes)
             return Confirmation(r.tx_hash, r.block_number, self.contract_address, command.account,
-                                events, hashes, ledger.get_active(key), owner, True)
+                                events, hashes, ledger.get_active(key), owner, True, r)
         except OSError as exc:
             raise ConnectionError("读取回执失败") from exc

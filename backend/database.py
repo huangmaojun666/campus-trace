@@ -152,12 +152,33 @@ def initialize_catalog(db):
                       DEFERRABLE INITIALLY DEFERRED""")
 
 
+def check_ledger_binding(db, *, startup=False):
+    """一个 schema 只对应一个真实链部署，避免切换模式后误用镜像。"""
+    mode = os.getenv("LEDGER_MODE", "local")
+    binding = db.execute("SELECT * FROM ledger_binding").fetchone()
+    if mode == "local" and not binding:
+        return
+    if mode == "fisco":
+        target = (os.getenv("FISCO_CHAIN_ID", "chain0"), os.getenv("FISCO_GROUP_ID", "group0"),
+                  os.environ["FISCO_CONTRACT"].lower())
+        if binding and target == (binding["chain_id"], binding["group_id"], binding["contract"]):
+            return
+        if not binding and startup and not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
+            db.execute("INSERT INTO ledger_binding(chain_id,group_id,contract) VALUES(%s,%s,%s)", target)
+            return
+    raise RuntimeError("数据库与账本配置不匹配，请使用该合约独立的数据库或 schema")
+
+
 def initialize():
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(82272419)")
         db.execute(SCHEMA)
+        db.execute("""CREATE TABLE IF NOT EXISTS ledger_binding(
+            singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+            chain_id text NOT NULL, group_id text NOT NULL, contract text NOT NULL)""")
         if not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
             if not os.environ.get("CAMPUS_TEST_SCHEMA") and LEGACY.is_file():
                 import_legacy(db, LEGACY)
         initialize_identity(db)
         initialize_catalog(db)
+        check_ledger_binding(db, startup=True)

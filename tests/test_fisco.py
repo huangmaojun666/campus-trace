@@ -64,6 +64,17 @@ class Adapter(unittest.TestCase):
             gateway.readback(cmd, None)
         self.client.send.assert_not_called()
 
+    def test_reverted_is_traceable_and_never_confirmed(self):
+        gateway = RegistryGateway(self.client.contract, lambda account: self.client)
+        cmd = Mock(operation_id="op", account=self.client.signer, doc_id=self.key, v=1,
+                   action="register", hashes=commitment(self.row))
+        failed = replace(self.receipt, success=False, changes=())
+        self.client.send.return_value = self.client.lookup.return_value = failed
+        tx = gateway.submit(cmd)
+        self.assertEqual(tx, failed.tx_hash)
+        self.assertFalse(gateway.readback(cmd, tx).success)
+        self.client.send.assert_called_once()
+
     def test_eligibility(self):
         values = dict(active=1, owner=self.client.signer, publishers=True, reviewers=True,
                       records=[*self.hashes, 2, "0x"+"78"*20])

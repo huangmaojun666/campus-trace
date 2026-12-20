@@ -17,7 +17,7 @@ from .auth import current_user, require_role, require_org, audit, User
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .knowledge import parse
-from .ledger import session, LedgerUnavailable, MissingRecord, read_chunks
+from .ledger import session, LedgerUnavailable, MissingRecord, read_chunks, chain_ledger
 from .checks import evaluate
 from .rag import inspect, retrieve, answer
 from .schemas import ApiError, Answer, DocumentList, Record, Version, errors
@@ -26,12 +26,15 @@ BASE = Path(__file__).resolve().parents[1]
 
 @asynccontextmanager
 async def lifespan(app):
+    mode = os.getenv("LEDGER_MODE", "local")
+    if mode == "fisco":
+        chain_ledger().client.call("admin")
+    elif mode != "local":
+        raise RuntimeError("未知账本模式")
     initialize()
     yield
 
 app = FastAPI(title="知源 · 校园制度问答", version="0.2.0", lifespan=lifespan)
-if os.getenv("LEDGER_MODE","local") != "local":
-    raise RuntimeError("尚未接入真实链，拒绝以本地模式代替")
 
 
 app.add_exception_handler(chain_api.ChainError, chain_api.chain_error)
@@ -92,14 +95,19 @@ async def missing(request, exc):
     return failure(request, 404, "没有登记记录")
 
 
+ROW_QUERY = """SELECT d.*, pub.account AS issuer_account, k.enabled AS kb_enabled, o.enabled AS org_enabled
+               FROM docs d JOIN orgs o ON d.org_id=o.id
+               JOIN documents m ON m.id=d.id JOIN knowledge_bases k ON k.id=m.kb_id
+               LEFT JOIN users pub ON pub.id=d.author_id """
+
+
 def rows(db):
-    return db.execute("SELECT * FROM docs ORDER BY seq DESC").fetchall()
+    return db.execute(ROW_QUERY + "ORDER BY d.seq DESC").fetchall()
 
 
 def available_rows(db):
-    return db.execute("""SELECT d.* FROM docs d JOIN orgs o ON d.org_id=o.id
-                         JOIN documents m ON m.id=d.id JOIN knowledge_bases k ON k.id=m.kb_id
-                         WHERE o.enabled AND k.enabled AND d.sync='confirmed' ORDER BY d.seq DESC""").fetchall()
+    return db.execute(ROW_QUERY + """WHERE o.enabled AND k.enabled AND d.sync='confirmed'
+                                    ORDER BY d.seq DESC""").fetchall()
 
 
 def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):

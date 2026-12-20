@@ -5,11 +5,31 @@ import os
 from contextlib import contextmanager
 
 
+def chain_ledger():
+    if not os.getenv("FISCO_CERT_DIR") or not os.getenv("FISCO_CONTRACT"):
+        raise LedgerUnavailable("缺少链证书路径或合约地址")
+    from .air import AirClient, functions
+    from .chain_client import ChainClient, ChainError
+    from .fisco import FiscoLedger
+    try:
+        config = ChainClient.configured()
+        functions()
+        return FiscoLedger(AirClient(config.contract))
+    except (ChainError, OSError, ValueError) as exc:
+        raise LedgerUnavailable("无效的链配置或 ABI") from exc
+
+
 @contextmanager
 def session(write=False):
     from .database import connection
-    if os.getenv("LEDGER_MODE", "local") != "local":
-        raise LedgerUnavailable("当前没有配置链连接")
+    mode = os.getenv("LEDGER_MODE", "local")
+    if mode == "fisco" and not write:
+        ledger = chain_ledger()
+        with connection(snapshot=True) as db:
+            yield db, ledger
+        return
+    if mode != "local":
+        raise LedgerUnavailable("真实链请使用 v1 文档写入与对账")
     with connection(snapshot=not write) as db:
         if write:
             db.execute("LOCK TABLE docs IN SHARE ROW EXCLUSIVE MODE")
@@ -48,6 +68,9 @@ class LocalLedger:
         self._event(row["id"], row["v"], "pending", row["author"])
 
     def _event(self, key, v, state, actor):
+        if os.getenv("LEDGER_MODE", "local") == "fisco":
+            # registry 是待同步的镜像，真实事件仅从独立回读的回执入库。
+            return
         self.db.execute("INSERT INTO version_events(id,v,state,actor) VALUES(%s,%s,%s,%s)",
                         (key, v, state, actor))
 
