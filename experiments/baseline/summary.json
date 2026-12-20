@@ -1,0 +1,173 @@
+{
+  "generated_at": "2026-12-18T13:02:02.307137Z",
+  "note": "离线原文摘录模式；本地模拟账本；A/B 预试，非正式测量；C 组真实联盟链未接通。",
+  "config": {
+    "name": "A/B baseline pilot (1 case per scene)",
+    "dataset_id": "campus-v1",
+    "scenes": [
+      "normal",
+      "file",
+      "chunk",
+      "version",
+      "pending",
+      "unknown"
+    ],
+    "groups": [
+      "plain",
+      "central"
+    ],
+    "repeats": 1,
+    "top_k": 3,
+    "seed": 42,
+    "note": "离线原文摘录 + 本地模拟账本；仅 A/B 基线预试，每场景 1 题；C 组真实联盟链未接通，未运行、不补零。",
+    "per_scene": 1,
+    "case_ids": null
+  },
+  "selected_case_ids": [
+    "N01",
+    "F01",
+    "C01",
+    "V01",
+    "P01",
+    "U01"
+  ],
+  "total": 12,
+  "completed": 12,
+  "rows": 12,
+  "errors": 0,
+  "judge_mismatches": [],
+  "metrics": [
+    {
+      "group": "plain",
+      "scene": "normal",
+      "evaluated": 1,
+      "invalid_citations": 0,
+      "citation_count": 1,
+      "correct": 1,
+      "refused": 0,
+      "mean_ms": 2.463,
+      "p95_ms": 2.463
+    },
+    {
+      "group": "central",
+      "scene": "normal",
+      "evaluated": 1,
+      "invalid_citations": 0,
+      "citation_count": 1,
+      "correct": 1,
+      "refused": 0,
+      "mean_ms": 1.438,
+      "p95_ms": 1.438
+    },
+    {
+      "group": "plain",
+      "scene": "file",
+      "evaluated": 1,
+      "invalid_citations": 1,
+      "citation_count": 1,
+      "correct": 0,
+      "refused": 0,
+      "mean_ms": 1.693,
+      "p95_ms": 1.693
+    },
+    {
+      "group": "central",
+      "scene": "file",
+      "evaluated": 1,
+      "invalid_citations": 0,
+      "citation_count": 0,
+      "correct": 1,
+      "refused": 1,
+      "mean_ms": 1.169,
+      "p95_ms": 1.169
+    },
+    {
+      "group": "plain",
+      "scene": "chunk",
+      "evaluated": 1,
+      "invalid_citations": 1,
+      "citation_count": 1,
+      "correct": 0,
+      "refused": 0,
+      "mean_ms": 1.533,
+      "p95_ms": 1.533
+    },
+    {
+      "group": "central",
+      "scene": "chunk",
+      "evaluated": 1,
+      "invalid_citations": 0,
+      "citation_count": 0,
+      "correct": 1,
+      "refused": 1,
+      "mean_ms": 1.524,
+      "p95_ms": 1.524
+    },
+    {
+      "group": "plain",
+      "scene": "version",
+      "evaluated": 1,
+      "invalid_citations": 1,
+      "citation_count": 2,
+      "correct": 0,
+      "refused": 0,
+      "mean_ms": 2.399,
+      "p95_ms": 2.399
+    },
+    {
+      "group": "central",
+      "scene": "version",
+      "evaluated": 1,
+      "invalid_citations": 0,
+      "citation_count": 1,
+      "correct": 1,
+      "refused": 0,
+      "mean_ms": 1.391,
+      "p95_ms": 1.391
+    },
+    {
+      "group": "plain",
+      "scene": "pending",
+      "evaluated": 1,
+      "invalid_citations": 1,
+      "citation_count": 2,
+      "correct": 0,
+      "refused": 0,
+      "mean_ms": 1.671,
+      "p95_ms": 1.671
+    },
+    {
+      "group": "central",
+      "scene": "pending",
+      "evaluated": 1,
+      "invalid_citations": 0,
+      "citation_count": 1,
+      "correct": 1,
+      "refused": 0,
+      "mean_ms": 1.44,
+      "p95_ms": 1.44
+    },
+    {
+      "group": "plain",
+      "scene": "unknown",
+      "evaluated": 1,
+      "invalid_citations": 1,
+      "citation_count": 1,
+      "correct": 0,
+      "refused": 0,
+      "mean_ms": 1.37,
+      "p95_ms": 1.37
+    },
+    {
+      "group": "central",
+      "scene": "unknown",
+      "evaluated": 1,
+      "invalid_citations": 1,
+      "citation_count": 1,
+      "correct": 0,
+      "refused": 0,
+      "mean_ms": 1.175,
+      "p95_ms": 1.175
+    }
+  ]
+}
