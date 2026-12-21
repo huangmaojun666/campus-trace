@@ -4,7 +4,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StrictBool, model_validator
 
-from .auth import (Input, Name, Page, User, active_org, audit, current_user,
+from .auth import (Ack, Input, Name, Page, User, active_org, audit, current_user,
                    paginate, pagination, require_org, require_role)
 from .database import connection
 from .ledger import commitment
@@ -59,7 +59,10 @@ def visible_bases(user, kb_id=None, q=None, category=None, org_id=None, enabled=
 
 
 def verified(row):
-    return commitment(row) == (row["file_hash"], row["merkle"], row["meta_hash"])
+    try:
+        return commitment(row) == (row["file_hash"], row["merkle"], row["meta_hash"])
+    except (ValueError, TypeError, IndexError, AttributeError):
+        return False
 
 
 def add_counts(db, items, user):
@@ -69,7 +72,7 @@ def add_counts(db, items, user):
         for row in db.execute("""SELECT m.kb_id,d.title,d.org,d.author,d.raw,d.chunks,
                                  r.file_hash,r.merkle,r.meta_hash
             FROM documents m JOIN docs d ON d.id=m.id JOIN registry r ON (r.id,r.v)=(d.id,d.v)
-            WHERE m.kb_id=ANY(%s) AND r.status='active'""", (list(counts),)):
+            WHERE m.kb_id=ANY(%s) AND r.status='active' AND d.sync='confirmed'""", (list(counts),)):
             if verified(row):
                 counts[row["kb_id"]] += 1
     else:
@@ -139,3 +142,14 @@ def edit_base(kb_id: str, body: EditKB, request: Request,
                    (body.name, body.category, body.enabled, kb_id))
         audit(db, request, user.id, "kb.edit", kb_id)
         return detail(db, user, kb_id)
+
+
+@router.delete("/{kb_id}")
+def delete_base(kb_id: str, request: Request, user: User = Depends(require_role("admin"))) -> Ack:
+    with connection() as db:
+        owned_base(db, user, kb_id, write=True)
+        if db.execute("SELECT 1 FROM documents WHERE kb_id=%s LIMIT 1", (kb_id,)).fetchone():
+            raise HTTPException(409, "知识库仍有文档，无法删除")
+        db.execute("DELETE FROM knowledge_bases WHERE id=%s", (kb_id,))
+        audit(db, request, user.id, "kb.delete", kb_id)
+        return Ack()

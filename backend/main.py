@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from . import admin, auth, catalog, chain_api, experiments
+from . import admin, auth, catalog, chain_api, documents as document_api, experiments
 from .auth import current_user, require_role, require_org, audit, User
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -35,7 +35,8 @@ if os.getenv("LEDGER_MODE","local") != "local":
 
 app.add_exception_handler(chain_api.ChainError, chain_api.chain_error)
 
-for router in (auth.router, admin.router, catalog.router, chain_api.router, experiments.router):
+for router in (auth.router, admin.router, catalog.router, document_api.router,
+               chain_api.router, experiments.router):
     app.include_router(router, prefix="/api/v1", responses={
         status: {"model": ApiError} for status in (400, 401, 403, 404, 409, 422, 503)
     })
@@ -88,7 +89,7 @@ def rows(db):
 def available_rows(db):
     return db.execute("""SELECT d.* FROM docs d JOIN orgs o ON d.org_id=o.id
                          JOIN documents m ON m.id=d.id JOIN knowledge_bases k ON k.id=m.kb_id
-                         WHERE o.enabled AND k.enabled ORDER BY d.seq DESC""").fetchall()
+                         WHERE o.enabled AND k.enabled AND d.sync='confirmed' ORDER BY d.seq DESC""").fetchall()
 
 
 def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):
@@ -166,10 +167,13 @@ def upload(data: Upload, request: Request, user: User = Depends(require_role("pu
         if data.org != org["name"]:
             raise HTTPException(403, "仅可提交本机构文件")
         if data.id:
-            old = db.execute("SELECT org_id FROM docs WHERE id=%s LIMIT 1", (data.id,)).fetchone()
+            old = db.execute("SELECT org_id,filename FROM docs WHERE id=%s ORDER BY v DESC LIMIT 1",
+                             (data.id,)).fetchone()
             if not old:
                 raise HTTPException(404,"原文档不存在")
             require_org(user, old["org_id"])
+            if old["filename"]:
+                raise HTTPException(409, "请通过 v1 接口提交新版")
         try:
             raw = base64.b64decode(data.content,validate=True)
             if not data.title.strip() or len(raw)>2*1024*1024:
@@ -191,6 +195,8 @@ def review(key:str,v:int,body: Review, request: Request, user: User = Depends(re
         if not row:
             raise HTTPException(404,"未找到该版本")
         require_org(user, row["org_id"])
+        if row["filename"]:
+            raise HTTPException(409, "请通过 v1 接口审核")
         kb_id = db.execute("SELECT kb_id FROM documents WHERE id=%s", (key,)).fetchone()["kb_id"]
         catalog.owned_base(db, user, kb_id)
         if row["author_id"] == user.id:
