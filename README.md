@@ -10,7 +10,7 @@
 
 ## 团队开发入口
 
-3 号的 V01–V03 已支持本地联调。参见[合约、接口与验收说明](docs/3号联调与验收.md)、[三段固定样例](docs/registry-sample.json)和[本地响应](docs/verification-examples.json)。容器启动后运行 `docker compose exec -T app python -m tests.demo_verification` 可独立复现。真实联盟链暂未启用。
+3 号的 V01–V03 已支持本地联调。参见[合约、接口与验收说明](docs/3号联调与验收.md)、[三段固定样例](docs/registry-sample.json)和[本地响应](docs/verification-examples.json)。容器启动后运行 `docker compose exec -T app python -m tests.demo_verification` 可独立复现。FISCO 四节点验收使用独立 Compose 项目，团队共用环境仍需单独部署。
 
 6 号与相关成员交接请先读[6 号成员对接清单](docs/6号成员对接清单.md)，并使用 [HTTP 联调模板](docs/接口联调.http) 和 [JSON 格式样例](docs/integration-examples.json)。**本版学生注册只填用户名、密码**，前后端与两个 OpenAPI 快照已同步；返回的 `User.display_name` 默认取用户名，管理员建号接口仍保留显示名。
 
@@ -105,7 +105,7 @@ docker compose exec -T app python -m experiments.smoke
 | 解析与检索 | pypdf、defusedxml、pgvector | TXT、MD、文字 PDF、DOCX 按行分块，每段最多 400 字符。v1 可融合中文向量和关键词，默认最多 3 段 |
 | 完整性校验 | SHA-256、Merkle 树 | 比对原文件摘要、全部片段重算的根哈希和发布信息摘要 |
 | 回答生成 | 默认原文摘录，可选 HTTPX 调用外部模型 | 用通过校验的片段组织回答并展示来源 |
-| 合约原型 | Solidity 0.6.12、solcjs | 定义发布、审核、换版与废止规则；计划接入 FISCO BCOS |
+| 登记合约 | Solidity 0.6.12、FISCO BCOS Air | 在独立四节点环境验证发布、审核、换版与废止 |
 | 构建与部署 | Docker Compose、Node.js 24 多阶段构建 | 构建前端并复制到 Python 镜像，启动应用和数据库两个服务 |
 
 ### 请求如何流转
@@ -145,7 +145,8 @@ RAG 指检索增强生成。v0 保留原双字符检索。v1 通过 `POST /api/v
 | `INITIAL_ADMIN_PASSWORD` | 首次创建 admin 使用，创建后可清空，不覆盖已有密码 |
 | `APP_PORT` | 默认 8080。端口被占用时改为 18081，并在访问地址中同步替换端口 |
 | `POSTGRES_PASSWORD` | 默认值仅供本机演示。已有数据卷改密需同步更新数据库角色密码 |
-| `LEDGER_MODE` | 当前只支持 `local`，其他值会使应用拒绝启动 |
+| `LEDGER_MODE` | 默认镜像使用 `local`。使用 `fisco` 时需专用镜像、独立数据库、证书和已授权合约，见[联调说明](docs/deliverables/member4/integration.md) |
+| `EMBEDDING_BASE_URL` | 留空使用关键词检索。启用时需匹配模型、版本、维度和 pgvector，见[向量迁移](docs/数据库.md) |
 | `LLM_BASE_URL` | 模型接口基础地址，按服务要求包含版本路径，程序自动追加 `/chat/completions` |
 | `LLM_MODEL` | 模型服务提供的模型名称 |
 | `LLM_API_KEY` | 留空使用原文摘录。启用生成需同时填写以上三项模型配置 |

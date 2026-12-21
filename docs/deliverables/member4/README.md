@@ -1,6 +1,6 @@
 # 4 号 · 知识库与文档工作流交付
 
-本次集成以 `main@e41d0b9` 为基线。K01–05、D01–08 已在 local 模式接入，保留 B01–04、E01–04 与身份管理路由。实际路由见[运行接口快照](../../openapi.json)，目标接口见 [v1 定义](../../openapi-v1.json) 和 [团队约定](../../前后端接口文档.md)。
+K01–05、D01–08 已在 local 和本机 FISCO 四节点验收，保留身份管理、链查询、核验、问答与实验路由。[联调与交接](integration.md)列出复现命令、证据和各成员接入事项。实际路由见[运行接口快照](../../openapi.json)，目标接口见 [v1 定义](../../openapi-v1.json) 和 [团队约定](../../前后端接口文档.md)。
 
 - 阶段一已接入 K01–04。启动时自动迁移，按机构创建历史库。管理员可查全校，管理写入限本机构，发布员和审核员只查本机构。学生按有效可验证文档计数。改名、停用和重启保留原关联。
 
@@ -8,7 +8,7 @@
 
 - 阶段三已接入 D08。审核意见和审核人仅供授权管理角色查看。批准时复算三项摘要，冲突和校验失败返回 409。
 
-- 阶段四已接入操作日志与回执校验，详见[链适配交接](ledger.md)。网关仅用测试替身验证，真实链环境和生产任务进程待接入。
+- 阶段四已接入操作日志与回执校验，详见[链适配交接](ledger.md)。阶段七补充实际签名、队列轮询、只读复核和节点重启验收。
 
 - 阶段五已接入 K05、D06、D07。下载保留原始字节，历史文件缺失名称时使用 document-v版本号 和推断的扩展名。TXT、MD 按行比较，PDF、DOCX 按入库段落比较。
 
@@ -24,8 +24,10 @@
 |[#13](https://github.com/huangmaojun666/campus-trace/pull/13)|回执与对账|test_ledger_sync，测试网关|
 |[#14](https://github.com/huangmaojun666/campus-trace/pull/14)|空库、下载、版本对比|test_extras|
 |[#15](https://github.com/huangmaojun666/campus-trace/pull/15)|四角色组合验收、迁移说明|test_member4_flow、文本和空白 PDF 测试|
+|[#21](https://github.com/huangmaojun666/campus-trace/pull/21)|补齐主分支缺失的第 2–6 阶段，保留 2、8 号路由|test_member4_flow|
+|阶段七|接入 3、5 号分支，补齐用户、账本、会话、向量迁移与问答实时核验|test_member4_integration、chain.registry.acceptance|
 
-从仓库根目录构建，使用独立测试环境和 local 模式。跨角色测试会在临时 schema 创建身份、建库、上传、审核和换版，覆盖全部 13 个 K/D 操作。问答校验使用现有 `/api/ask` 离线摘录，未验证 5 号 Q05、生成模型或跨节点交易。
+从仓库根目录构建，使用独立测试环境和 local 模式。跨角色测试会在临时 schema 创建身份、建库、上传、审核和换版，覆盖全部 13 个 K/D 操作。以下命令执行本地回归。四节点交易与 Q05、Q06 的组合测试使用[独立验收入口](integration.md)。
 
 ```sh
 docker compose up -d --build --wait
@@ -58,6 +60,10 @@ erDiagram
     docs ||--o{ reviews : decisions
     users ||--o{ reviews : reviews
     docs ||--o{ ledger_operations : receipts
+    registry ||--o{ version_events : changes
+    docs ||--o{ chunk_vectors : indexes
+    users ||--o{ chats : owns
+    chats ||--o{ chat_turns : contains
     knowledge_bases {
         text id PK
         text org_id FK
@@ -94,7 +100,7 @@ erDiagram
 
 1. 升级前备份，记录文档数、版本数、状态与摘要。沿用 [初始化事务锁](../../../backend/database.py)，旧 SQLite 导入及 initialize_identity 完成后，按 org_id 将无归属文档放入各机构独立的历史库。以原 id 建文档，不按标题合并。多次启动不重复建库。若同一 id 跨机构，回滚并列出冲突。
 2. 用复合外键约束库、文档、版本机构一致。对外 doc_id 等于 docs.id，版本主键沿用 (id,v)。保留 one_pending、one_active 两个部分唯一索引。升级后比对原始字节、分块、署名、时间及三项登记值，禁止根据现存原文重算并覆盖历史摘要。
-3. 新文件保存原名、类型与原始字节。旧记录可能没有文件名或 author_id，保留历史署名。v1 要求 author_id，需与 1 号确认缺失值的表示，不能把旧作者绑定到同名新账号。
+3. 新文件保存原名、类型与原始字节。旧记录可能没有文件名或 author_id，保留历史署名。v1 以空字符串表示缺失的 author_id，避免将旧作者绑定到同名新账号。
 4. 旧 /api/documents 写入口也要维护归属和启停限制。学生列表、正文、下载和 /api/ask 共用可见性检查，避免只隐藏前端菜单。对停用机构或库、未批准、未确认、校验失败的内容不提供学生访问。
 
 ## 换版、审核和回执

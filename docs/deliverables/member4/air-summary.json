@@ -1,0 +1,269 @@
+{
+  "environment": "Docker / FISCO BCOS Air / single host / offline extract",
+  "overview": {
+    "ledger": "fisco",
+    "chain_id": "chain0",
+    "group_id": "group0",
+    "height": 34,
+    "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+    "nodes_online": 4,
+    "tx_count": 34
+  },
+  "operations": [
+    {
+      "doc_id": "03989c61c119469895a13594460c0a7e",
+      "v": 1,
+      "action": "register",
+      "tx_hash": "0x9f589752eaf3a2302d6e4837879230513d90529883e3e66626ea6ceabb4a11d1",
+      "block_number": 26,
+      "events": [
+        [
+          "03989c61c119469895a13594460c0a7e",
+          1,
+          "pending"
+        ]
+      ]
+    },
+    {
+      "doc_id": "03989c61c119469895a13594460c0a7e",
+      "v": 1,
+      "action": "approve",
+      "tx_hash": "0xb4c52bb970bf861da3d6043b9f1757a7564d37eaefad8916730a26c6de23f8e7",
+      "block_number": 27,
+      "events": [
+        [
+          "03989c61c119469895a13594460c0a7e",
+          1,
+          "active"
+        ]
+      ]
+    },
+    {
+      "doc_id": "03989c61c119469895a13594460c0a7e",
+      "v": 2,
+      "action": "register",
+      "tx_hash": "0xed68738a33449c6e33fdc1f2e74821c9518204f3df00785bc459603363189780",
+      "block_number": 28,
+      "events": [
+        [
+          "03989c61c119469895a13594460c0a7e",
+          2,
+          "pending"
+        ]
+      ]
+    },
+    {
+      "doc_id": "03989c61c119469895a13594460c0a7e",
+      "v": 2,
+      "action": "approve",
+      "tx_hash": "0x142f7ac29f97023d0a63f6d0b51434babac46fed022f987d5ecae7df3548ed6e",
+      "block_number": 29,
+      "events": [
+        [
+          "03989c61c119469895a13594460c0a7e",
+          1,
+          "expired"
+        ],
+        [
+          "03989c61c119469895a13594460c0a7e",
+          2,
+          "active"
+        ]
+      ]
+    },
+    {
+      "doc_id": "1177038bcd5e41a0a2442be69172f3bb",
+      "v": 1,
+      "action": "register",
+      "tx_hash": "0xddf4a8b9a2e2fdf2615fae6b24cfb68ff1ebeda9aa7915b011a9ba97e5571f62",
+      "block_number": 30,
+      "events": [
+        [
+          "1177038bcd5e41a0a2442be69172f3bb",
+          1,
+          "pending"
+        ]
+      ]
+    },
+    {
+      "doc_id": "1177038bcd5e41a0a2442be69172f3bb",
+      "v": 1,
+      "action": "approve",
+      "tx_hash": "0x64549410a3bb3162f0117c205859c9b6eee58ecd9673e4aa028a122a79789d05",
+      "block_number": 31,
+      "events": [
+        [
+          "1177038bcd5e41a0a2442be69172f3bb",
+          1,
+          "active"
+        ]
+      ]
+    },
+    {
+      "doc_id": "1177038bcd5e41a0a2442be69172f3bb",
+      "v": 2,
+      "action": "register",
+      "tx_hash": "0x28c27925b84ae9dde16d5bf5565b0d446d1e97388f00bc2371f1f6ff3355a626",
+      "block_number": 32,
+      "events": [
+        [
+          "1177038bcd5e41a0a2442be69172f3bb",
+          2,
+          "pending"
+        ]
+      ]
+    },
+    {
+      "doc_id": "1177038bcd5e41a0a2442be69172f3bb",
+      "v": 2,
+      "action": "reject",
+      "tx_hash": "0x4192017fcdd7f8aa42fda7f692572c0a5fca519ab866c7d570db3034d1676fc1",
+      "block_number": 33,
+      "events": [
+        [
+          "1177038bcd5e41a0a2442be69172f3bb",
+          2,
+          "rejected"
+        ]
+      ]
+    },
+    {
+      "doc_id": "1177038bcd5e41a0a2442be69172f3bb",
+      "v": 1,
+      "action": "revoke",
+      "tx_hash": "0xc9604801b894d24e47b87f07e750721d472ce09faa3a7c86ea36a7c605f8cbc0",
+      "block_number": 34,
+      "events": [
+        [
+          "1177038bcd5e41a0a2442be69172f3bb",
+          1,
+          "revoked"
+        ]
+      ]
+    }
+  ],
+  "replacement": {
+    "node0": {
+      "block": {
+        "number": 29,
+        "hash": "0xfcaabf79bc756a47da9036dc135f66bdb0fbd83eef14a583a26791fa26267213",
+        "timestamp": "2026-12-21T04:12:29.534000Z",
+        "tx_hashes": [
+          "0x142f7ac29f97023d0a63f6d0b51434babac46fed022f987d5ecae7df3548ed6e"
+        ]
+      },
+      "active": 2,
+      "status": [
+        "expired",
+        "active"
+      ]
+    },
+    "node2": {
+      "block": {
+        "number": 29,
+        "hash": "0xfcaabf79bc756a47da9036dc135f66bdb0fbd83eef14a583a26791fa26267213",
+        "timestamp": "2026-12-21T04:12:29.534000Z",
+        "tx_hashes": [
+          "0x142f7ac29f97023d0a63f6d0b51434babac46fed022f987d5ecae7df3548ed6e"
+        ]
+      },
+      "active": 2,
+      "status": [
+        "expired",
+        "active"
+      ]
+    }
+  },
+  "workflow": {
+    "diff": [
+      {
+        "line": 2,
+        "before": "学年成绩排名专业前 10%。",
+        "after": "学年成绩排名专业前 8%。"
+      }
+    ],
+    "download_bytes": 83,
+    "redacted_turns": 2,
+    "stream_verified": true
+  },
+  "Q05": {
+    "processing": {
+      "doc_id": "03989c61c119469895a13594460c0a7e",
+      "v": 1,
+      "chunk": 2,
+      "title": "奖学金评审办法",
+      "org_name": "学生处",
+      "text": "学年成绩排名专业前 10%。",
+      "score": 1.0,
+      "verified": true,
+      "ledger": "fisco",
+      "tx_hash": "0xb4c52bb970bf861da3d6043b9f1757a7564d37eaefad8916730a26c6de23f8e7"
+    },
+    "pending": {
+      "doc_id": "03989c61c119469895a13594460c0a7e",
+      "v": 1,
+      "chunk": 2,
+      "title": "奖学金评审办法",
+      "org_name": "学生处",
+      "text": "学年成绩排名专业前 10%。",
+      "score": 0.983871,
+      "verified": true,
+      "ledger": "fisco",
+      "tx_hash": "0xb4c52bb970bf861da3d6043b9f1757a7564d37eaefad8916730a26c6de23f8e7"
+    },
+    "approved": {
+      "doc_id": "03989c61c119469895a13594460c0a7e",
+      "v": 2,
+      "chunk": 2,
+      "title": "奖学金评审办法",
+      "org_name": "学生处",
+      "text": "学年成绩排名专业前 8%。",
+      "score": 1.0,
+      "verified": true,
+      "ledger": "fisco",
+      "tx_hash": "0x142f7ac29f97023d0a63f6d0b51434babac46fed022f987d5ecae7df3548ed6e"
+    },
+    "tampered": "refused"
+  },
+  "V01": {
+    "doc_id": "03989c61c119469895a13594460c0a7e",
+    "v": 2,
+    "ledger": "fisco",
+    "status": "active",
+    "eligible": true,
+    "file_ok": true,
+    "root_ok": true,
+    "metadata_ok": true,
+    "issuer_ok": true,
+    "approved": true,
+    "checked_at": "2026-12-21T04:12:30.880615Z",
+    "reasons": [],
+    "tx_hash": "0x142f7ac29f97023d0a63f6d0b51434babac46fed022f987d5ecae7df3548ed6e"
+  },
+  "tampering": {
+    "check": {
+      "doc_id": "03989c61c119469895a13594460c0a7e",
+      "v": 2,
+      "ledger": "fisco",
+      "status": "active",
+      "eligible": false,
+      "file_ok": true,
+      "root_ok": false,
+      "metadata_ok": true,
+      "issuer_ok": true,
+      "approved": true,
+      "checked_at": "2026-12-21T04:12:31.715164Z",
+      "reasons": [
+        "chunk_mismatch"
+      ],
+      "tx_hash": "0x142f7ac29f97023d0a63f6d0b51434babac46fed022f987d5ecae7df3548ed6e"
+    },
+    "proof_ok": false,
+    "student_sources": []
+  },
+  "missing_cert_status": 503,
+  "verified_after_restart": [
+    "node0",
+    "node2"
+  ]
+}

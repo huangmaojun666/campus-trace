@@ -104,6 +104,21 @@ Authorization: Bearer {{student}}
 GET {{api}}/documents/{{doc}}/diff?from_v=1&to_v=2
 Authorization: Bearer {{reviewer}}
 
+### Q05 V2 已确认后应引用 8%。FISCO 下核对来源 tx_hash 与下方 V01 是否一致
+POST {{api}}/ask
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{"kb_ids":["{{kb}}"],"question":"校级奖学金申请的成绩排名要求是什么？"}
+
+### V01 核对 V2 的三项摘要、发布身份与审批
+GET {{api}}/documents/{{doc}}/versions/2/verification
+Authorization: Bearer {{student}}
+
+### V03 V1 已替换和 V2 通过应来自同一笔换版交易
+GET {{api}}/documents/{{doc}}/events
+Authorization: Bearer {{student}}
+
 ### K04 停用后重跑学生查询，应看不到正文
 PATCH {{api}}/knowledge-bases/{{kb}}
 Authorization: Bearer {{publisher}}
