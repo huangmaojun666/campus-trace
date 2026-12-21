@@ -1,0 +1,60 @@
+### 用 docs/接口联调.http 的 A01、K01 取得真实令牌、启用库。仅在独立测试环境操作。
+@base = http://127.0.0.1:8080/api/v1
+@token = REPLACE_WITH_ACCESS_TOKEN
+@kb = REPLACE_WITH_KB_ID
+@chat = REPLACE_WITH_Q01_ID
+
+### Q05 单轮，先确认库中有已批准的奖学金条文
+POST {{base}}/ask
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"question":"奖学金申请成绩排名上限是多少？","kb_ids":["{{kb}}"]}
+
+### Q01 把响应 id 填入上方 chat
+POST {{base}}/chats
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"title":"奖学金申请","kb_ids":["{{kb}}"]}
+
+### Q05 带会话
+POST {{base}}/ask
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"question":"奖学金申请成绩排名上限是多少？","kb_ids":["{{kb}}"],"chat_id":"{{chat}}"}
+
+### Q06 在 4 号审核新版后追问。检查 delta 与最终 done 的版本和段号
+POST {{base}}/ask/stream
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: text/event-stream
+
+{"question":"那现在呢？","kb_ids":["{{kb}}"],"chat_id":"{{chat}}"}
+
+### Q05 教学样例中没有截止日期，预期 200、refused、空来源
+POST {{base}}/ask
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"question":"奖学金申请截止日期是哪天？","kb_ids":["{{kb}}"]}
+
+### Q05 禁止绕过核验，预期 422
+POST {{base}}/ask
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"question":"奖学金申请条件是什么？","kb_ids":["{{kb}}"],"trusted":false}
+
+### Q02 仅本人
+GET {{base}}/chats?page=1&size=20
+Authorization: Bearer {{token}}
+
+### Q03 轮次正序
+GET {{base}}/chats/{{chat}}/turns?page=1&size=20
+Authorization: Bearer {{token}}
+
+### Q04 只删除刚创建的测试会话。再次读 Q03 应为 404
+DELETE {{base}}/chats/{{chat}}
+Authorization: Bearer {{token}}
