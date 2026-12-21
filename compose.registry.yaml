@@ -1,0 +1,58 @@
+name: campus-m3-registry
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: campus
+      POSTGRES_DB: m3_lab
+      POSTGRES_PASSWORD: isolated-demo
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "campus", "-d", "m3_lab"]
+      interval: 2s
+      retries: 25
+    networks: [lab]
+  air:
+    image: campus-m3-air:dev
+    build:
+      context: .
+      dockerfile: chain/registry/Dockerfile
+    command: ["python", "-m", "chain.registry.nodes"]
+    volumes:
+      - nodes:/lab
+    stop_grace_period: 30s
+    networks: [lab]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from backend.chain_client import Endpoint,Path; assert all(Endpoint(i,'127.0.0.1',Path('/lab/tls')).call('getGroupInfo','group0')['chainID']=='chain0' for i in range(4))"]
+      interval: 5s
+      timeout: 15s
+      retries: 30
+  runner:
+    image: campus-m3-air:dev
+    network_mode: service:air
+    depends_on:
+      air: {condition: service_healthy}
+      db: {condition: service_healthy}
+    profiles: [tools]
+    volumes:
+      - nodes:/lab
+      - ./runtime/registry-results:/evidence
+    environment:
+      PGHOST: db
+      PGUSER: campus
+      PGDATABASE: m3_lab
+      PGPASSWORD: isolated-demo
+      FISCO_CERT_DIR: /lab/tls
+      FISCO_KEYS: /lab/accounts
+      FISCO_GROUP_ID: group0
+      FISCO_CHAIN_ID: chain0
+      FISCO_RPC_HOST: 127.0.0.1
+      M3_ISOLATED_LAB: "1"
+    command: ["python", "-m", "chain.registry.acceptance"]
+networks:
+  lab:
+    internal: true
+volumes:
+  data:
+  nodes:

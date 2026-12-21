@@ -1,5 +1,6 @@
 """知识库及文档归属。版本和登记信息继续由 docs、registry 保存。"""
 from uuid import uuid4
+import os
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StrictBool, model_validator
@@ -7,7 +8,8 @@ from pydantic import BaseModel, StrictBool, model_validator
 from .auth import (Ack, Input, Name, Page, User, active_org, audit, current_user,
                    paginate, pagination, require_org, require_role)
 from .database import connection
-from .ledger import commitment
+from .ledger import commitment, chain_ledger, LocalLedger, MissingRecord
+from .checks import ISSUER_JOIN, verify_version
 
 router = APIRouter(prefix="/knowledge-bases", tags=["知识库"])
 
@@ -65,15 +67,31 @@ def verified(row):
         return False
 
 
+def student_verified(db, row):
+    if not verified(row):
+        return False
+    if os.getenv("LEDGER_MODE", "local") == "local":
+        # 历史导入可能只有原始署名。新上传必须复核当前发布和审核身份。
+        if row["filename"] is None and not row["author_id"]:
+            return True
+        return verify_version(row, LocalLedger(db))["eligible"]
+    try:
+        return verify_version(row, chain_ledger())["eligible"]
+    except MissingRecord:
+        return False
+
+
 def add_counts(db, items, user):
     counts = {k["id"]: 0 for k in items}
     if user.role == "student":
         # one_active 保证每文档最多命中一次。学生计数不能泄露待审或损坏的文档。
-        for row in db.execute("""SELECT m.kb_id,d.title,d.org,d.author,d.raw,d.chunks,
+        for row in db.execute("""SELECT m.kb_id,d.*,pub.account AS issuer_account, k.enabled AS kb_enabled,
                                  r.file_hash,r.merkle,r.meta_hash
             FROM documents m JOIN docs d ON d.id=m.id JOIN registry r ON (r.id,r.v)=(d.id,d.v)
+            JOIN knowledge_bases k ON k.id=m.kb_id
+            """ + ISSUER_JOIN + """
             WHERE m.kb_id=ANY(%s) AND r.status='active' AND d.sync='confirmed'""", (list(counts),)):
-            if verified(row):
+            if student_verified(db, row):
                 counts[row["kb_id"]] += 1
     else:
         for row in db.execute("""SELECT kb_id,count(*) AS n FROM documents

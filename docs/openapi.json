@@ -3972,6 +3972,1105 @@
         }
       }
     },
+    "/api/v1/documents/{doc_id}/versions/{v}/verification": {
+      "get": {
+        "tags": [
+          "验证与溯源"
+        ],
+        "summary": "V01 重验版本与发布身份",
+        "operationId": "verification_api_v1_documents__doc_id__versions__v__verification_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "V"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Check"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof": {
+      "get": {
+        "tags": [
+          "验证与溯源"
+        ],
+        "summary": "V02 获取片段的 Merkle 证明",
+        "operationId": "proof_api_v1_documents__doc_id__versions__v__chunks__chunk__proof_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "v",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "V"
+            }
+          },
+          {
+            "name": "chunk",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Chunk"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proof"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/events": {
+      "get": {
+        "tags": [
+          "验证与溯源"
+        ],
+        "summary": "V03 查看版本时间线",
+        "operationId": "events_api_v1_documents__doc_id__events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "V"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Event_"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/chats": {
+      "post": {
+        "tags": [
+          "问答与会话"
+        ],
+        "summary": "Create Chat",
+        "operationId": "Q01",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "问答与会话"
+        ],
+        "summary": "List Chats",
+        "operationId": "Q02",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Chat_"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/chats/{chat_id}/turns": {
+      "get": {
+        "tags": [
+          "问答与会话"
+        ],
+        "summary": "Turns",
+        "operationId": "Q03",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Chat Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Turn_"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/chats/{chat_id}": {
+      "delete": {
+        "tags": [
+          "问答与会话"
+        ],
+        "summary": "Remove Chat",
+        "operationId": "Q04",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/ask": {
+      "post": {
+        "tags": [
+          "问答与会话"
+        ],
+        "summary": "Ask",
+        "operationId": "Q05",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/backend__chat__Answer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ask/stream": {
+      "post": {
+        "tags": [
+          "问答与会话"
+        ],
+        "summary": "Stream",
+        "operationId": "Q06",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/documents": {
       "get": {
         "summary": "列出全部文档版本与校验结果",
@@ -4159,7 +5258,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Answer"
+                  "$ref": "#/components/schemas/backend__schemas__Answer"
                 }
               }
             }
@@ -4206,38 +5305,6 @@
         "type": "object",
         "title": "Ack"
       },
-      "Answer": {
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "拒答",
-              "离线原文摘录",
-              "模型生成"
-            ],
-            "title": "Mode"
-          },
-          "answer": {
-            "type": "string",
-            "title": "Answer"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/Source"
-            },
-            "type": "array",
-            "maxItems": 3,
-            "title": "Sources"
-          }
-        },
-        "type": "object",
-        "required": [
-          "mode",
-          "answer",
-          "sources"
-        ],
-        "title": "Answer"
-      },
       "ApiError": {
         "properties": {
           "code": {
@@ -4260,6 +5327,48 @@
           "request_id"
         ],
         "title": "ApiError"
+      },
+      "Ask": {
+        "properties": {
+          "kb_ids": {
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\\x00]+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Kb Ids"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "pattern": "^[^\\x00]+$",
+            "title": "Question"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^\\x00]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kb_ids",
+          "question"
+        ],
+        "title": "Ask"
       },
       "Audit": {
         "properties": {
@@ -4483,6 +5592,149 @@
           "after"
         ],
         "title": "Change"
+      },
+      "Chat": {
+        "properties": {
+          "kb_ids": {
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\\x00]+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Kb Ids"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Title"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kb_ids",
+          "title",
+          "id",
+          "updated_at"
+        ],
+        "title": "Chat"
+      },
+      "Check": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "v": {
+            "type": "integer",
+            "title": "V"
+          },
+          "ledger": {
+            "type": "string",
+            "enum": [
+              "local",
+              "fisco"
+            ],
+            "title": "Ledger"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "rejected",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "file_ok": {
+            "type": "boolean",
+            "title": "File Ok"
+          },
+          "root_ok": {
+            "type": "boolean",
+            "title": "Root Ok"
+          },
+          "metadata_ok": {
+            "type": "boolean",
+            "title": "Metadata Ok"
+          },
+          "issuer_ok": {
+            "type": "boolean",
+            "title": "Issuer Ok"
+          },
+          "approved": {
+            "type": "boolean",
+            "title": "Approved"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "reasons": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "file_mismatch",
+                "chunk_mismatch",
+                "metadata_mismatch",
+                "inactive",
+                "unapproved",
+                "issuer_mismatch",
+                "missing",
+                "chain_unavailable"
+              ]
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "v",
+          "ledger",
+          "status",
+          "eligible",
+          "file_ok",
+          "root_ok",
+          "metadata_ok",
+          "issuer_ok",
+          "approved",
+          "checked_at",
+          "reasons"
+        ],
+        "title": "Check"
       },
       "CreateUser": {
         "properties": {
@@ -4925,6 +6177,66 @@
         ],
         "title": "ErrorDetail"
       },
+      "Event": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "v": {
+            "type": "integer",
+            "title": "V"
+          },
+          "ledger": {
+            "type": "string",
+            "enum": [
+              "local",
+              "fisco"
+            ],
+            "title": "Ledger"
+          },
+          "tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Hash"
+          },
+          "block_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "actor",
+          "occurred_at",
+          "v",
+          "ledger"
+        ],
+        "title": "Event"
+      },
       "ExperimentSource": {
         "properties": {
           "doc_id": {
@@ -5177,6 +6489,34 @@
         ],
         "title": "Network"
       },
+      "NewChat": {
+        "properties": {
+          "kb_ids": {
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[^\\x00]+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Kb Ids"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kb_ids",
+          "title"
+        ],
+        "title": "NewChat"
+      },
       "NewKB": {
         "properties": {
           "name": {
@@ -5347,6 +6687,37 @@
         ],
         "title": "Page[Block]"
       },
+      "Page_Chat_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Chat"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "title": "Page[Chat]"
+      },
       "Page_DocumentVersion_": {
         "properties": {
           "items": {
@@ -5408,6 +6779,37 @@
           "total"
         ],
         "title": "Page[Document]"
+      },
+      "Page_Event_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "title": "Page[Event]"
       },
       "Page_KB_": {
         "properties": {
@@ -5533,6 +6935,37 @@
         ],
         "title": "Page[Run]"
       },
+      "Page_Turn_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "title": "Page[Turn]"
+      },
       "Page_User_": {
         "properties": {
           "items": {
@@ -5613,6 +7046,52 @@
           "chunk_count"
         ],
         "title": "Preview"
+      },
+      "Proof": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "v": {
+            "type": "integer",
+            "title": "V"
+          },
+          "chunk": {
+            "type": "integer",
+            "title": "Chunk"
+          },
+          "leaf": {
+            "type": "string",
+            "title": "Leaf"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/Sibling"
+            },
+            "type": "array",
+            "title": "Path"
+          },
+          "root": {
+            "type": "string",
+            "title": "Root"
+          },
+          "proof_ok": {
+            "type": "boolean",
+            "title": "Proof Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "v",
+          "chunk",
+          "leaf",
+          "path",
+          "root",
+          "proof_ok"
+        ],
+        "title": "Proof"
       },
       "Question": {
         "properties": {
@@ -5956,125 +7435,27 @@
         ],
         "title": "Session"
       },
-      "Source": {
+      "Sibling": {
         "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
-          },
-          "v": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "V",
-            "description": "版本号"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "org": {
-            "type": "string",
-            "title": "Org"
-          },
-          "author": {
-            "type": "string",
-            "title": "Author"
-          },
-          "created": {
-            "type": "string",
-            "title": "Created",
-            "description": "UTC 创建时间 YYYY-MM-DD HH:MM:SS"
-          },
-          "status": {
+          "side": {
             "type": "string",
             "enum": [
-              "pending",
-              "active",
-              "rejected",
-              "expired",
-              "revoked"
+              "left",
+              "right"
             ],
-            "title": "Status"
+            "title": "Side"
           },
-          "reviewer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewer"
-          },
-          "file_hash": {
+          "hash": {
             "type": "string",
-            "title": "File Hash",
-            "description": "登记的文件 SHA-256"
-          },
-          "merkle": {
-            "type": "string",
-            "title": "Merkle",
-            "description": "登记的分块 Merkle 根"
-          },
-          "meta_hash": {
-            "type": "string",
-            "title": "Meta Hash",
-            "description": "登记的标题、部门与发布人摘要"
-          },
-          "actual_hash": {
-            "type": "string",
-            "title": "Actual Hash",
-            "description": "当前文件 SHA-256"
-          },
-          "actual_root": {
-            "type": "string",
-            "title": "Actual Root",
-            "description": "当前分块 Merkle 根"
-          },
-          "valid": {
-            "type": "boolean",
-            "title": "Valid",
-            "description": "三项摘要均一致；可检索还需要 status 为 active"
-          },
-          "chunk": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Chunk",
-            "description": "原文内片段序号，从 1 开始"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "score": {
-            "type": "number",
-            "title": "Score",
-            "description": "检索相关度，非可信概率"
+            "title": "Hash"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "v",
-          "title",
-          "org",
-          "author",
-          "created",
-          "status",
-          "reviewer",
-          "file_hash",
-          "merkle",
-          "meta_hash",
-          "actual_hash",
-          "actual_root",
-          "valid",
-          "chunk",
-          "text",
-          "score"
+          "side",
+          "hash"
         ],
-        "title": "Source"
+        "title": "Sibling"
       },
       "Stats": {
         "properties": {
@@ -6207,6 +7588,29 @@
           "seed"
         ],
         "title": "Trial"
+      },
+      "Turn": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "result": {
+            "$ref": "#/components/schemas/backend__chat__Answer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "result",
+          "created_at"
+        ],
+        "title": "Turn"
       },
       "Tx": {
         "properties": {
@@ -6411,6 +7815,117 @@
         ],
         "title": "Version"
       },
+      "backend__chat__Answer": {
+        "properties": {
+          "answer_id": {
+            "type": "string",
+            "title": "Answer Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "extract",
+              "generated",
+              "refused"
+            ],
+            "title": "Mode"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/backend__chat__Source"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "elapsed_ms": {
+            "type": "integer",
+            "title": "Elapsed Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer_id",
+          "mode",
+          "answer",
+          "sources",
+          "elapsed_ms"
+        ],
+        "title": "Answer"
+      },
+      "backend__chat__Source": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "v": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "V"
+          },
+          "chunk": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Chunk"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "org_name": {
+            "type": "string",
+            "title": "Org Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "ledger": {
+            "type": "string",
+            "enum": [
+              "local",
+              "fisco"
+            ],
+            "title": "Ledger"
+          },
+          "tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "v",
+          "chunk",
+          "title",
+          "org_name",
+          "text",
+          "score",
+          "verified",
+          "ledger"
+        ],
+        "title": "Source"
+      },
       "backend__documents__Document": {
         "properties": {
           "id": {
@@ -6454,6 +7969,38 @@
           "latest_v"
         ],
         "title": "Document"
+      },
+      "backend__schemas__Answer": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "拒答",
+              "离线原文摘录",
+              "模型生成"
+            ],
+            "title": "Mode"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/backend__schemas__Source"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "answer",
+          "sources"
+        ],
+        "title": "Answer"
       },
       "backend__schemas__Document": {
         "properties": {
@@ -6561,6 +8108,126 @@
           "preview"
         ],
         "title": "Document"
+      },
+      "backend__schemas__Source": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
+          },
+          "v": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "V",
+            "description": "版本号"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "org": {
+            "type": "string",
+            "title": "Org"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "description": "UTC 创建时间 YYYY-MM-DD HH:MM:SS"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "rejected",
+              "expired",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "file_hash": {
+            "type": "string",
+            "title": "File Hash",
+            "description": "登记的文件 SHA-256"
+          },
+          "merkle": {
+            "type": "string",
+            "title": "Merkle",
+            "description": "登记的分块 Merkle 根"
+          },
+          "meta_hash": {
+            "type": "string",
+            "title": "Meta Hash",
+            "description": "登记的标题、部门与发布人摘要"
+          },
+          "actual_hash": {
+            "type": "string",
+            "title": "Actual Hash",
+            "description": "当前文件 SHA-256"
+          },
+          "actual_root": {
+            "type": "string",
+            "title": "Actual Root",
+            "description": "当前分块 Merkle 根"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid",
+            "description": "三项摘要均一致；可检索还需要 status 为 active"
+          },
+          "chunk": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Chunk",
+            "description": "原文内片段序号，从 1 开始"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "检索相关度，非可信概率"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "v",
+          "title",
+          "org",
+          "author",
+          "created",
+          "status",
+          "reviewer",
+          "file_hash",
+          "merkle",
+          "meta_hash",
+          "actual_hash",
+          "actual_root",
+          "valid",
+          "chunk",
+          "text",
+          "score"
+        ],
+        "title": "Source"
       }
     },
     "securitySchemes": {

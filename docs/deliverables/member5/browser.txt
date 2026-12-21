@@ -1,0 +1,13 @@
+POST /api/v1/auth/login HTTP/1.1 200 OK
+GET /api/v1/knowledge-bases?enabled=true&page=1&size=100 HTTP/1.1 200 OK
+POST /api/v1/chats HTTP/1.1 200 OK
+POST /api/v1/ask HTTP/1.1 200 OK
+GET /api/v1/chats?page=1&size=100 HTTP/1.1 200 OK
+GET /api/v1/knowledge-bases?enabled=true&page=1&size=100 HTTP/1.1 200 OK
+GET /api/v1/chats/1c23d3de7c624d6195c0d9ed16842121/turns?page=1&size=100 HTTP/1.1 200 OK
+GET /api/v1/chats?page=1&size=100 HTTP/1.1 200 OK
+GET /api/v1/auth/me HTTP/1.1 200 OK
+GET /api/v1/knowledge-bases?enabled=true&page=1&size=100 HTTP/1.1 200 OK
+GET /api/v1/chats/1c23d3de7c624d6195c0d9ed16842121/turns?page=1&size=100 HTTP/1.1 200 OK
+GET /api/v1/chats?page=1&size=100 HTTP/1.1 200 OK
+POST /api/v1/ask HTTP/1.1 200 OK

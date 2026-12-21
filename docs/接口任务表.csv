@@ -9,28 +9,28 @@ A07,P0,选择机构,GET,/api/v1/orgs,1,6、7,,,D3,可联调,tests/test_identity.
 A08,P1,新增机构,POST,/api/v1/orgs,1,7,,,D6–D8,可联调,tests/test_identity.py::Identity::test_orgs,tests/test_identity.py::Identity::test_orgs,
 A09,P1,更名或停用机构,PATCH,/api/v1/orgs/{org_id},1,7,,,D6–D8,可联调,tests/test_identity.py::Identity::test_orgs,tests/test_identity.py::Identity::test_orgs,
 A12,P0,学生注册并登录,POST,/api/v1/auth/register,1,6,,,D3,可联调,tests/test_identity.py::Identity::test_register,tests/test_identity.py::Identity::test_register,
-K01,P0,筛选知识库,GET,/api/v1/knowledge-bases,4,6、7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,
-K02,P0,新建本机构知识库,POST,/api/v1/knowledge-bases,4,7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,
-K03,P0,获取知识库详情与文档数,GET,/api/v1/knowledge-bases/{kb_id},4,6、7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,
-K04,P0,编辑分类或启停,PATCH,/api/v1/knowledge-bases/{kb_id},4,7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,
-K05,P1,删除空知识库,DELETE,/api/v1/knowledge-bases/{kb_id},4,7,,,D6–D8,可联调,tests/test_extras.py::Extras,tests/test_extras.py::Extras,
-D01,P0,检索文档或按待审状态筛选,GET,/api/v1/documents,4,6、7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 模式
-D02,P0,上传并登记首版,POST,/api/v1/documents,4,7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 模式
-D03,P0,按原文档提交新版,POST,/api/v1/documents/{doc_id}/versions,4,7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 模式
-D04,P0,查看全部版本与审核状态,GET,/api/v1/documents/{doc_id}/versions,4,7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 模式
-D05,P0,查看指定版本正文,GET,/api/v1/documents/{doc_id}/versions/{v},4,6、7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 模式
-D06,P1,获取有权读取的原文件,GET,/api/v1/documents/{doc_id}/versions/{v}/file,4,6、7,,,D6–D8,可联调,tests/test_extras.py::Extras,tests/test_extras.py::Extras,
-D07,P1,比较两版条文,GET,/api/v1/documents/{doc_id}/diff,4,7,,,D6–D8,可联调,tests/test_extras.py::Extras,tests/test_extras.py::Extras,
-D08,P0,通过、驳回或废止,POST,/api/v1/documents/{doc_id}/versions/{v}/review,4,7,,,D4,可联调,tests/test_reviews.py::Reviews,tests/test_reviews.py::Reviews,local 模式
-Q01,P1,新建限定库范围的会话,POST,/api/v1/chats,5,6,,,D6–D8,未开发,,,
-Q02,P1,列出自己的会话,GET,/api/v1/chats,5,6,,,D6–D8,未开发,,,
-Q03,P1,加载历史问答与来源快照,GET,/api/v1/chats/{chat_id}/turns,5,6,,,D6–D8,未开发,,,
-Q04,P1,删除自己的会话,DELETE,/api/v1/chats/{chat_id},5,6,,,D6–D8,未开发,,,
-Q05,P0,单轮问答或带会话上下文提问,POST,/api/v1/ask,5,6,,,D4,未开发,,,
-Q06,P1,流式输出回答及最终引用,POST,/api/v1/ask/stream,5,6,,,D6–D8,未开发,,,
-V01,P0,重验文件、分块、身份和有效状态,GET,/api/v1/documents/{doc_id}/versions/{v}/verification,3,6、7,,,D5,未开发,,,
-V02,P0,获取片段的Merkle路径与验证结果,GET,/api/v1/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof,3,6、7,,,D5,未开发,,,
-V03,P0,查询版本的发布、审核与失效时间线,GET,/api/v1/documents/{doc_id}/events,3,6、7,,,D5,未开发,,,
+K01,P0,筛选知识库,GET,/api/v1/knowledge-bases,4,6、7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+K02,P0,新建本机构知识库,POST,/api/v1/knowledge-bases,4,7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+K03,P0,获取知识库详情与文档数,GET,/api/v1/knowledge-bases/{kb_id},4,6、7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+K04,P0,编辑分类或启停,PATCH,/api/v1/knowledge-bases/{kb_id},4,7,,,D3,可联调,tests/test_catalog.py::Catalog,tests/test_catalog.py::Catalog,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+K05,P1,删除空知识库,DELETE,/api/v1/knowledge-bases/{kb_id},4,7,,,D6–D8,可联调,tests/test_extras.py::Extras,tests/test_extras.py::Extras,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+D01,P0,检索文档或按待审状态筛选,GET,/api/v1/documents,4,6、7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+D02,P0,上传并登记首版,POST,/api/v1/documents,4,7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+D03,P0,按原文档提交新版,POST,/api/v1/documents/{doc_id}/versions,4,7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+D04,P0,查看全部版本与审核状态,GET,/api/v1/documents/{doc_id}/versions,4,7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+D05,P0,查看指定版本正文,GET,/api/v1/documents/{doc_id}/versions/{v},4,6、7,,,D4,可联调,tests/test_documents.py::Documents,tests/test_documents.py::Documents,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+D06,P1,获取有权读取的原文件,GET,/api/v1/documents/{doc_id}/versions/{v}/file,4,6、7,,,D6–D8,可联调,tests/test_extras.py::Extras,tests/test_extras.py::Extras,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+D07,P1,比较两版条文,GET,/api/v1/documents/{doc_id}/diff,4,7,,,D6–D8,可联调,tests/test_extras.py::Extras,tests/test_extras.py::Extras,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+D08,P0,通过、驳回或废止,POST,/api/v1/documents/{doc_id}/versions/{v}/review,4,7,,,D4,可联调,tests/test_reviews.py::Reviews,tests/test_reviews.py::Reviews,local 与本机 FISCO 四节点已验收。见 docs/deliverables/member4/integration.md
+Q01,P1,新建限定库范围的会话,POST,/api/v1/chats,5,6,,,D6–D8,可联调,tests/test_qa.py::QA::test_conversations,tests/test_qa.py::QA::test_conversations,学生页首次提问已联调
+Q02,P1,列出自己的会话,GET,/api/v1/chats,5,6,,,D6–D8,可联调,tests/test_qa.py::QA::test_conversations,tests/test_qa.py::QA::test_conversations,本人分页与检索
+Q03,P1,加载历史问答与来源快照,GET,/api/v1/chats/{chat_id}/turns,5,6,,,D6–D8,可联调,tests/test_qa.py::QA::test_conversations,tests/test_qa.py::Integration::test_versions,换版后隐藏失效正文
+Q04,P1,删除自己的会话,DELETE,/api/v1/chats/{chat_id},5,6,,,D6–D8,可联调,tests/test_qa.py::QA::test_conversations,tests/test_qa.py::QA::test_conversations,仅限本人
+Q05,P0,单轮问答或带会话上下文提问,POST,/api/v1/ask,5,6,,,D4,可联调,docs/deliverables/member5/demo.json,tests/test_qa.py::QA::test_tampering,5 号已测本机 BGE 和 Qwen。四节点摘录与交易引用见 docs/deliverables/member4/air-summary.json
+Q06,P1,流式输出回答及最终引用,POST,/api/v1/ask/stream,5,6,,,D6–D8,可联调,tests/test_qa.py::QA::test_failures_and_stream,tests/test_qa.py::Rules::test_disconnect,核对完整答案后分段发送；学生端暂用 Q05
+V01,P0,重验文件、分块、身份和有效状态,GET,/api/v1/documents/{doc_id}/versions/{v}/verification,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_verification,tests/test_verification.py::Verification::test_rollback_and_issuer,本机四节点与知识库同步通过。团队链待接
+V02,P0,获取片段的Merkle路径与验证结果,GET,/api/v1/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_proof,tests/test_proof.py::Merkle::test_invalid_inputs,本机四节点登记根与三段路径一致。篡改验证失败
+V03,P0,查询版本的发布、审核与失效时间线,GET,/api/v1/documents/{doc_id}/events,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_events,tests/test_verification.py::Verification::test_receipt_isolation,本机真实回执与 B04 已核对。见 docs/deliverables/registry/registry.json
 B01,P0,读取链高度、群组和合约地址,GET,/api/v1/chain/overview,2,7,,,D5,可联调,tests/test_chain_api.py::ChainApi::test_overview | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_local_disabled | docs/deliverables/chain/result.json,真链概览和全停 503 通过，待管理端验收
 B02,P1,读取节点状态与拓扑,GET,/api/v1/chain/nodes,2,7,,,D6–D8,可联调,tests/test_chain_api.py::ChainApi::test_nodes_partial_outage | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_auth_first | docs/deliverables/chain/result.json,在线 4→3→0→4 已实测，待管理端验收
 B03,P1,按高度查询区块或浏览最新区块,GET,/api/v1/chain/blocks,2,7,,,D6–D8,可联调,tests/test_chain_api.py::ChainApi::test_blocks | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_bad_parameters | docs/deliverables/chain/result.json,部署区块和恢复后哈希一致，待管理端验收

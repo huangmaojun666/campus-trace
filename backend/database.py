@@ -28,6 +28,17 @@ CREATE TABLE IF NOT EXISTS registry(
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_active ON registry(id) WHERE status='active';
 CREATE UNIQUE INDEX IF NOT EXISTS one_pending ON registry(id) WHERE status='pending';
+CREATE TABLE IF NOT EXISTS version_events(
+    seq BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id TEXT NOT NULL, v INTEGER NOT NULL, actor TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('pending','active','rejected','expired','revoked')),
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    ledger TEXT NOT NULL DEFAULT 'local', tx_hash TEXT, block_number BIGINT, contract TEXT,
+    CHECK ((ledger='local' AND tx_hash IS NULL AND block_number IS NULL AND contract IS NULL)
+        OR (ledger='fisco' AND tx_hash IS NOT NULL AND block_number IS NOT NULL AND contract IS NOT NULL)),
+    UNIQUE(id,v,state,ledger), FOREIGN KEY(id,v) REFERENCES registry(id,v) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS version_history ON version_events(id,ledger,occurred_at DESC,seq DESC);
 -- 身份迁移会回填 org_id，触发延迟外键检查。先完成 docs 的列变更。
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS filename text;
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS media_type text;
@@ -39,7 +50,8 @@ ALTER TABLE docs ADD COLUMN IF NOT EXISTS tx_hash text;
 
 @contextmanager
 def connection(snapshot=False):
-    with psycopg.connect(row_factory=dict_row, connect_timeout=6) as db:
+    # v1 的会话、轮次与审计时间统一返回 UTC，不依赖数据库宿主机时区。
+    with psycopg.connect(row_factory=dict_row, connect_timeout=6, options="-c timezone=UTC") as db:
         if snapshot:
             db.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
         name = os.environ.get("CAMPUS_TEST_SCHEMA")
@@ -141,12 +153,68 @@ def initialize_catalog(db):
                       DEFERRABLE INITIALLY DEFERRED""")
 
 
+def check_ledger_binding(db, *, startup=False):
+    """一个 schema 只对应一个真实链部署，避免切换模式后误用镜像。"""
+    mode = os.getenv("LEDGER_MODE", "local")
+    binding = db.execute("SELECT * FROM ledger_binding").fetchone()
+    if mode == "local" and not binding:
+        return
+    if mode == "fisco":
+        target = (os.getenv("FISCO_CHAIN_ID", "chain0"), os.getenv("FISCO_GROUP_ID", "group0"),
+                  os.environ["FISCO_CONTRACT"].lower())
+        if binding and target == (binding["chain_id"], binding["group_id"], binding["contract"]):
+            return
+        if not binding and startup and not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
+            db.execute("INSERT INTO ledger_binding(chain_id,group_id,contract) VALUES(%s,%s,%s)", target)
+            return
+    raise RuntimeError("数据库与账本配置不匹配，请使用该合约独立的数据库或 schema")
+
+
+QA_SCHEMA = """
+CREATE TABLE IF NOT EXISTS chats(
+    id text PRIMARY KEY, owner_id text NOT NULL REFERENCES users(id),
+    title text NOT NULL, kb_ids text[] NOT NULL CHECK(cardinality(kb_ids)>0),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS chats_owner ON chats(owner_id,updated_at DESC,id);
+CREATE TABLE IF NOT EXISTS chat_turns(
+    seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    chat_id text NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+    question text NOT NULL, result jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS turns_chat ON chat_turns(chat_id,seq);
+"""
+
+VECTOR_SCHEMA = """
+CREATE TABLE IF NOT EXISTS chunk_vectors(
+    doc_id text NOT NULL, v int NOT NULL, chunk int NOT NULL CHECK(chunk>0),
+    model text NOT NULL, revision text NOT NULL, dim int NOT NULL,
+    content_hash text NOT NULL, embedding public.vector NOT NULL,
+    PRIMARY KEY(model,revision,dim,doc_id,v,chunk),
+    FOREIGN KEY(doc_id,v) REFERENCES docs(id,v) ON DELETE CASCADE,
+    CHECK(public.vector_dims(embedding)=dim)
+);
+"""
+
+
 def initialize():
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(82272419)")
         db.execute(SCHEMA)
+        db.execute("""CREATE TABLE IF NOT EXISTS ledger_binding(
+            singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+            chain_id text NOT NULL, group_id text NOT NULL, contract text NOT NULL)""")
         if not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
             if not os.environ.get("CAMPUS_TEST_SCHEMA") and LEGACY.is_file():
                 import_legacy(db, LEGACY)
         initialize_identity(db)
         initialize_catalog(db)
+        check_ledger_binding(db, startup=True)
+        db.execute(QA_SCHEMA)
+        # 临时 schema 的 search_path 不含 public，共享扩展但不共享数据表。
+        if db.execute("SELECT 1 FROM pg_available_extensions WHERE name='vector'").fetchone():
+            db.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+            db.execute(VECTOR_SCHEMA)
+        elif os.getenv("EMBEDDING_BASE_URL"):
+            raise RuntimeError("已启用中文向量检索，请先安装 pgvector")

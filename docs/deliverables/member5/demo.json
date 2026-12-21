@@ -1,0 +1,269 @@
+{
+  "kb_id": "9fff32c92f764038bea2b580967a1028",
+  "doc_id": "ed24bf683baf42478cecd65801e4c60f",
+  "ledger": "local",
+  "index": [
+    {
+      "written": 3,
+      "total": 3
+    },
+    {
+      "written": 0,
+      "total": 3
+    },
+    {
+      "written": 3,
+      "total": 6
+    }
+  ],
+  "answers": [
+    {
+      "label": "摘录",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "奖学金申请成绩排名上限是多少？"
+      },
+      "status": 200,
+      "response": {
+        "answer_id": "148921076a9e4b97a3186729626fcad2",
+        "mode": "extract",
+        "answer": "[1] 校级奖学金申请条件包括学年成绩排名位于专业前 10%，且本学年无纪律处分。",
+        "sources": [
+          {
+            "doc_id": "ed24bf683baf42478cecd65801e4c60f",
+            "v": 1,
+            "chunk": 1,
+            "title": "校级奖学金评审办法",
+            "org_name": "学生处",
+            "text": "校级奖学金申请条件包括学年成绩排名位于专业前 10%，且本学年无纪律处分。",
+            "score": 0.991935,
+            "verified": true,
+            "ledger": "local"
+          }
+        ],
+        "elapsed_ms": 1804
+      }
+    },
+    {
+      "label": "首版",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "奖学金申请成绩排名上限是多少？",
+        "chat_id": "adb501e6331944e0889deb157c52b3f0"
+      },
+      "status": 200,
+      "response": {
+        "answer_id": "3a91ae5a0a4b4a819163bf5ab4786ce7",
+        "mode": "generated",
+        "answer": "学年成绩排名位于专业前 10%[1]",
+        "sources": [
+          {
+            "doc_id": "ed24bf683baf42478cecd65801e4c60f",
+            "v": 1,
+            "chunk": 1,
+            "title": "校级奖学金评审办法",
+            "org_name": "学生处",
+            "text": "校级奖学金申请条件包括学年成绩排名位于专业前 10%，且本学年无纪律处分。",
+            "score": 0.991935,
+            "verified": true,
+            "ledger": "local"
+          }
+        ],
+        "elapsed_ms": 4530
+      }
+    },
+    {
+      "label": "段号定位",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "申请材料交到哪里？"
+      },
+      "status": 200,
+      "response": {
+        "answer_id": "73f16c42d2284a17bb66ac6064e2fffd",
+        "mode": "generated",
+        "answer": "学生处[1]",
+        "sources": [
+          {
+            "doc_id": "ed24bf683baf42478cecd65801e4c60f",
+            "v": 1,
+            "chunk": 3,
+            "title": "校级奖学金评审办法",
+            "org_name": "学生处",
+            "text": "申请材料交至学生处。",
+            "score": 1.0,
+            "verified": true,
+            "ledger": "local"
+          }
+        ],
+        "elapsed_ms": 3256
+      }
+    },
+    {
+      "label": "无依据",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "奖学金申请截止日期是哪天？"
+      },
+      "status": 200,
+      "response": {
+        "answer_id": "1c152881aaa644f193bb6a34c38a61f7",
+        "mode": "refused",
+        "answer": "没有找到足以回答该问题的有效条文。",
+        "sources": [],
+        "elapsed_ms": 1256
+      }
+    },
+    {
+      "label": "模型配置故障注入",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "奖学金申请成绩排名上限是多少？"
+      },
+      "status": 502,
+      "response": {
+        "code": "MODEL_ERROR",
+        "message": "模型调用或回答引用校验失败",
+        "request_id": "0ffa05ca5f5d4c10af878eb5c8b8bdf4"
+      }
+    },
+    {
+      "label": "链适配器缺失故障注入",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "奖学金申请成绩排名上限是多少？"
+      },
+      "status": 503,
+      "response": {
+        "code": "SERVICE_UNAVAILABLE",
+        "message": "核验或嵌入服务暂不可用",
+        "request_id": "882e3dec422940e8be862a694151fab2"
+      }
+    },
+    {
+      "label": "新版待审",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "奖学金申请成绩排名上限是多少？"
+      },
+      "status": 200,
+      "response": {
+        "answer_id": "ca497b28fa9f4a13b11835d7033c0872",
+        "mode": "generated",
+        "answer": "学年成绩排名位于专业前 10%[1]",
+        "sources": [
+          {
+            "doc_id": "ed24bf683baf42478cecd65801e4c60f",
+            "v": 1,
+            "chunk": 1,
+            "title": "校级奖学金评审办法",
+            "org_name": "学生处",
+            "text": "校级奖学金申请条件包括学年成绩排名位于专业前 10%，且本学年无纪律处分。",
+            "score": 0.991935,
+            "verified": true,
+            "ledger": "local"
+          }
+        ],
+        "elapsed_ms": 3498
+      }
+    },
+    {
+      "label": "新版生效",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "奖学金申请成绩排名上限是多少？",
+        "chat_id": "adb501e6331944e0889deb157c52b3f0"
+      },
+      "status": 200,
+      "response": {
+        "answer_id": "842b2f43c7fd4ae1821d9148e5253a6b",
+        "mode": "generated",
+        "answer": "学年成绩排名位于专业前 8%[1]",
+        "sources": [
+          {
+            "doc_id": "ed24bf683baf42478cecd65801e4c60f",
+            "v": 2,
+            "chunk": 1,
+            "title": "校级奖学金评审办法",
+            "org_name": "学生处",
+            "text": "校级奖学金申请条件包括学年成绩排名位于专业前 8%，且本学年无纪律处分。",
+            "score": 0.991935,
+            "verified": true,
+            "ledger": "local"
+          }
+        ],
+        "elapsed_ms": 3344
+      }
+    },
+    {
+      "label": "换版后追问",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "那现在呢？",
+        "chat_id": "adb501e6331944e0889deb157c52b3f0"
+      },
+      "status": 200,
+      "response": {
+        "answer_id": "98a5d0df90ae4932b3eed65546d92c59",
+        "mode": "generated",
+        "answer": "学年成绩排名位于专业前 8%[1]",
+        "sources": [
+          {
+            "doc_id": "ed24bf683baf42478cecd65801e4c60f",
+            "v": 2,
+            "chunk": 1,
+            "title": "校级奖学金评审办法",
+            "org_name": "学生处",
+            "text": "校级奖学金申请条件包括学年成绩排名位于专业前 8%，且本学年无纪律处分。",
+            "score": 0.991935,
+            "verified": true,
+            "ledger": "local"
+          }
+        ],
+        "elapsed_ms": 3530
+      }
+    },
+    {
+      "label": "片段被改为90%",
+      "request": {
+        "kb_ids": [
+          "9fff32c92f764038bea2b580967a1028"
+        ],
+        "question": "奖学金申请成绩排名上限是多少？"
+      },
+      "status": 200,
+      "response": {
+        "answer_id": "5df33ffc86064286a5d165434cd483d2",
+        "mode": "refused",
+        "answer": "没有找到足以回答该问题的有效条文。",
+        "sources": [],
+        "elapsed_ms": 353
+      }
+    }
+  ],
+  "embedding": [
+    "BAAI/bge-small-zh-v1.5",
+    "7999e1d3359715c523056ef9478215996d62a620",
+    512
+  ],
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "history_hidden": true
+}

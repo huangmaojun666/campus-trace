@@ -1,0 +1,232 @@
+[
+  {
+    "group": "central",
+    "top_k": 3,
+    "seed": 42,
+    "request_id": "580ea8a2f7d14f318311bdad84a2a479",
+    "model": "extract",
+    "ledger": "local",
+    "error": null,
+    "retrieved": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "chunk": 1,
+        "text": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+        "keyword": 0.534522,
+        "semantic": 0.601706,
+        "score": 1.0,
+        "keyword_rank": 1,
+        "semantic_rank": 1,
+        "checked": true
+      }
+    ],
+    "context": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "chunk": 1,
+        "text": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+        "title": "实验室开放管理办法",
+        "org_name": "计算机学院",
+        "score": 1.0,
+        "verified": true,
+        "ledger": "local"
+      }
+    ],
+    "checks": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "reasons": [],
+        "eligible": true
+      }
+    ],
+    "verify_ms": 12.624,
+    "encoder": [
+      "BAAI/bge-small-zh-v1.5",
+      "7999e1d3359715c523056ef9478215996d62a620",
+      512
+    ],
+    "checked_bad": 0,
+    "detected_bad": 0,
+    "answer": "[1] 实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+    "mode": "extract",
+    "refused": false,
+    "citations": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "chunk": 1,
+        "text": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+        "title": "实验室开放管理办法",
+        "org_name": "计算机学院",
+        "score": 1.0,
+        "verified": true,
+        "ledger": "local"
+      }
+    ],
+    "citation_count": 1,
+    "tx_hash": [],
+    "latency_ms": 1757.582,
+    "question": "实验室开放时间是什么？"
+  },
+  {
+    "group": "central",
+    "top_k": 3,
+    "seed": 42,
+    "request_id": "e5ea54d5f19d417781cc7f5f463532fb",
+    "model": "extract",
+    "ledger": "local",
+    "error": null,
+    "retrieved": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "chunk": 1,
+        "text": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+        "keyword": 0.267261,
+        "semantic": 0.524705,
+        "score": 1.0,
+        "keyword_rank": 1,
+        "semantic_rank": 1,
+        "excluded": [
+          "subject"
+        ]
+      }
+    ],
+    "context": [],
+    "checks": [],
+    "verify_ms": 0.0,
+    "encoder": [
+      "BAAI/bge-small-zh-v1.5",
+      "7999e1d3359715c523056ef9478215996d62a620",
+      512
+    ],
+    "checked_bad": 0,
+    "detected_bad": 0,
+    "answer": "没有找到足以回答该问题的有效条文。",
+    "mode": "refused",
+    "refused": true,
+    "citations": [],
+    "citation_count": 0,
+    "tx_hash": [],
+    "latency_ms": 771.528,
+    "question": "自习室开放时间是什么？"
+  },
+  {
+    "group": "central",
+    "top_k": 3,
+    "seed": 42,
+    "request_id": "898f44100e7f44fba4c77dd01c4e1d56",
+    "model": "extract",
+    "ledger": "local",
+    "error": null,
+    "retrieved": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "chunk": 1,
+        "text": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+        "keyword": 0.311805,
+        "semantic": 0.436326,
+        "score": 1.0,
+        "keyword_rank": 1,
+        "semantic_rank": 1,
+        "excluded": [
+          "attribute"
+        ]
+      }
+    ],
+    "context": [],
+    "checks": [],
+    "verify_ms": 0.0,
+    "encoder": [
+      "BAAI/bge-small-zh-v1.5",
+      "7999e1d3359715c523056ef9478215996d62a620",
+      512
+    ],
+    "checked_bad": 0,
+    "detected_bad": 0,
+    "answer": "没有找到足以回答该问题的有效条文。",
+    "mode": "refused",
+    "refused": true,
+    "citations": [],
+    "citation_count": 0,
+    "tx_hash": [],
+    "latency_ms": 728.872,
+    "question": "实验室允许携带饮料吗？"
+  },
+  {
+    "group": "central",
+    "top_k": 3,
+    "seed": 42,
+    "request_id": "90a3635879534d39b6edcc9d8807a0c4",
+    "model": "extract",
+    "ledger": "local",
+    "error": null,
+    "retrieved": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "chunk": 1,
+        "text": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+        "keyword": 0.422577,
+        "semantic": 0.650833,
+        "score": 1.0,
+        "keyword_rank": 1,
+        "semantic_rank": 1,
+        "checked": true
+      }
+    ],
+    "context": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "chunk": 1,
+        "text": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+        "title": "实验室开放管理办法",
+        "org_name": "计算机学院",
+        "score": 1.0,
+        "verified": true,
+        "ledger": "local"
+      }
+    ],
+    "checks": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "reasons": [],
+        "eligible": true
+      }
+    ],
+    "verify_ms": 1.205,
+    "encoder": [
+      "BAAI/bge-small-zh-v1.5",
+      "7999e1d3359715c523056ef9478215996d62a620",
+      512
+    ],
+    "checked_bad": 0,
+    "detected_bad": 0,
+    "answer": "[1] 实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+    "mode": "extract",
+    "refused": false,
+    "citations": [
+      {
+        "doc_id": "303ed56cff3743bdb5b93e7efd80769f",
+        "v": 1,
+        "chunk": 1,
+        "text": "实验室开放时间为工作日 8:30 至 17:30，进入实验室需携带校园卡。",
+        "title": "实验室开放管理办法",
+        "org_name": "计算机学院",
+        "score": 1.0,
+        "verified": true,
+        "ledger": "local"
+      }
+    ],
+    "citation_count": 1,
+    "tx_hash": [],
+    "latency_ms": 745.352,
+    "question": "实验场所的开放时段是几点？"
+  }
+]

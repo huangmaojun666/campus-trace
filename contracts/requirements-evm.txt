@@ -1,0 +1,4 @@
+# Isolated, offline contract execution only. Not an app dependency.
+web3==7.16.0
+eth-tester==0.13.0b1
+py-evm==0.12.1b1

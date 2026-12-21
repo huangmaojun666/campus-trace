@@ -1,0 +1,183 @@
+{
+  "check_v1": {
+    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "v": 1,
+    "ledger": "local",
+    "status": "active",
+    "eligible": true,
+    "file_ok": true,
+    "root_ok": true,
+    "metadata_ok": true,
+    "issuer_ok": true,
+    "approved": true,
+    "checked_at": "2026-12-17T13:40:30.172006Z",
+    "reasons": []
+  },
+  "proof_v1": {
+    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "v": 1,
+    "chunk": 2,
+    "leaf": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5",
+    "path": [
+      {
+        "side": "left",
+        "hash": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97"
+      },
+      {
+        "side": "right",
+        "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+      }
+    ],
+    "root": "bb251da9b80bdf62b75a1116bddfd5cc9435ac0ae7f7025f4efa7023209c9139",
+    "proof_ok": true
+  },
+  "pending_v2": {
+    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "v": 2,
+    "ledger": "local",
+    "status": "pending",
+    "eligible": false,
+    "file_ok": true,
+    "root_ok": true,
+    "metadata_ok": true,
+    "issuer_ok": true,
+    "approved": false,
+    "checked_at": "2026-12-17T13:40:30.252280Z",
+    "reasons": [
+      "unapproved",
+      "inactive"
+    ]
+  },
+  "check_v2": {
+    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "v": 2,
+    "ledger": "local",
+    "status": "active",
+    "eligible": true,
+    "file_ok": true,
+    "root_ok": true,
+    "metadata_ok": true,
+    "issuer_ok": true,
+    "approved": true,
+    "checked_at": "2026-12-17T13:40:30.306641Z",
+    "reasons": []
+  },
+  "proof_v2": {
+    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "v": 2,
+    "chunk": 2,
+    "leaf": "ff899ed6a705960b0f1ca1a1e4f33b90933c44ea33bf3ae161b009350470198f",
+    "path": [
+      {
+        "side": "left",
+        "hash": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97"
+      },
+      {
+        "side": "right",
+        "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+      }
+    ],
+    "root": "82707be4b5f3ff165322a295a6145a4597a001e40e3efcc3c048f4aa40878591",
+    "proof_ok": true
+  },
+  "events": {
+    "items": [
+      {
+        "action": "通过",
+        "actor": "审核员",
+        "occurred_at": "2026-12-17T13:40:30.278478Z",
+        "v": 2,
+        "ledger": "local"
+      },
+      {
+        "action": "已替换",
+        "actor": "审核员",
+        "occurred_at": "2026-12-17T13:40:30.277736Z",
+        "v": 1,
+        "ledger": "local"
+      },
+      {
+        "action": "登记",
+        "actor": "发布员",
+        "occurred_at": "2026-12-17T13:40:30.220841Z",
+        "v": 2,
+        "ledger": "local"
+      },
+      {
+        "action": "通过",
+        "actor": "审核员",
+        "occurred_at": "2026-12-17T13:40:30.143143Z",
+        "v": 1,
+        "ledger": "local"
+      },
+      {
+        "action": "登记",
+        "actor": "发布员",
+        "occurred_at": "2026-12-17T13:40:30.111436Z",
+        "v": 1,
+        "ledger": "local"
+      }
+    ],
+    "page": 1,
+    "size": 20,
+    "total": 5
+  },
+  "expired_v1": {
+    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "v": 1,
+    "ledger": "local",
+    "status": "expired",
+    "eligible": false,
+    "file_ok": true,
+    "root_ok": true,
+    "metadata_ok": true,
+    "issuer_ok": true,
+    "approved": true,
+    "checked_at": "2026-12-17T13:40:30.377164Z",
+    "reasons": [
+      "inactive"
+    ]
+  },
+  "simulated_outage": {
+    "status": 503,
+    "body": {
+      "code": "SERVICE_UNAVAILABLE",
+      "message": "账本暂不可用，无法核验",
+      "request_id": "07b7c08556634a2695a483d8f42d939c"
+    }
+  },
+  "changed": {
+    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "v": 2,
+    "ledger": "local",
+    "status": "active",
+    "eligible": false,
+    "file_ok": true,
+    "root_ok": false,
+    "metadata_ok": true,
+    "issuer_ok": true,
+    "approved": true,
+    "checked_at": "2026-12-17T13:40:30.435095Z",
+    "reasons": [
+      "chunk_mismatch"
+    ]
+  },
+  "changed_proof": {
+    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "v": 2,
+    "chunk": 2,
+    "leaf": "1f15189cc03340d5b5a72db8fd0be7861036231d6518006cb16d85d54364fbd1",
+    "path": [
+      {
+        "side": "left",
+        "hash": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97"
+      },
+      {
+        "side": "right",
+        "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+      }
+    ],
+    "root": "82707be4b5f3ff165322a295a6145a4597a001e40e3efcc3c048f4aa40878591",
+    "proof_ok": false
+  }
+}
