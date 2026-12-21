@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from .auth import Input, User, Page, audit, current_user, paginate, pagination, require_org, require_role
 from .catalog import owned_base, verified, student_verified
+from .checks import ISSUER_JOIN
 from .database import connection
 from .document_files import read_upload
 from .ledger import LocalLedger
@@ -65,7 +66,8 @@ class Preview(BaseModel):
 
 JOINS = """ FROM docs d JOIN documents m ON d.id=m.id
     JOIN knowledge_bases k ON k.id=m.kb_id JOIN orgs o ON o.id=m.org_id
-    JOIN registry r ON (r.id,r.v)=(d.id,d.v) LEFT JOIN users pub ON pub.id=d.author_id """
+    JOIN registry r ON (r.id,r.v)=(d.id,d.v)
+    """ + ISSUER_JOIN
 WITH_REVIEW = JOINS + """LEFT JOIN LATERAL (
     SELECT reviewer_id,reviewed_at,comment FROM reviews WHERE doc_id=d.id AND v=d.v
     ORDER BY seq DESC LIMIT 1) last_review ON true """
@@ -90,7 +92,7 @@ def lookup(db, user, doc_id, v):
     if row:
         if user.role == "student":
             if (row["org_enabled"] and row["kb_enabled"] and row["status"] == "active"
-                    and row["sync"] == "confirmed" and student_verified(row)):
+                    and row["sync"] == "confirmed" and student_verified(db, row)):
                 return row
         elif user.role == "admin" or row["org_id"] == user.org_id:
             return row
@@ -120,13 +122,13 @@ def list_documents(kb_id: str = "", q: str = "", org_id: str = "", status: Statu
             result = dict(page=page, size=size, items=[], total=0)
             if status and status != "active":
                 return result
-            query = f"SELECT {FIELDS},d.raw,d.chunks" + JOINS + where + """
+            query = f"SELECT {FIELDS},d.raw,d.chunks,d.filename" + JOINS + where + """
                 AND k.enabled AND o.enabled AND r.status='active' AND d.sync='confirmed' ORDER BY d.seq DESC"""
             # 先验证再分页，避免泄露无权查看的版本号及总数。
             with db.cursor(name="student_docs") as cursor:
                 cursor.execute(query, args)
                 for row in cursor:
-                    if student_verified(row):
+                    if student_verified(db, row):
                         if (page-1)*size <= result["total"] < page*size:
                             result["items"].append(dict(row, latest_v=row["v"], active_v=row["v"]))
                         result["total"] += 1

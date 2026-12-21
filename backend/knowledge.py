@@ -3,11 +3,10 @@ import math
 import re
 from collections import Counter
 from io import BytesIO
-from .proof import root
-
 from zipfile import ZipFile
 
 from defusedxml.ElementTree import fromstring
+from .proof import root
 
 LIMIT = 2 * 1024 * 1024
 TYPES = {

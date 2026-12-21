@@ -2,6 +2,10 @@
 from datetime import datetime, timezone
 from .ledger import commitment
 
+# D、K、Q、V 与旧版查询必须使用同一套发布身份映射。
+ISSUER_JOIN = """ LEFT JOIN users pub ON pub.id=d.author_id AND pub.org_id=d.org_id
+                  AND pub.username=d.author AND pub.enabled AND pub.role='publisher' """
+
 
 def evaluate(row, ledger):
     record = ledger.read(row["id"], row["v"])

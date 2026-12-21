@@ -7,19 +7,25 @@ import httpx
 
 from .embeddings import Encoder, chunks, semantic_scores
 from .knowledge import similarity
-from .ledger import commitment
+from .checks import ISSUER_JOIN
+from .ledger import commitment, LocalLedger
 
 
 class VerificationUnavailable(Exception):
     pass
 
 
-def versions(db, kb_ids):
-    # A 组也使用同一个候选池。这里不读登记表，不对历史版本预先判分。
-    return db.execute("""SELECT d.*, m.kb_id FROM docs d
+SOURCE_QUERY = """SELECT d.*, m.kb_id, pub.account AS issuer_account,
+        k.enabled AS kb_enabled, o.enabled AS org_enabled FROM docs d
         JOIN documents m ON (d.id,d.org_id)=(m.id,m.org_id)
         JOIN knowledge_bases k ON (k.id,k.org_id)=(m.kb_id,m.org_id)
         JOIN orgs o ON o.id=m.org_id
+        """ + ISSUER_JOIN
+
+
+def versions(db, kb_ids):
+    # A 组也使用同一个候选池。这里不读登记表，不对历史版本预先判分。
+    return db.execute(SOURCE_QUERY + """
         WHERE k.enabled AND o.enabled AND m.kb_id=ANY(%s) ORDER BY d.seq DESC""",
         (kb_ids,)).fetchall()
 
@@ -44,6 +50,10 @@ def local_check(db, row):
     issuer = bool(row["author"]) and (not row["author_id"] or
         (reg["publisher"] == row["author"] and reg["publisher_org"] == row["org_id"]))
     approved = bool(reg["reviewer"]) and reg["reviewer"] != row["author"]
+    if row["author_id"]:
+        valid_publisher, valid_reviewer = LocalLedger(db).identities(row, reg)
+        issuer = issuer and valid_publisher
+        approved = approved and valid_reviewer
     if row["filename"] is not None:  # D02/D03 具备独立的结构化审核日志
         issuer = issuer and bool(row["author_id"])
         approved = (approved and reg["action"] == "approve" and
@@ -173,6 +183,9 @@ def select(db, rows, question, *, history=(), top_k=3, group="central", verifier
     blocked = 0
     if group == "plain" and not experiment:
         raise ValueError("普通 RAG 只允许在隔离实验入口运行")
+    if not experiment:
+        # 尚未登记的换版可能查不到链记录，不能阻塞旧版或送往嵌入服务。
+        rows = [row for row in rows if row["sync"] == "confirmed"]
     # 业务流中，未通过校验的段落也不能外发给嵌入服务。隔离实验要保留异常候选。
     if encoder and not experiment:
         before = perf_counter()

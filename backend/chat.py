@@ -18,7 +18,7 @@ from . import rag
 from .auth import Ack, Input, Page, User, current_user, paginate, pagination
 from .database import connection
 from .embeddings import chunks
-from .retrieval import VerificationUnavailable, select, verify, versions
+from .retrieval import SOURCE_QUERY, VerificationUnavailable, select, verify, versions
 from .schemas import ApiError
 
 router = APIRouter(tags=["问答与会话"])
@@ -133,7 +133,7 @@ def current_sources(db, ids, results, verifier):
     keys = {(s["doc_id"], s["v"]) for result in results for s in result["sources"]}
     if not keys:
         return {}
-    rows = db.execute("""SELECT d.* FROM docs d JOIN documents m ON d.id=m.id
+    rows = db.execute(SOURCE_QUERY + """
         JOIN unnest(%s::text[],%s::int[]) AS scope(id,v) ON (d.id,d.v)=(scope.id,scope.v)
         WHERE m.kb_id=ANY(%s) AND d.sync='confirmed'""",
         ([k[0] for k in keys], [k[1] for k in keys], list(ids)))

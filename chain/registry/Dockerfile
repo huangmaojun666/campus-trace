@@ -1,5 +1,8 @@
 FROM python:3.13-slim
-RUN apt-get update && apt-get install -y --no-install-recommends openssl procps gawk libgomp1 uuid-runtime && rm -rf /var/lib/apt/lists/*
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::Retries=3 update \
+    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends openssl procps gawk libgomp1 uuid-runtime \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt ./
 COPY chain/registry/requirements.txt /tmp/registry.txt

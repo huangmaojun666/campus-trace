@@ -90,6 +90,24 @@ def workflow(http, report):
 
     kb = request("publisher", "/api/v1/knowledge-bases", "POST",
                  json=dict(name="联调库", category="规章", org_id="student-office"))["id"]
+    bases = "/api/v1/knowledge-bases"
+    assert request("student", bases)["items"][0]["id"] == kb
+    empty = request("publisher", bases, "POST",
+                    json=dict(name="空库", category="规章", org_id="student-office"))["id"]
+    assert not request("publisher", bases + "/" + empty, "PATCH", json={"enabled": False})["enabled"]
+    assert request("admin", bases + "/" + empty, "DELETE")["ok"]
+    chats = "/api/v1/chats"
+    chat = request("student", chats, "POST", json=dict(title="联调", kb_ids=[kb]))["id"]
+    assert request("student", chats)["items"][0]["id"] == chat
+    query = dict(kb_ids=[kb], question="学年成绩排名专业前")
+
+    def ask_v1(v, expected, tx_hash):
+        answer = request("student", "/api/v1/ask", "POST", json=dict(query, chat_id=chat))
+        sources = answer["sources"]
+        assert answer["mode"] == "extract" and expected in answer["answer"] and sources
+        assert all(s["v"] == v and s["doc_id"] == key and s["verified"]
+                   and s["ledger"] == "fisco" and s["tx_hash"] == tx_hash for s in sources)
+        return sources[0]
 
     def upload(raw, title):
         row = request("publisher", DOCS, "POST", data=dict(kb_id=kb, title=title),
@@ -115,16 +133,35 @@ def workflow(http, report):
         "registration", None, document_id(key), 1, 1)
     assert recovered and recovered.tx_hash == reg
     report["recovered_registration"] = recovered.tx_hash
-    decide(key, 1, "approve")
+    first_tx = decide(key, 1, "approve")
     assert request("student", v1 + "/verification")["eligible"]
     row = request("publisher", base + "/versions", "POST", data=dict(base_v=1),
                   files={"file": ("policy.txt", raw.replace(b"10%", b"8%"))})
+    report["Q05"] = {"processing": ask_v1(1, "10%", first_tx)}
     confirm(row, "register")
+    report["Q05"]["pending"] = ask_v1(1, "10%", first_tx)
     assert request("student", v1 + "/verification")["eligible"]
     request("student", v2 + "/verification", status=404)
     before = ask()
     assert before and "10%" in before[0]["text"] and all(hit["v"] == 1 for hit in before)
     tx = decide(key, 2, "approve")
+    report["Q05"]["approved"] = ask_v1(2, "8%", tx)
+    history = request("student", f"{chats}/{chat}/turns")["items"]
+    assert len(history) == 3 and history[-1]["result"]["sources"][0]["tx_hash"] == tx
+    for turn in history[:-1]:
+        assert "10%" not in turn["result"]["answer"]
+        assert all(not s["text"] and not s["verified"] for s in turn["result"]["sources"])
+    stream = http.post("/api/v1/ask/stream", json=query, headers=headers["student"])
+    assert stream.status_code == 200 and "event: done" in stream.text and tx in stream.text
+    assert request("student", f"{chats}/{chat}", "DELETE")["ok"]
+    assert request("reviewer", base + "/versions")["total"] == 2
+    changes = request("reviewer", base + "/diff", params=dict(from_v=1, to_v=2))["changes"]
+    assert len(changes) == 1 and changes[0]["line"] == 2 and "8%" in changes[0]["after"]
+    download = http.get(v2 + "/file", headers=headers["student"])
+    assert download.status_code == 200 and download.content == raw.replace(b"10%", b"8%")
+    request("admin", bases + "/" + kb, "DELETE", status=409)
+    report["workflow"] = dict(diff=changes, download_bytes=len(download.content),
+                              redacted_turns=len(history)-1, stream_verified=True)
     report["replacement"] = compare(contract, tx, key, [1, 2])
     pair = report["replacement"]["node0"]
     assert [r["status"] for r in pair["records"]] == ["expired", "active"] and pair["active"] == 2
@@ -176,6 +213,9 @@ def workflow(http, report):
     proof = request("publisher", v2 + "/chunks/2/proof")
     assert changed["file_ok"] and changed["reasons"] == ["chunk_mismatch"] and not proof["proof_ok"]
     assert not ask() and not request("student", DOCS)["items"]
+    denied = request("student", "/api/v1/ask", "POST", json=query)
+    assert denied["mode"] == "refused" and not denied["sources"]
+    report["Q05"]["tampered"] = denied["mode"]
     request("student", v2, status=404)
     report["tampering"] = dict(check=changed, proof_ok=proof["proof_ok"], student_sources=[])
     with connection() as db:
@@ -185,6 +225,8 @@ def workflow(http, report):
         for path in (v2 + "/verification", v2 + "/chunks/1/proof", DOCS, CHAIN + "/overview"):
             request("student", path, status=503)
         request("student", "/api/ask", "POST", status=503, json={"question": "学年成绩排名专业前"})
+        request("student", "/api/v1/ask", "POST", status=503, json=query)
+        request("student", "/api/v1/ask/stream", "POST", status=503, json=query)
         report["missing_cert_status"] = 503
 
     other, _ = upload(b"first", "废止样例")
@@ -216,7 +258,7 @@ def main_test():
                   permissions=permissions(experiment["contract"]))
     with isolated(with_samples=False), patch.dict(
             os.environ, LEDGER_MODE="fisco", FISCO_CONTRACT=data["contract"],
-            FISCO_REGISTRY_BLOCK=str(data["block"]), LLM_API_KEY=""):
+            FISCO_REGISTRY_BLOCK=str(data["block"]), LLM_API_KEY="", EMBEDDING_BASE_URL=""):
         with connection() as db:
             for role, info in data["roles"].items():
                 db.execute("UPDATE users SET account=%s WHERE id=%s", (info["account"], role))

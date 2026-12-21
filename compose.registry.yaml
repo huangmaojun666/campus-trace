@@ -1,7 +1,7 @@
 name: campus-m3-registry
 services:
   db:
-    image: postgres:17
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: campus
       POSTGRES_DB: m3_lab

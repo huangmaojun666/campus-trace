@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel
 
 from .auth import Page, User, current_user, paginate, pagination
-from .checks import evaluate
+from .checks import ISSUER_JOIN, evaluate
 from .ledger import session, read_chunks
 from .proof import generate_proof, leaf, verify_proof
 
@@ -71,7 +71,7 @@ def visible(db, doc_id, v, user):
         args.append(user.org_id)
     source = """ FROM docs d JOIN orgs o ON o.id=d.org_id
                 JOIN registry r ON r.id=d.id AND r.v=d.v
-                LEFT JOIN users pub ON pub.id=d.author_id"""
+                """ + ISSUER_JOIN
     # 兼容独立主分支及 4 号的知识库迁移。存在目录时必须核对文档归属与库状态。
     catalog = db.execute("SELECT to_regclass('knowledge_bases') IS NOT NULL AS ready").fetchone()
     fields = "d.*, o.enabled AS org_enabled, pub.account AS issuer_account"

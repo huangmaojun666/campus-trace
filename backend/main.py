@@ -22,11 +22,33 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .knowledge import parse
 from .ledger import session, LedgerUnavailable, MissingRecord, read_chunks, chain_ledger
-from .checks import evaluate
+from .checks import ISSUER_JOIN, evaluate, verify_version
 from .rag import inspect, retrieve, answer
 from .schemas import ApiError, Answer, DocumentList, Record, Version, errors
 
 BASE = Path(__file__).resolve().parents[1]
+
+
+def verify_source(db, row):
+    """检索与历史引用使用相同的 V01 核验，数据库只提供候选和账号映射。"""
+    try:
+        result = verify_version(row, chain_ledger())
+    except MissingRecord:
+        return dict(doc_id=row["id"], v=row["v"], ledger="fisco",
+                    eligible=False, reasons=["missing"])
+    except LedgerUnavailable as exc:
+        raise VerificationUnavailable from exc
+    # 只向学生提供已落库的审批交易，防止把登记或其他版本的哈希当作生效证明。
+    if result["eligible"] and not db.execute("""
+            SELECT 1 FROM ledger_operations l JOIN version_events e
+              ON (e.id,e.v,e.tx_hash)=(l.doc_id,l.v,l.tx_hash)
+            WHERE l.mode='fisco' AND l.action='approve' AND l.sync='confirmed'
+              AND e.ledger='fisco' AND e.state='active' AND e.contract=l.contract_address
+              AND (l.doc_id,l.v,l.tx_hash)=(%s,%s,%s)""",
+            (row["id"], row["v"], row["tx_hash"])).fetchone():
+        result.update(eligible=False, reasons=["missing_approval_receipt"])
+    return result
+
 
 @asynccontextmanager
 async def lifespan(app):
@@ -36,7 +58,13 @@ async def lifespan(app):
     elif mode != "local":
         raise RuntimeError("未知账本模式")
     initialize()
-    yield
+    if mode == "fisco":
+        app.state.verifier = verify_source
+    try:
+        yield
+    finally:
+        if mode == "fisco":
+            del app.state.verifier
 
 app = FastAPI(title="知源 · 校园制度问答", version="0.2.0", lifespan=lifespan)
 
@@ -103,7 +131,7 @@ async def missing(request, exc):
 ROW_QUERY = """SELECT d.*, pub.account AS issuer_account, k.enabled AS kb_enabled, o.enabled AS org_enabled
                FROM docs d JOIN orgs o ON d.org_id=o.id
                JOIN documents m ON m.id=d.id JOIN knowledge_bases k ON k.id=m.kb_id
-               LEFT JOIN users pub ON pub.id=d.author_id """
+               """ + ISSUER_JOIN
 
 @app.exception_handler(ModelFailure)
 async def model_failed(request, exc):
