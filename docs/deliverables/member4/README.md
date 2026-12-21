@@ -1,10 +1,40 @@
-# 4 号 · 知识库与文档工作流联调准备
+# 4 号 · 知识库与文档工作流交付
 
-基于 2026-12-17 的 `main@9ae4061`。本页记录设计提案、样例和验收条件。各阶段实装范围见下方进度。接口以 [v1 定义](../../openapi-v1.json) 和 [团队约定](../../前后端接口文档.md) 为准。
+基于 2026-12-17 的 `main@9ae4061`。K01–05、D01–08 已在 local 模式接入。各阶段实装范围见下方进度。接口以 [v1 定义](../../openapi-v1.json) 和 [团队约定](../../前后端接口文档.md) 为准。
 
 - 阶段一已接入 K01–04。启动时自动迁移，按机构创建历史库。管理员可查全校，管理写入限本机构，发布员和审核员只查本机构。学生按有效可验证文档计数。改名、停用和重启保留原关联。
 
-## 交付顺序
+- 阶段二已接入 D01–05。首版和换版以 multipart 提交，保存原件和文件名。历史记录缺失 author_id 时返回空字符串，前端按历史署名缺失处理。DOCX 读取正文 XML 段落，图片和扫描件不做 OCR。新版待审时仍保留 V1。
+
+- 阶段三已接入 D08。审核意见和审核人仅供授权管理角色查看。批准时复算三项摘要，冲突和校验失败返回 409。
+
+- 阶段四已接入操作日志与回执校验，详见[链适配交接](ledger.md)。网关仅用测试替身验证，真实链环境和生产任务进程待接入。
+
+- 阶段五已接入 K05、D06、D07。下载保留原始字节，历史文件缺失名称时使用 document-v版本号 和推断的扩展名。TXT、MD 按行比较，PDF、DOCX 按入库段落比较。
+
+## 合并和复现
+
+本系列按依赖顺序合并，每个 PR 只对比上一个阶段。第一阶段面向 main。后续阶段在前一阶段进入 main 后，先确认目标分支已指向 main，再检查变更范围和 CI。建议保留原提交历史，避免压缩合并造成后续 PR 重复显示变更。
+
+|顺序|内容|验证入口|
+|---|---|---|
+|[#10](https://github.com/huangmaojun666/campus-trace/pull/10)|迁移、权限、知识库|test_document_migration、test_catalog|
+|[#11](https://github.com/huangmaojun666/campus-trace/pull/11)|上传、查询、换版|test_documents|
+|[#12](https://github.com/huangmaojun666/campus-trace/pull/12)|审核、废止|test_reviews|
+|[#13](https://github.com/huangmaojun666/campus-trace/pull/13)|回执与对账|test_ledger_sync，测试网关|
+|[#14](https://github.com/huangmaojun666/campus-trace/pull/14)|空库、下载、版本对比|test_extras|
+|第六阶段|四角色组合验收、迁移说明|test_member4_flow、文本和空白 PDF 测试|
+
+从仓库根目录构建，使用独立测试环境和 local 模式。跨角色测试会在临时 schema 创建身份、建库、上传、审核和换版，覆盖全部 13 个 K/D 操作。问答校验使用现有 `/api/ask` 离线摘录，未验证 5 号 Q05、生成模型或跨节点交易。
+
+```sh
+docker compose up -d --build --wait
+docker compose exec -T app python -m unittest tests.test_member4_flow -v
+docker compose exec -T app python -m unittest discover -s tests -v
+docker compose exec -T app python -m experiments.smoke
+```
+
+## 团队原排期
 
 |时间|接口与工作|验收方式|
 |---|---|---|
@@ -13,9 +43,9 @@
 |12/19–20|跑并发、授权、回执失败和迁移回归，整理 P0 证据|带上成功和异常用例更新[任务表](../../接口任务表.csv)。真实链未接通时标明 local|
 |P0 通过后至 12/22|K05 删空库、D06 下载、D07 差异，交迁移说明和测试记录|非空删除 409，文件字节与名称不变，样例仅第一段变化|
 
-## 数据关系与迁移提案
+## 数据关系与升级
 
-现有表为 orgs、users、docs、registry。新增表拟为 knowledge_bases、documents、reviews、ledger_operations。保留 docs 作为版本表，避免改动既有摘要和检索入口。
+现有表为 orgs、users、docs、registry。新增表为 knowledge_bases、documents、reviews、ledger_operations。保留 docs 作为版本表，避免改动既有摘要和检索入口。
 
 ```mermaid
 erDiagram
@@ -50,7 +80,7 @@ erDiagram
         text chunks
     }
     ledger_operations {
-        text operation_id PK
+        text id PK
         text doc_id FK
         int v FK
         text action
@@ -70,7 +100,7 @@ erDiagram
 ## 换版、审核和回执
 
 - D03 在事务内锁定文档行，比较 base_v 与当前最大版本号，检查待审和未决操作。并发两次换版仅一次成功，另一请求返回 409。驳回后也按最新提交号递增。学生的 latest_v 只反映可见版本。
-- D08 只允许授权机构的独立审核员。approve、reject 要求 pending，revoke 要求 active。批准在同一事务内将旧版置 expired，再启用新版。驳回保留旧版，废止不回退。审核记录保留操作者、时间、意见及操作 ID。
+- D08 只允许授权机构的独立审核员。approve、reject 要求 pending，revoke 要求 active。批准在同一事务内将旧版置 expired，再启用新版。驳回保留旧版，废止不回退。reviews 保留操作者、时间和意见，ledger_operations 另存操作 ID。
 - local 继续使用 LocalLedger，confirmed 仅表示本地提交。真实链建议先持久化 processing 操作，事务外发交易，核对回执、Changed 事件、records、owner 和 active 后再事务更新业务状态。一次批准可能包含旧版失效和新版生效两个事件。
 - 交易超时时按操作 ID、交易哈希和 (doc_id,v) 回读对账，禁止盲目重发。明确失败记 failed，禁止生效。链不可用返回 503，不切回 local。7 号按 D04 每 2 秒轮询，30 秒后停止并提示刷新。
 
@@ -78,7 +108,7 @@ erDiagram
 
 |成员|需对齐的事项|
 |---|---|
-|1 号|在 main.py 注册 documents.router，统一错误和审计。确认历史作者字段、管理员跨机构边界及 multipart 依赖。当前 requirements.txt 未列 python-multipart|
+|1 号|已在 main.py 注册路由，复用身份、错误与审计。重新构建以安装 python-multipart、defusedxml。请核对历史作者字段和管理员写入边界|
 |2、3 号|提供回执样例、签名账户映射、登记和审核后的回读接口。[合约](../../../contracts/Registry.sol) 要求换版账户等于首次 owner。同机构不同发布员可能触发 wrong publisher，需先约定机构签名或限定原账户，并检查审核账户独立|
 |5 号|确认 TXT、MD、PDF、DOCX 解析入口、分段顺序、向量维度与重建方式。分段变化会改变 Merkle 根，旧版不可静默重分块|
 |6 号|K01/K03/D01/D05 和 P1 D06。联调时关闭 Mock，设置 VITE_STUDENT_API=v1。使用真实返回的 ID，禁止把样例 d1 写死|
@@ -94,7 +124,7 @@ docker compose exec -T app python -m unittest tests.test_document_migration test
 docker compose exec -T app python -m experiments.smoke
 ```
 
-[首版](award-v1.txt) 和 [新版](award-v2.txt) 均为教学样例，已用 v0 本地账本做上传、审核、查询和问答验证。固定标题为“校级奖学金评审办法”，机构为“学生处”，署名为 publisher，使用仓库原始 LF 字节。改署名后元数据摘要随之变化。
+[首版](award-v1.txt) 和 [新版](award-v2.txt) 均为教学样例，已通过 v1 上传、审核、查询和 v0 问答验证。固定标题为“校级奖学金评审办法”，机构为“学生处”，署名为 publisher，使用仓库原始 LF 字节。改署名后元数据摘要随之变化。
 
 |校验项|结果|
 |---|---|
@@ -104,10 +134,10 @@ docker compose exec -T app python -m experiments.smoke
 |V2 Merkle 根|`dcc0db66dc05f1e9de3aba08853cb1a3049191c1285f5d558292e50d3388b667`|
 |两版元数据摘要|`7687a419fc22ab82cd26629c244ab52159619cb34c1c7031d3d09aed0482eb40`|
 
-待目标路由接入后，在 VS Code REST Client 中按顺序执行 [workflow.http](workflow.http)。仅连接隔离测试库。将四个角色的短期令牌放入文件开头列出的本机环境变量，发布员、审核员、管理员使用 student-office 的独立账号。K02 和 D02 响应会提供后续请求的 ID。学生端分页返回示例如下，示例 ID 仅用于说明字段。
+在 VS Code REST Client 中按顺序执行 [workflow.http](workflow.http)。仅连接隔离测试库。将四个角色的短期令牌放入文件开头列出的本机环境变量，发布员、审核员、管理员使用 student-office 的独立账号。K02 和 D02 响应会提供后续请求的 ID。学生端分页返回示例如下，示例 ID 仅用于说明字段。
 
 ```json
 {"items":[{"id":"d1","kb_id":"k1","title":"校级奖学金评审办法","org_id":"student-office","latest_v":1,"active_v":1}],"page":1,"size":20,"total":1}
 ```
 
-V2 待审时，管理端同一行应显示 latest_v=2、active_v=1。旧版重复换版当前返回 400，v1 应返回 409。另测未登录 401、跨机构写入或自审 403、学生越权查正文 404、超 2 MiB 413、不支持类型 415、空文件 422。
+V2 待审时，管理端同一行应显示 latest_v=2、active_v=1。旧版重复换版当前返回 400，v1 返回 409。另测未登录 401、跨机构写入或自审 403、学生越权查正文 404、超 2 MiB 413、不支持类型 415、空文件 422。
