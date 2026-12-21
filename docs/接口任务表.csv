@@ -28,9 +28,9 @@ Q03,P1,加载历史问答与来源快照,GET,/api/v1/chats/{chat_id}/turns,5,6,,
 Q04,P1,删除自己的会话,DELETE,/api/v1/chats/{chat_id},5,6,,,D6–D8,未开发,,,
 Q05,P0,单轮问答或带会话上下文提问,POST,/api/v1/ask,5,6,,,D4,未开发,,,
 Q06,P1,流式输出回答及最终引用,POST,/api/v1/ask/stream,5,6,,,D6–D8,未开发,,,
-V01,P0,重验文件、分块、身份和有效状态,GET,/api/v1/documents/{doc_id}/versions/{v}/verification,3,6、7,,,D5,未开发,,,
-V02,P0,获取片段的Merkle路径与验证结果,GET,/api/v1/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof,3,6、7,,,D5,未开发,,,
-V03,P0,查询版本的发布、审核与失效时间线,GET,/api/v1/documents/{doc_id}/events,3,6、7,,,D5,未开发,,,
+V01,P0,重验文件、分块、身份和有效状态,GET,/api/v1/documents/{doc_id}/versions/{v}/verification,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_verification,tests/test_verification.py::Verification::test_rollback_and_issuer,本机四节点与知识库同步通过。团队链待接
+V02,P0,获取片段的Merkle路径与验证结果,GET,/api/v1/documents/{doc_id}/versions/{v}/chunks/{chunk}/proof,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_proof,tests/test_proof.py::Merkle::test_invalid_inputs,本机四节点登记根与三段路径一致。篡改验证失败
+V03,P0,查询版本的发布、审核与失效时间线,GET,/api/v1/documents/{doc_id}/events,3,6、7,,,D5,可联调,tests/test_verification.py::Verification::test_events,tests/test_verification.py::Verification::test_receipt_isolation,本机真实回执与 B04 已核对。见 docs/deliverables/registry/registry.json
 B01,P0,读取链高度、群组和合约地址,GET,/api/v1/chain/overview,2,7,,,D5,可联调,tests/test_chain_api.py::ChainApi::test_overview | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_local_disabled | docs/deliverables/chain/result.json,真链概览和全停 503 通过，待管理端验收
 B02,P1,读取节点状态与拓扑,GET,/api/v1/chain/nodes,2,7,,,D6–D8,可联调,tests/test_chain_api.py::ChainApi::test_nodes_partial_outage | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_auth_first | docs/deliverables/chain/result.json,在线 4→3→0→4 已实测，待管理端验收
 B03,P1,按高度查询区块或浏览最新区块,GET,/api/v1/chain/blocks,2,7,,,D6–D8,可联调,tests/test_chain_api.py::ChainApi::test_blocks | docs/deliverables/chain/result.md,tests/test_chain_api.py::ChainApi::test_bad_parameters | docs/deliverables/chain/result.json,部署区块和恢复后哈希一致，待管理端验收

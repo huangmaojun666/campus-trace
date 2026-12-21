@@ -10,6 +10,8 @@
 
 ## 团队开发入口
 
+3 号的 V01–V03 已支持本地联调。参见[合约、接口与验收说明](docs/3号联调与验收.md)、[三段固定样例](docs/registry-sample.json)和[本地响应](docs/verification-examples.json)。容器启动后运行 `docker compose exec -T app python -m tests.demo_verification` 可独立复现。真实联盟链暂未启用。
+
 6 号与相关成员交接请先读[6 号成员对接清单](docs/6号成员对接清单.md)，并使用 [HTTP 联调模板](docs/接口联调.http) 和 [JSON 格式样例](docs/integration-examples.json)。**本版学生注册只填用户名、密码**，前后端与两个 OpenAPI 快照已同步；返回的 `User.display_name` 默认取用户名，管理员建号接口仍保留显示名。
 
 **6 号学生端与公共框架已重做**：入口为 `frontend/src/main.ts`，包含学生五页与 7 号完整管理端。先看[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。独立预览执行 `npm ci`、`npm run dev:mock`，或双击 `preview-student.cmd`。Mock 顶部常驻标识。默认生产构建适配当前 main 的 v0 业务；`npm run dev:v1` / `npm run build:v1` 接其他成员的 v1 后端。2026-12-20 已复核所有上传分支并完成真实本地模式联合验收，分支、证据与剩余模型/链部署要求见 [6 号联调复核](docs/6号联调复核与剩余工作.md)。

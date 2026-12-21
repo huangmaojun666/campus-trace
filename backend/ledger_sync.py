@@ -1,5 +1,6 @@
 """v1 交易日志。网络调用必须在数据库事务外执行，超时后只回读。"""
 from dataclasses import dataclass
+from datetime import datetime
 import os
 from typing import Protocol
 from uuid import uuid4
@@ -9,6 +10,7 @@ from psycopg.types.json import Jsonb
 
 from .database import connection
 from .ledger import LocalLedger, commitment
+from .fisco import save_events
 
 STATES = {"register":"pending", "approve":"active", "reject":"rejected", "revoke":"revoked"}
 
@@ -145,6 +147,9 @@ def reconcile(operation_id: str, gateway: Gateway):
             db.execute("UPDATE docs SET sync='failed' WHERE id=%s AND v=%s", (key,v))
             return "failed"
         apply_decision(db,op)
+        raw = getattr(receipt, "verified_receipt", None)
+        if raw is not None:
+            save_events(db, key, raw, datetime.fromisoformat(raw.timestamp))
         db.execute("""UPDATE ledger_operations SET sync='confirmed',reason=NULL,tx_hash=%s,
             block_number=%s,contract_address=%s,events=%s,confirmed_at=now() WHERE id=%s""",
             (receipt.tx_hash,receipt.block_number,receipt.contract_address,Jsonb(receipt.events),operation_id))

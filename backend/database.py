@@ -28,6 +28,17 @@ CREATE TABLE IF NOT EXISTS registry(
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_active ON registry(id) WHERE status='active';
 CREATE UNIQUE INDEX IF NOT EXISTS one_pending ON registry(id) WHERE status='pending';
+CREATE TABLE IF NOT EXISTS version_events(
+    seq BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id TEXT NOT NULL, v INTEGER NOT NULL, actor TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('pending','active','rejected','expired','revoked')),
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    ledger TEXT NOT NULL DEFAULT 'local', tx_hash TEXT, block_number BIGINT, contract TEXT,
+    CHECK ((ledger='local' AND tx_hash IS NULL AND block_number IS NULL AND contract IS NULL)
+        OR (ledger='fisco' AND tx_hash IS NOT NULL AND block_number IS NOT NULL AND contract IS NOT NULL)),
+    UNIQUE(id,v,state,ledger), FOREIGN KEY(id,v) REFERENCES registry(id,v) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS version_history ON version_events(id,ledger,occurred_at DESC,seq DESC);
 -- 身份迁移会回填 org_id，触发延迟外键检查。先完成 docs 的列变更。
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS filename text;
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS media_type text;
@@ -141,12 +152,33 @@ def initialize_catalog(db):
                       DEFERRABLE INITIALLY DEFERRED""")
 
 
+def check_ledger_binding(db, *, startup=False):
+    """一个 schema 只对应一个真实链部署，避免切换模式后误用镜像。"""
+    mode = os.getenv("LEDGER_MODE", "local")
+    binding = db.execute("SELECT * FROM ledger_binding").fetchone()
+    if mode == "local" and not binding:
+        return
+    if mode == "fisco":
+        target = (os.getenv("FISCO_CHAIN_ID", "chain0"), os.getenv("FISCO_GROUP_ID", "group0"),
+                  os.environ["FISCO_CONTRACT"].lower())
+        if binding and target == (binding["chain_id"], binding["group_id"], binding["contract"]):
+            return
+        if not binding and startup and not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
+            db.execute("INSERT INTO ledger_binding(chain_id,group_id,contract) VALUES(%s,%s,%s)", target)
+            return
+    raise RuntimeError("数据库与账本配置不匹配，请使用该合约独立的数据库或 schema")
+
+
 def initialize():
     with connection() as db:
         db.execute("SELECT pg_advisory_xact_lock(82272419)")
         db.execute(SCHEMA)
+        db.execute("""CREATE TABLE IF NOT EXISTS ledger_binding(
+            singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+            chain_id text NOT NULL, group_id text NOT NULL, contract text NOT NULL)""")
         if not db.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
             if not os.environ.get("CAMPUS_TEST_SCHEMA") and LEGACY.is_file():
                 import_legacy(db, LEGACY)
         initialize_identity(db)
         initialize_catalog(db)
+        check_ledger_binding(db, startup=True)

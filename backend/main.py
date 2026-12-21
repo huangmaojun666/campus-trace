@@ -3,7 +3,7 @@ import json
 import os
 from .database import connection, initialize, legacy_base
 import uuid
-from contextlib import contextmanager, asynccontextmanager
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 import httpx
@@ -12,12 +12,13 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from . import admin, auth, catalog, chain_api, documents as document_api, experiments
+from . import admin, auth, catalog, chain_api, documents as document_api, experiments, verification
 from .auth import current_user, require_role, require_org, audit, User
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .knowledge import parse
-from .ledger import LocalLedger
+from .ledger import session, LedgerUnavailable, MissingRecord, read_chunks, chain_ledger
+from .checks import evaluate
 from .rag import inspect, retrieve, answer
 from .schemas import ApiError, Answer, DocumentList, Record, Version, errors
 
@@ -25,18 +26,21 @@ BASE = Path(__file__).resolve().parents[1]
 
 @asynccontextmanager
 async def lifespan(app):
+    mode = os.getenv("LEDGER_MODE", "local")
+    if mode == "fisco":
+        chain_ledger().client.call("admin")
+    elif mode != "local":
+        raise RuntimeError("未知账本模式")
     initialize()
     yield
 
 app = FastAPI(title="知源 · 校园制度问答", version="0.2.0", lifespan=lifespan)
-if os.getenv("LEDGER_MODE","local") != "local":
-    raise RuntimeError("尚未接入真实链，拒绝以本地模式代替")
 
 
 app.add_exception_handler(chain_api.ChainError, chain_api.chain_error)
 
 for router in (auth.router, admin.router, catalog.router, document_api.router,
-               chain_api.router, experiments.router):
+               chain_api.router, experiments.router, verification.router):
     app.include_router(router, prefix="/api/v1", responses={
         status: {"model": ApiError} for status in (400, 401, 403, 404, 409, 422, 503)
     })
@@ -82,14 +86,29 @@ async def unavailable(request, exc):
     return failure(request, 503, "数据库暂不可用")
 
 
+@app.exception_handler(LedgerUnavailable)
+async def ledger_unavailable(request, exc):
+    return failure(request, 503, "账本暂不可用，无法核验")
+
+
+@app.exception_handler(MissingRecord)
+async def missing(request, exc):
+    return failure(request, 404, "没有登记记录")
+
+
+ROW_QUERY = """SELECT d.*, pub.account AS issuer_account, k.enabled AS kb_enabled, o.enabled AS org_enabled
+               FROM docs d JOIN orgs o ON d.org_id=o.id
+               JOIN documents m ON m.id=d.id JOIN knowledge_bases k ON k.id=m.kb_id
+               LEFT JOIN users pub ON pub.id=d.author_id """
+
+
 def rows(db):
-    return db.execute("SELECT * FROM docs ORDER BY seq DESC").fetchall()
+    return db.execute(ROW_QUERY + "ORDER BY d.seq DESC").fetchall()
 
 
 def available_rows(db):
-    return db.execute("""SELECT d.* FROM docs d JOIN orgs o ON d.org_id=o.id
-                         JOIN documents m ON m.id=d.id JOIN knowledge_bases k ON k.id=m.kb_id
-                         WHERE o.enabled AND k.enabled AND d.sync='confirmed' ORDER BY d.seq DESC""").fetchall()
+    return db.execute(ROW_QUERY + """WHERE o.enabled AND k.enabled AND d.sync='confirmed'
+                                    ORDER BY d.seq DESC""").fetchall()
 
 
 def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):
@@ -120,15 +139,6 @@ def publish(db, ledger, title, org, raw, pdf=False, key=None, author=None):
     return key,v
 
 
-@contextmanager
-def session(write=False):
-    with connection(snapshot=not write) as db:
-        if write:
-            # Serialize version changes while allowing concurrent readers.
-            db.execute("LOCK TABLE docs IN SHARE ROW EXCLUSIVE MODE")
-        yield db,LocalLedger(db)
-
-
 class Upload(BaseModel):
     title: str = Field(min_length=1,max_length=80)
     org: str = Field(min_length=1, max_length=120)
@@ -150,12 +160,15 @@ def documents(user: User = Depends(current_user)):
     with session() as (db,ledger):
         items = []
         for row in (available_rows(db) if user.role == "student" else rows(db)):
-            info = inspect(row, ledger)
-            if user.role == "student" and (info["status"] != "active" or not info["valid"]):
-                continue
             if user.role in ("publisher","reviewer") and row["org_id"] != user.org_id:
                 continue
-            items.append({**info, "preview":"\n".join(json.loads(row["chunks"]))})
+            try:
+                check, info = evaluate(row, ledger)
+            except MissingRecord:
+                continue
+            if user.role == "student" and not check["eligible"]:
+                continue
+            items.append({**info, "preview":"\n".join(read_chunks(row))})
         return {"ledger":ledger.mode, "items":items}
 
 

@@ -3,6 +3,7 @@ import math
 import re
 from collections import Counter
 from io import BytesIO
+from .proof import root
 
 
 def digest(data):
@@ -20,16 +21,6 @@ def parse(raw, pdf=False):
     if not chunks:
         raise ValueError("未提取到正文，请使用文本型文件")
     return chunks
-
-
-def root(chunks):
-    nodes = [bytes.fromhex(digest(b"\x00" + c.encode())) for c in chunks]
-    while len(nodes) > 1:
-        if len(nodes) % 2:
-            nodes.append(nodes[-1])
-        nodes = [bytes.fromhex(digest(b"\x01" + a + b))
-                 for a, b in zip(nodes[::2], nodes[1::2])]
-    return nodes[0].hex()
 
 
 def vector(text):
