@@ -36,8 +36,10 @@ test('三组同题同轮、CSV 统计、预览返回和窄屏', async ({ page })
   const [header, ...lines] = csv.trim().split(/\r?\n/)
   expect(header).toBe((await readFile('experiments/results-template.csv','utf8')).trim())
   expect(lines).toHaveLength(324)
+  const columns = header.split(',')
+  expect(columns).toHaveLength(32)
   const rows = lines.map(line => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/))
-  expect(rows.every(row => row.length === 27)).toBe(true)
+  expect(rows.every(row => row.length === columns.length)).toBe(true)
   for (const scene of ['normal','version','pending','chunk','file','unknown']) {
     await page.getByLabel('统计场景').selectOption(scene)
     for (const [index, group] of ['plain','central','chain'].entries()) {
