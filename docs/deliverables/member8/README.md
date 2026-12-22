@@ -15,6 +15,7 @@
 | E01–E04 接口示例 | [`docs/实验接口示例.md`](../../实验接口示例.md)、[`experiments-examples.json`](../../experiments-examples.json) | 已按 v1 实测重新生成（离线摘录 + 本地账本，非正式数据） |
 | v1 A/B 基线预试 | [`experiments/baseline/`](../../../experiments/baseline/README.md) | 已刷新：12 条、`errors=0`、`timeouts=0`、U01 拒答正确；仅流程验证 |
 | 正式实验配置与复核清单 | [`experiments/formal/`](../../../experiments/formal/README.md) | 配置已冻结为 `config.json`（A/B 216 条）和 `config.chain.json`（324 条）；正式结果待生成 |
+| C 组链上证据与三段文件 Merkle 路径 | [`experiments/formal/evidence/README.md`](../../../experiments/formal/evidence/README.md) | 待真实链与独立实验合约；3 号离线样本可先复算，不能替代链上证据 |
 | 回归测试 | [`tests/test_experiments.py`](../../../tests/test_experiments.py) | 7 项通过：权限/校验、v1 核心行为、预热/轮换/配对、超时/CSV 往返、E01–E04/隔离、链失败/导出冲突、隔离身份种子 |
 
 ## 已完成的验证
@@ -47,7 +48,7 @@ python -m experiments.run_trial --config experiments\formal\config.json --out-di
 
 1. **pgvector**：当前本机 PostgreSQL 18.6 无 `vector` 扩展；需安装 pgvector 或使用带 pgvector 的 PostgreSQL 17 镜像。
 2. **模型服务**：当前 venv 无 `torch`/`transformers`，无本地 BGE/Qwen 权重；需按 5 号说明启动 `scripts/local_models.py` 并配置 `EMBEDDING_*`、`LLM_*` 环境变量，确认使用真实模型而非 `offline-extractive`。
-3. **C 组真实链**：需 2/3 号提供团队测试链访问、部署并授权的独立实验合约、`LEDGER_MODE=fisco`/`FISCO_CONTRACT`/`FISCO_REGISTRY_BLOCK`、证书/SDK 密钥及数据库配置，并接入真实 `verifier`；3 号归档合约地址仅在原 Docker 卷有效，不能直接复用。
+3. **C 组真实链与链上证据**：需 2/3 号提供团队测试链访问、部署并授权的独立实验合约、`LEDGER_MODE=fisco`/`FISCO_CONTRACT`/`FISCO_REGISTRY_BLOCK`、证书/SDK 密钥及数据库配置，并接入真实 `verifier`；3 号归档合约地址仅在原 Docker 卷有效，不能直接复用。真实链可用后还要用三段文件验证分块 Merkle 路径并保存证据（可先用 `python -m tests.registry_sample` 复算 3 号离线样本，不能替代独立实验合约证据）。
 4. **冻结与运行**：固定代码提交、题库校验和、模型修订、数据库扩展版本、链配置与执行时间，按 `experiments/formal/README.md` 运行 A/B（216 条）或三组（324 条）并保存 `run-metadata.md`。
 5. **9 号复核**：复核至少 20% 记录（A/B ≥44 条，三组 ≥65 条）和全部错误/超时记录；8 号自检不替代 9 号复核。
 

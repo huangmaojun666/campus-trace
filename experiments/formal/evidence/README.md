@@ -8,4 +8,5 @@
 - `summary.json`：配置、错误/超时、预热、配对差与分组指标；
 - `charts/*.svg`：三张 SVG 图；
 - `cases-review.json`：题库独立复核结果；
+- `merkle-proof.json`：独立实验合约下三段文件的 Merkle 路径与篡改失败证据（C 组依赖）；
 - `run-metadata.md`：代码提交、模型修订、数据库扩展、链合约与执行时间等不可变环境信息。

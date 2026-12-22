@@ -25,7 +25,7 @@
    - `LLM_BASE_URL=http://127.0.0.1:18085/v1`
    - `LLM_MODEL=Qwen/Qwen2.5-0.5B-Instruct`
    - `LLM_API_KEY=local`（仅本机无鉴权演示服务；正式运行须使用获准服务，不能留空退回 `offline-extractive`）
-4. **C 组真实链**：C 组当前在 `run_trial` 中会以 `ChainUnavailable` 失败，不会回退本地账本。正式三组测量还需 2/3 号提供可用的团队测试链授权、部署并授权的独立实验合约、`LEDGER_MODE=fisco` 与 `FISCO_CONTRACT`/`FISCO_REGISTRY_BLOCK`、证书/SDK 密钥和数据库配置，并在 `backend/main.py` 接入真实 `verifier`。3 号归档的独立实验合约 `0x37a44585bf1e9618fdb4c62c4c96189a07dd4b48` 仅在原 Docker 卷有效，不能直接当作团队链地址使用。
+4. **C 组真实链**：C 组当前在 `run_trial` 中会以 `ChainUnavailable` 失败，不会回退本地账本。正式三组测量还需 2/3 号提供可用的团队测试链授权、部署并授权的独立实验合约、`LEDGER_MODE=fisco` 与 `FISCO_CONTRACT`/`FISCO_REGISTRY_BLOCK`、证书/SDK 密钥和数据库配置，并在 `backend/main.py` 接入真实 `verifier`。3 号归档的独立实验合约 `0x37a44585bf1e9618fdb4c62c4c96189a07dd4b48` 仅在原 Docker 卷有效，不能直接当作团队链地址使用。真实链可用后还需用独立实验合约验证三段文件的分块 Merkle 路径并保存证据（离线样本可用 `python -m tests.registry_sample` 复算，不能替代链上证据）。
 5. **配置冻结**：正式运行前固定代码提交、`experiments/cases.csv` 校验和、模型权重/修订、pgvector 与 PostgreSQL 版本、链群组/合约/区块、执行时间（UTC）与操作人；正式批次中途不修改检索、生成、判分或配置。密钥只放在进程环境，不写入仓库。
 6. **9 号复核**：正式结果提交后由 9 号复核至少 20% 的记录（A/B 216 条至少 44 条；三组 324 条至少 65 条）以及全部错误/超时记录；8 号自检不能替代 9 号复核。
 
@@ -70,4 +70,5 @@ python -m experiments.run_trial --config experiments\formal\config.chain.json --
 - [ ] 核对 `plain` 组 `verify_ms=0`、`ledger=local`、`tx_hash` 为空；`central` 组校验耗时和 `checks` 有记录；`chain` 组 `ledger=fisco` 且 `tx_hash` 来自真实回执（不得与 local 混用）。
 - [ ] 核对 `paired` 的 `pairs` 数量（A/B 每组 normal 应各 18 对；三组同理）与 `B−A`/`C−B` 差值。
 - [ ] 确认 `cases-review.json` 无结构错误；确认 U01–U06 在真实嵌入与生成模型下无误命中。
+- [ ] 核对三段文件 Merkle 路径证据：3 段各自证明复算得到登记根，篡改片段后证明失败；证据来自独立实验合约/测试环境，不混入演示数据。
 - [ ] 核对 `run-metadata.md` 记录完整，配置在正式批次中未变更，C 组结果只来自真实链。
