@@ -1,6 +1,6 @@
 # 8 号正式实验配置与复核清单
 
-本目录保存正式测量配置、运行前置条件和 9 号复核交接要求。**正式结果尚未生成**，见 [`evidence/README.md`](evidence/README.md)；已有预试只作流程验证，见 [`../baseline/README.md`](../baseline/README.md)。
+本目录保存正式测量配置、运行前置条件和 9 号复核交接要求。**A/B 正式结果已生成**（216 条，36 条错误、0 超时、0 判分不一致，9 号复核待完成），见 [`evidence/README.md`](evidence/README.md)；C 组真实链与三组 324 条结果仍待完成。已有预试只作流程验证，见 [`../baseline/README.md`](../baseline/README.md)。
 
 ## 配置
 
@@ -13,21 +13,21 @@
 
 ## 当前前置条件与阻塞
 
-截至 v1 迁移提交，以下条件尚未全部满足，因此没有运行正式测量，也没有用预试、离线摘录或本地账本填充正式结果。
+截至正式 A/B 批次（2026-12-22 UTC），条件状态如下：
 
 1. **v1 实验执行器与题库**：已完成 `experiments/core.py` 向 v1 检索/问答迁移，包含 `mode/encoder/checks/candidates/timeout` 字段、32 列 CSV、预热、轮换、超时/错误单列与配对差；`experiments.review_cases` 已按 v1 支持度阈值复核通过（待 9 号复核）。
-2. **PostgreSQL pgvector**：当前本机 PostgreSQL 18.6（`127.0.0.1:15432`）的 `pg_available_extensions` 中没有 `vector`，启用 `EMBEDDING_BASE_URL` 时会明确报错要求安装 pgvector；需安装 pgvector 或改用带 pgvector 的 PostgreSQL 17 镜像，并确认临时 `exp_` schema 可创建 `vector` 扩展/类型。未启用向量时只能得到关键词通道结果，不能替代正式模型结果。
-3. **本机模型服务**：按 [`docs/deliverables/member5/README.md`](../../docs/deliverables/member5/README.md) 准备 `scripts/local_models.py` 环境（torch/transformers 等当前 venv 未安装）和本地权重（BGE 中文权重、Qwen 权重当前未发现）；启动 `python scripts/local_models.py --bge "<BGE 目录>" --qwen "<Qwen 目录>" --port 18085`，并设置：
+2. **PostgreSQL pgvector**：本机已完成配置：PostgreSQL 18.6（`127.0.0.1:15432`）已安装并启用 pgvector 0.8.1，临时 `exp_` schema 可使用 `vector` 类型；正式 A/B 使用真实向量检索。
+3. **本机模型服务**：本机已完成配置：本地 BGE/Qwen 权重与模型服务 `http://127.0.0.1:18085/v1` 可用，正式 A/B 使用 `BAAI/bge-small-zh-v1.5`（revision `7999e1d3359715c523056ef9478215996d62a620`，dim 512）与 `Qwen/Qwen2.5-0.5B-Instruct`；模型/权重哈希与运行时间见 [`evidence/run-metadata.md`](evidence/run-metadata.md)。仓库外 `env-models.ps1` 已加载以下变量（`LLM_API_KEY=local` 仅用于本机无鉴权服务；正式运行不得留空退回 `offline-extractive`）：
    - `EMBEDDING_BASE_URL=http://127.0.0.1:18085/v1`
    - `EMBEDDING_MODEL=BAAI/bge-small-zh-v1.5`
    - `EMBEDDING_REVISION=7999e1d3359715c523056ef9478215996d62a620`
    - `EMBEDDING_DIM=512`
    - `LLM_BASE_URL=http://127.0.0.1:18085/v1`
    - `LLM_MODEL=Qwen/Qwen2.5-0.5B-Instruct`
-   - `LLM_API_KEY=local`（仅本机无鉴权演示服务；正式运行须使用获准服务，不能留空退回 `offline-extractive`）
-4. **C 组真实链**：C 组当前在 `run_trial` 中会以 `ChainUnavailable` 失败，不会回退本地账本。正式三组测量还需 2/3 号提供可用的团队测试链授权、部署并授权的独立实验合约、`LEDGER_MODE=fisco` 与 `FISCO_CONTRACT`/`FISCO_REGISTRY_BLOCK`、证书/SDK 密钥和数据库配置，并在 `backend/main.py` 接入真实 `verifier`。3 号归档的独立实验合约 `0x37a44585bf1e9618fdb4c62c4c96189a07dd4b48` 仅在原 Docker 卷有效，不能直接当作团队链地址使用。真实链可用后还需用独立实验合约验证三段文件的分块 Merkle 路径并保存证据（离线样本可用 `python -m tests.registry_sample` 复算，不能替代链上证据）。
-5. **配置冻结**：正式运行前固定代码提交、`experiments/cases.csv` 校验和、模型权重/修订、pgvector 与 PostgreSQL 版本、链群组/合约/区块、执行时间（UTC）与操作人；正式批次中途不修改检索、生成、判分或配置。密钥只放在进程环境，不写入仓库。
-6. **9 号复核**：正式结果提交后由 9 号复核至少 20% 的记录（A/B 216 条至少 44 条；三组 324 条至少 65 条）以及全部错误/超时记录；8 号自检不能替代 9 号复核。
+   - `LLM_API_KEY=local`
+4. **C 组真实链**：仍阻塞。C 组当前在 `run_trial` 中会以 `ChainUnavailable` 失败，不会回退本地账本。正式三组测量还需 2/3 号提供可用的团队测试链授权、部署并授权的独立实验合约、`LEDGER_MODE=fisco` 与 `FISCO_CONTRACT`/`FISCO_REGISTRY_BLOCK`、证书/SDK 密钥和数据库配置，并在 `backend/main.py` 接入真实 `verifier`。3 号归档的独立实验合约 `0x37a44585bf1e9618fdb4c62c4c96189a07dd4b48` 仅在原 Docker 卷有效，不能直接当作团队链地址使用。真实链可用后还需用独立实验合约验证三段文件的分块 Merkle 路径并保存证据（离线样本可用 `python -m tests.registry_sample` 复算，不能替代链上证据）。
+5. **配置冻结**：A/B 批次已按 [`evidence/run-metadata.md`](evidence/run-metadata.md) 冻结并记录代码提交、题库校验和、模型权重/修订、PostgreSQL/pgvector 版本、执行时间（UTC）与操作人；C 组三组运行前同样冻结链群组/合约/区块等配置，正式批次中途不修改检索、生成、判分或配置。密钥只放在进程环境，不写入仓库。
+6. **9 号复核**：A/B 正式结果已生成，9 号需复核至少 20% 的 A/B 记录（216 条至少 44 条）以及全部 36 条错误记录；三组 324 条生成后还需至少 65 条及全部错误/超时记录。8 号自检不能替代 9 号复核。
 
 ## 测量协议
 
@@ -43,23 +43,23 @@
 加载仓库外环境并确认模型/数据库配置后，在仓库根目录执行：
 
 ```powershell
-. C:\Users\Song\.campus-trace-env\env.ps1
+. C:\Users\Song\.campus-trace-env\env-models.ps1
 
 # 正式 A/B：216 条（另加 6 次丢弃预热）
-python -m experiments.run_trial --config experiments\formal\config.json --out-dir experiments\formal\evidence --quiet
+python -B -m experiments.run_trial --config experiments\formal\config.json --out-dir experiments\formal\evidence --quiet
 
-# 严格重新判分（有错误行或判分不一致时返回非零）
-python -m experiments.score_results experiments\formal\evidence\results.csv --strict --out experiments\formal\evidence\score-summary.json --metrics-csv experiments\formal\evidence\metrics.csv
+# 严格重新判分（本次因 36 条错误行返回 1，mismatches=[]；有错误行或判分不一致时返回非零）
+python -B -m experiments.score_results experiments\formal\evidence\results.csv --strict --out experiments\formal\evidence\score-summary.json --metrics-csv experiments\formal\evidence\metrics.csv
 
 # 重新生成图表与题库复核
-python -m experiments.plots experiments\formal\evidence\results.csv --out-dir experiments\formal\evidence\charts
-python -m experiments.review_cases --out experiments\formal\evidence\cases-review.json
+python -B -m experiments.plots experiments\formal\evidence\results.csv --out-dir experiments\formal\evidence\charts
+python -B -m experiments.review_cases --out experiments\formal\evidence\cases-review.json
 
 # 真实链就绪后运行三组：324 条（另加 9 次丢弃预热）
-python -m experiments.run_trial --config experiments\formal\config.chain.json --out-dir experiments\formal\evidence-chain --quiet
+python -B -m experiments.run_trial --config experiments\formal\config.chain.json --out-dir experiments\formal\evidence-chain --quiet
 ```
 
-运行后在 `run-metadata.md` 记录：`git rev-parse HEAD`、配置文件名、`cases.csv` SHA-256、模型名称/修订/权重 SHA-256、PostgreSQL 与 pgvector 版本、模型服务地址（不含密钥）、`LEDGER_MODE`/链群组/合约/区块（C 组）、开始与结束 UTC 时间、操作人、`errors/timeouts` 汇总及 9 号复核结论。
+A/B 批次已在 [`evidence/run-metadata.md`](evidence/run-metadata.md) 记录：`git rev-parse HEAD`、配置文件名、`cases.csv` SHA-256、模型名称/修订/权重 SHA-256、PostgreSQL 与 pgvector 版本、模型服务地址（不含密钥）、`LEDGER_MODE`/链群组/合约/区块（C 组）、开始与结束 UTC 时间、操作人、`errors/timeouts` 汇总及 9 号复核结论。三组运行后在 `evidence-chain/run-metadata.md` 记录同样字段。
 
 ## 交接给 9 号的复核清单
 
@@ -67,7 +67,7 @@ python -m experiments.run_trial --config experiments\formal\config.chain.json --
 - [ ] 核对 `summary.json` 的 `warmup.completed` 等于 `warmup × groups`，预热记录未进入 `results.csv`。
 - [ ] 抽查至少 20% 记录（A/B ≥44 条，三组 ≥65 条），覆盖六类场景、各分组与各轮次；复核 `answer`、`citations`、`mode`、`refused`、`correct` 与题库真值一致。
 - [ ] 复核**全部** `error` 非空或 `timeout=true` 的行；确认它们未计入均值/P95，且 `errors`/`timeouts` 计数一致。
-- [ ] 核对 `plain` 组 `verify_ms=0`、`ledger=local`、`tx_hash` 为空；`central` 组校验耗时和 `checks` 有记录；`chain` 组 `ledger=fisco` 且 `tx_hash` 来自真实回执（不得与 local 混用）。
+- [ ] 核对 `plain` 组 `verify_ms=0`、`ledger=local`、`tx_hash` 为空；`central` 组非 unknown 场景校验耗时和 `checks` 有记录（unknown 场景因无支持候选直接拒答，`checks=[]`、`verify_ms=0`）；`chain` 组 `ledger=fisco` 且 `tx_hash` 来自真实回执（不得与 local 混用）。
 - [ ] 核对 `paired` 的 `pairs` 数量（A/B 每组 normal 应各 18 对；三组同理）与 `B−A`/`C−B` 差值。
 - [ ] 确认 `cases-review.json` 无结构错误；确认 U01–U06 在真实嵌入与生成模型下无误命中。
 - [ ] 核对三段文件 Merkle 路径证据：3 段各自证明复算得到登记根，篡改片段后证明失败；证据来自独立实验合约/测试环境，不混入演示数据。

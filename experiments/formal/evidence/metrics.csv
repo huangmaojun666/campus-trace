@@ -1,0 +1,13 @@
+group,scene,evaluated,invalid_citations,citation_count,correct,refused,errors,timeouts,mean_ms,p95_ms
+plain,normal,18,0,18,18,0,0,0,1426.778,2483.93
+central,normal,18,0,18,18,0,0,0,1423.947,2506.771
+plain,file,18,18,18,0,0,0,0,1428.428,2533.805
+central,file,18,0,0,18,18,0,0,44.529,58.036
+plain,chunk,18,18,18,0,0,0,0,1468.153,2484.231
+central,chunk,18,0,0,18,18,0,0,47.405,63.48
+plain,version,0,0,0,0,0,18,0,,
+central,version,18,0,18,18,0,0,0,1408.434,2464.285
+plain,pending,0,0,0,0,0,18,0,,
+central,pending,18,0,18,18,0,0,0,1417.261,2496.738
+plain,unknown,18,0,0,18,18,0,0,43.685,60.518
+central,unknown,18,0,0,18,18,0,0,42.802,68.158

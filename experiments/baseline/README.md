@@ -38,13 +38,13 @@
 
 独立复核脚本 `python -m experiments.review_cases` 按 v1 支持度阈值复核 36 题结构、预期答案/版本和拒答语义，未发现结构错误；结果保存在 [`cases-review.json`](cases-review.json)（`status=passed`，待 9 号复核）。
 
-v0 预试中 U01–U06 曾因 0.12 词面阈值被误命中；v1 检索在支持度核验中要求词面支持（`lexical>=0.13` 且正文 `overlap>=0.09`）或语义支持（`semantic>=0.72`），并对主题/属性/时间等不匹配原因直接过滤。本次预试 `U01` 在 A/B 两组均为 `refused`、`retrieved=0`、`citations=[]`，因此两组 unknown 场景均判对。启用嵌入模型后，仍需用 `experiments/formal/` 重新验证 U01–U06，确认语义通道不会引入新的误命中。
+v0 预试中 U01–U06 曾因 0.12 词面阈值被误命中；v1 检索在支持度核验中要求词面支持（`lexical>=0.13` 且正文 `overlap>=0.09`）或语义支持（`semantic>=0.72`），并对主题/属性/时间等不匹配原因直接过滤。本次预试 `U01` 在 A/B 两组均为 `refused`、`retrieved=0`、`citations=[]`，因此两组 unknown 场景均判对。正式 A/B 在真实嵌入/生成模型下 U01–U06 于 A/B 两组均全部拒答并判对（各 18/18），仍待 9 号复核确认语义通道无误命中。
 
 ## C 组与正式测量状态
 
 - C 组真实联盟链尚未接通，本次**未运行 C 组，也未用 0 或本地模拟结果补齐**；请求包含 `chain` 时，E01 会进入 `failed` 并在 `error` 中明确说明链不可用，E04 返回 409。
 - 正式实验计划：A/B 两组 `36 × 2 × 3 = 216` 条；三组 `36 × 3 × 3 = 324` 条。本次预试实际完成 12 条（每场景 1 题 × 2 组 × 1 轮）。
-- 正式配置、运行前置条件和复核清单见 [`../formal/README.md`](../formal/README.md)；正式测量仍受依赖阻塞：pgvector 与嵌入/生成模型、2/3 号真实链与测试合约、统一配置冻结，以及 9 号复核。
+- 正式配置、运行前置条件和复核清单见 [`../formal/README.md`](../formal/README.md)；A/B 正式测量（216 条）已在真实 BGE/Qwen 与 PostgreSQL + pgvector 下完成，结果见 [`../formal/evidence/README.md`](../formal/evidence/README.md)，其中 36 条 plain version/pending 为 `ModelFailure`、0 超时、0 判分不一致；C 组真实链（三组 324 条）与 9 号复核仍待完成。
 
 ## 文件清单
 
