@@ -1,11 +1,12 @@
 # 7 号管理端验收
 
-2026-12-20 在 [P0 联调版本](https://github.com/huangmaojun666/campus-trace/pull/18) 上补齐管理端原件下载、版本对比、链账户绑定和更换。可先看[版本差异截图](evidence/p1/compare.png)、[完整演示路径](documents.md)和[给 9 号的答辩材料](defense.md)。
+2026-12-22 已将 7 号 P1 交付（D06 原件下载、D07 版本对比、A05/A06 链账户地址与验收材料）合入 `main@2bfcff4`，并在统一 `main` 上完成复验，见[统一 main 复验记录](evidence/final/README.md)。可先看[版本差异截图](evidence/p1/compare.png)、[完整演示路径](documents.md)和[给 9 号的答辩材料](defense.md)。
 
-管理页面使用 `/api/v1`。只启动 `main@9ae4061` 的后端可以测试账号、机构、概览和审计，但缺少 K、D、V、B、E 接口。验收分别使用了两个独立后端，均未连接业务库。
+管理页面使用 `/api/v1`。以下记录包含历史独立环境验收和合入 `main` 后的统一复验，均未连接业务库。
 
 | 环境 | 实际验证范围 |
 | --- | --- |
+| **统一 main@2bfcff4（2026-12-22）** | PostgreSQL 17、pgvector、local、原文摘录的同一 HTTP 服务：管理端与跨角色浏览器复验；同一提交的四节点 FISCO 验收、A/B 实验与 CSV；干净工作目录 Docker 构建。详见[final](evidence/final/README.md) |
 | [联合候选 ed37cca](https://github.com/huangmaojun666/campus-trace/tree/ed37cca) | PostgreSQL 17、pgvector、local、原文摘录。四角色、换版、异常、片段变化、实验接口和 CSV。本次在同一后端版本复验 A05/A06、D06/D07 |
 | [四节点环境 cead68b](https://github.com/huangmaojun666/campus-trace/tree/cead68b) | 单机 FISCO BCOS Air，两个机构各两节点，独立 Registry。发布、审核、核验、真实回执、证书不可用及恢复 |
 
@@ -25,7 +26,19 @@
 3. 本轮独立环境的文档 ID 为 `b57bb13a0ce843c18072baac2fbf2cf9`，换版交易为 `0xa34a1a64a8f161d1cd30fea1f246c28c06a6998b6694fba9cdfbdafbdce3668b`。node0 和 node2 独立回读的区块 #7、区块哈希、回执、版本及三项摘要一致。重新部署请使用新环境实际产生的交易。
 4. 仅在隔离服务暂时指向不可用的证书目录，点击「重新核验」并刷新链浏览器。503 后应清除旧的成功结果，保留请求编号。恢复证书配置后重试。此项覆盖证书不可用，未模拟物理主机故障。
 
-本轮未部署团队共享链、在线生成模型或 C 组实验服务。四节点流程的学生检索使用 3 号后端的 `/api/ask`，学生来源与管理端核验使用 v1。联合候选的 Q05/Q06 与实际链上回执分别验收。
+上述 cead68b 历史环境未部署团队共享链、在线生成模型或 C 组实验服务；该轮学生检索使用 3 号后端的 `/api/ask`，学生来源与管理端核验使用 v1。
+
+## 统一 main 复验（2026-12-22）
+
+在 `main@2bfcff4` 的同一提交上完成以下收口，证据与复现命令见 [evidence/final](evidence/final/README.md)：
+
+- **统一 HTTP 跨角色流程**：同一 FastAPI + PostgreSQL 17 服务完成发布 V1 → 独立审核 → 学生 Q05/Q06 引用 V1 → V2 待审仍引用 V1 → 批准 V2 后只引用 V2 → 旧引用失效不重放 → 历史会话与停用知识库；7 项通过，见[cross-role-result.json](evidence/final/cross-role-result.json)。
+- **管理端真实接口**：同一服务上验证角色按钮与非法审核 403、D06 原件逐字节一致、D07 对比高亮与交换、版本核验、旧版核验/原件 404、学生差异 403、链账户绑定及重复地址 409 请求编号；6 项通过，见[result.json](evidence/final/result.json)和 [final-compare.png](evidence/final/final-compare.png)、[final-accounts.png](evidence/final/final-accounts.png)、[final-account-conflict.png](evidence/final/final-account-conflict.png)。
+- **四节点 FISCO 验收**：在当前 `main` 构建四节点镜像并运行 `chain.registry.acceptance` 通过。合约 `0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1`，验收文档 `6793c81c6b354f62a8dcea0e191cbfde`；换版交易位于区块 #15，交易 `0x5aab6535b7489d2f2e8a9a864b63ac7c1db642bf5cfcbad6f6f19cf4bfcb4940`，事件为 V1 已替换 → V2 通过；node0 与 node2 回读一致。Q05 待审时 10%、批准后 8%，与 V01/B04/Q06 哈希一致；节点 4 个在线、每节点 3 连接；篡改片段拒答、证书不可用 503。见 [registry-summary.json](evidence/final/registry-summary.json) 与 [registry-full.json](evidence/final/registry-full.json)。本轮为单机双机构四节点，未部署团队共享链或在线模型；界面层四节点截图沿用 [P0 记录](evidence/p0/README.md)，当前 `main` 的真实回执链路由上述验收脚本覆盖。
+- **状态与错误处理**：后端对账流程在当前 `main` 的验收中覆盖 `processing` → `confirmed`；管理端 `processing` / `failed` / `confirmed` 与 409 刷新由 24 项 Mock 浏览器回归覆盖（`npm run test:e2e -- admin` 全部通过）。
+- **实验接口**：同一后端 A/B 默认配置得到 216 条样本、12 组统计、27 列 CSV；C 组仍被 8 号服务阻塞，页面与接口按失败处理且禁止导出（409），未用模拟结果补齐。见 [experiments-summary.json](evidence/final/experiments-summary.json)。
+- **干净工作目录 Docker 构建**：在独立 worktree `2bfcff4` 中 `docker build --target web --build-arg VITE_STUDENT_API=v1` 与完整镜像构建均通过；同时 `npm run typecheck`、`npm test`（22 项）、`npm run build` 通过。
+- **正式构建 Mock 情况**：正式构建不启用 Mock，所有管理端接口均调用 `/api/v1`。Mock 仅用于 `dev:mock` 交互与故障演示/回归（覆盖 A01–A09、M01–M02、K01–K05、D01–D08、V01–V03、B01–B04、E01–E04 的正常、空、失败、待确认等状态）；文档 Mock 中 PDF/DOCX 只演示上传登记，C 组真实链结果不模拟。
 
 ## 演示步骤
 
@@ -50,10 +63,11 @@
 | D06 原件、D07 差异 | 真实 TXT、MD、PDF、DOCX 下载逐字节核对，验证条文增删改、两版相同、反向对比、跨机构 404、校验失败 409 和恢复 |
 | V01–V03 | 本地与四节点核验、切换片段、事件倒序、旧版不可引用及 503 重试 |
 | B01–B04 | 真实网络、节点、区块及回执。节点页限管理员。本地模式不请求虚拟回执 |
-| E01–E04 | A/B 提交、轮询、历史及 CSV 实测。C 组只验失败路径 |
+| E01–E04 | A/B 提交、轮询、历史及 CSV 实测。C 组只验失败路径；真实链实验待 8 号接入 |
 
 ## 验收材料
 
+- [统一 main 复验](evidence/final/README.md)：当前 `main` 的跨角色结果、管理端真实接口截图、四节点验收摘要、实验接口摘要与 Docker 构建记录。
 - [P0 的 20 张截图](evidence/p0/README.md)覆盖四角色、链上回执、故障与 A/B 预试。[P1 的 8 张截图](evidence/p1/README.md)覆盖下载入口、两版对比、窄屏、校验失败、账户地址和冲突。
 - 真实接口截图包括[概览](overview.png)、[账号](users.png)、[机构](orgs.png)、[审计](audit.png)和[手机概览](mobile.png)。顶部 v0 指学生业务适配，管理接口使用 v1。
 - [Mock 概览和节点](overview-mock.png)及[断链、失败与恢复录屏](failure-mock.webm)均使用模拟数据。
@@ -61,7 +75,7 @@
 
 针对性回归位于 [frontend/e2e/admin](../../../frontend/e2e/admin/)。显式 Mock 可用 `npm run test:e2e -- admin` 验证交互，含 390px 窄屏。全量浏览器用例会生成学生端截图，建议在独立目录执行。
 
-## 团队联调待办
+## 仍需外部环境配合
 
-- 8 号实验服务接通 C 组后，按相同配置重新测 A/B/C，逐题逐轮核对页面、引用分母和 CSV，再交给 9 号复核。
-- 在同一套集成服务中，复验发布、独立审核、v1 问答和学生端真实回执。现有四节点记录和本地问答记录来自不同环境。
+- 8 号实验服务尚未接通 C 组：当前 `experiments/core.py` 对 `chain` 组明确失败，7 号只验证了 A/B 与 C 组失败路径。接入后按相同配置重跑 A/B/C，逐题逐轮核对页面、引用分母和 CSV，再交 9 号复核。
+- 团队共享链和在线生成模型仍需 2/3/4/5 号部署；当前统一复验使用本地账本/原文摘录，四节点为独立单机双机构验收。正式演示如需共享链或在线模型，部署后需按 [workflow.http](../member4/workflow.http) 再核对回执、核验和实验页面。
