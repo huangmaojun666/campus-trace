@@ -2,8 +2,10 @@ import csv
 import io
 import json
 import os
+import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -11,7 +13,8 @@ from fastapi.testclient import TestClient
 from backend import main
 from backend import experiments as experiments_api
 from experiments import core
-from experiments.core import ChainUnavailable, run_trial
+from experiments import scoring
+from experiments.core import ChainUnavailable, InvalidConfig, run_trial
 from experiments.scoring import result_columns
 from tests.isolation import isolated, sign_in
 
@@ -84,6 +87,10 @@ class Experiments(unittest.TestCase):
         self.call("POST", "/experiments", 422, json={**valid, "top_k": 0})
         self.call("POST", "/experiments", 422, json={**valid, "top_k": 11})
         self.call("POST", "/experiments", 422, json={**valid, "seed": "abc"})
+        self.call("POST", "/experiments", 422, json={**valid, "warmup": -1})
+        self.call("POST", "/experiments", 422, json={**valid, "warmup": 11})
+        self.call("POST", "/experiments", 422, json={**valid, "timeout_ms": -1})
+        self.call("POST", "/experiments", 422, json={**valid, "timeout_ms": 600001})
         self.assertEqual(self.call("GET", "/experiments").json()["total"], 0)
 
     def test_core_trial_behavior(self):
@@ -147,6 +154,97 @@ class Experiments(unittest.TestCase):
 
         with self.assertRaises(ChainUnavailable):
             run_trial({**config, "groups": ["chain"]}, per_scene=1)
+
+    def test_formal_protocol_warmup_order_and_paired(self):
+        config = {
+            "dataset_id": "campus-v1",
+            "scenes": ["normal"],
+            "groups": ["plain", "central"],
+            "repeats": 2,
+            "top_k": 3,
+            "seed": 42,
+            "warmup": 1,
+            "timeout_ms": 30000,
+        }
+        calls = []
+        original = core._evaluate
+
+        def record(db, case, group, repeat, run_config):
+            calls.append((case["case_id"], group, repeat))
+            return original(db, case, group, repeat, run_config)
+
+        with patch.object(core, "_evaluate", side_effect=record):
+            result = run_trial(config, per_scene=1)
+
+        self.assertEqual(result["total"], 4)
+        self.assertEqual(result["completed"], 4)
+        self.assertEqual(result["warmup_completed"], 2)
+        self.assertEqual(result["warmup_errors"], 0)
+        self.assertEqual(calls[:2], [("N01", "plain", 0), ("N01", "central", 0)])
+        self.assertEqual(
+            [(group, repeat) for case_id, group, repeat in calls[2:] if case_id == "N01"],
+            [("plain", 1), ("central", 1), ("central", 2), ("plain", 2)],
+        )
+        self.assertEqual(len(result["rows"]), 4)
+        self.assertEqual(
+            {(row["repeat"], row["group"]) for row in result["rows"]},
+            {(1, "plain"), (1, "central"), (2, "plain"), (2, "central")},
+        )
+        paired = result["paired"]
+        self.assertEqual(len(paired), 1)
+        self.assertEqual(
+            (paired[0]["base_group"], paired[0]["treatment_group"], paired[0]["pairs"]),
+            ("plain", "central", 2),
+        )
+        self.assertIsNotNone(paired[0]["mean_diff_ms"])
+
+        with self.assertRaises(InvalidConfig):
+            core.normalize_config({**config, "warmup": 11})
+        with self.assertRaises(InvalidConfig):
+            core.normalize_config({**config, "timeout_ms": -1})
+
+    def test_timeout_accounting_and_csv_roundtrip(self):
+        async def slow_generate(*args, **kwargs):
+            await __import__("asyncio").sleep(0.05)
+            return {"answer": "late", "sources": []}
+
+        config = {
+            "dataset_id": "campus-v1",
+            "scenes": ["normal"],
+            "groups": ["plain"],
+            "repeats": 1,
+            "top_k": 3,
+            "seed": 42,
+            "warmup": 0,
+            "timeout_ms": 5,
+        }
+        with patch.object(core.rag, "generate", new=slow_generate):
+            result = run_trial(config, per_scene=1)
+
+        self.assertEqual(len(result["rows"]), 1)
+        row = result["rows"][0]
+        self.assertTrue(row["timeout"])
+        self.assertIn("TimeoutError", row["error"])
+        self.assertFalse(row["correct"])
+        metric = result["metrics"][0]
+        self.assertEqual(metric["evaluated"], 0)
+        self.assertEqual(metric["errors"], 1)
+        self.assertEqual(metric["timeouts"], 1)
+        self.assertIsNone(metric["mean_ms"])
+        self.assertIsNone(metric["p95_ms"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "results.csv"
+            path.write_text(scoring.format_csv(result["rows"]), encoding="utf-8", newline="")
+            parsed = scoring.parse_results_csv(path)
+        self.assertEqual(len(parsed), 1)
+        self.assertTrue(parsed[0]["timeout"])
+        self.assertEqual(parsed[0]["error"], row["error"])
+        self.assertIsInstance(parsed[0]["candidates"], list)
+        self.assertIsInstance(parsed[0]["checks"], list)
+        self.assertIsInstance(parsed[0]["encoder"], list)
+        self.assertEqual(len(result_columns()), 32)
+        self.assertTrue(result_columns()[-5:] == ["mode", "encoder", "checks", "candidates", "timeout"])
 
     def test_e01_e03_e04_and_isolation(self):
         with main.connection() as db:

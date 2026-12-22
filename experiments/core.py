@@ -30,6 +30,7 @@ from experiments.scoring import (
     expected_text,
     judge,
     load_cases,
+    paired_differences,
 )
 
 DATASETS = {
@@ -511,10 +512,14 @@ def run_trial(
             encoder = Encoder.configured()
             warmup_count = int(normalized["warmup"])
             if warmup_count > 0:
+                selected_ids = {case["case_id"] for case in selected}
                 warmup_case = next(
                     (case for case in all_cases
-                     if case["scene"] == "normal" and case["case_id"] in {c["case_id"] for c in selected}),
-                    next(case for case in all_cases if case["scene"] == "normal"),
+                     if case["scene"] == "normal" and case["case_id"] in selected_ids),
+                    None,
+                ) or next(
+                    (case for case in all_cases if case["scene"] == "normal"),
+                    selected[0],
                 )
                 for _ in range(warmup_count):
                     _prepare_dataset(db, ledger, all_cases, warmup_case, encoder)
@@ -547,4 +552,5 @@ def run_trial(
         "selected_case_ids": [case["case_id"] for case in selected],
         "warmup_completed": warmup_completed,
         "warmup_errors": warmup_errors,
+        "paired": paired_differences(rows, ("normal",), normalized["groups"]),
     }

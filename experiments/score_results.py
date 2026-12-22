@@ -9,6 +9,7 @@ from pathlib import Path
 from experiments.scoring import (
     aggregate,
     load_cases,
+    paired_differences,
     parse_results_csv,
     rescore_rows,
 )
@@ -21,6 +22,8 @@ METRIC_COLUMNS = [
     "citation_count",
     "correct",
     "refused",
+    "errors",
+    "timeouts",
     "mean_ms",
     "p95_ms",
 ]
@@ -32,11 +35,19 @@ def summarize(path: str | Path, cases_path: str | Path | None = None) -> dict:
     rescored, mismatches = rescore_rows(rows, cases)
     metrics = aggregate(rescored)
     errors = [row for row in rescored if str(row.get("error", "") or "").strip()]
+    timeouts = [
+        row for row in rescored
+        if row.get("timeout") or "TimeoutError" in str(row.get("error", "") or "")
+    ]
+    groups = [group for group in ("plain", "central", "chain")
+              if any(row["group"] == group for row in rescored)]
     return {
         "source": str(path),
         "rows": len(rescored),
         "errors": len(errors),
+        "timeouts": len(timeouts),
         "mismatches": mismatches,
+        "paired": paired_differences(rescored, ("normal",), groups),
         "metrics": metrics,
     }
 
