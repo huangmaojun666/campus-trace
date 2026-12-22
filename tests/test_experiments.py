@@ -135,8 +135,15 @@ class Experiments(unittest.TestCase):
 
         for group in ("plain", "central"):
             unknown = rows[("U01", group)]
-            self.assertFalse(unknown["correct"])
-            self.assertFalse(unknown["refused"])
+            self.assertTrue(unknown["correct"])
+            self.assertTrue(unknown["refused"])
+            self.assertEqual(unknown["mode"], "refused")
+            self.assertEqual(unknown["retrieved"], 0)
+            self.assertEqual(unknown["citations"], [])
+        self.assertEqual(rows[("N01", "plain")]["mode"], "extract")
+        self.assertEqual(rows[("N01", "plain")]["encoder"], [])
+        self.assertTrue(rows[("N01", "central")]["checks"])
+        self.assertTrue(rows[("N01", "central")]["candidates"])
 
         with self.assertRaises(ChainUnavailable):
             run_trial({**config, "groups": ["chain"]}, per_scene=1)

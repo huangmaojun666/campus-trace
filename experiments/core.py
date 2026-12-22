@@ -1,6 +1,7 @@
 """隔离数据集上的实验执行核心；不读写业务库文档。"""
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -14,11 +15,13 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
-from backend.database import SCHEMA as BASE_SCHEMA
+from backend import rag
+from backend.database import CATALOG_SCHEMA, QA_SCHEMA, SCHEMA as BASE_SCHEMA, VECTOR_SCHEMA
+from backend.embeddings import Encoder, sync_vectors
 from backend.identity import SCHEMA as IDENTITY_SCHEMA, hash_password
 from backend.knowledge import parse
 from backend.ledger import LocalLedger
-from backend.rag import answer, retrieve
+from backend.retrieval import select, versions
 from experiments.scoring import (
     GROUPS,
     SCENES,
@@ -42,6 +45,8 @@ ORG_NAME = "实验教务处"
 AUTHOR_NAME = "实验发布员"
 REVIEWER_NAME = "实验复核"
 MODEL_NAME = "offline-extractive"
+KB_ID = "experiment-kb"
+SUPPORT_REASONS = {"weak", "subject", "attribute", "time"}
 
 
 class ExperimentError(Exception):
@@ -70,6 +75,8 @@ def normalize_config(config: dict[str, Any]) -> dict[str, Any]:
         "repeats": config.get("repeats"),
         "top_k": config.get("top_k"),
         "seed": config.get("seed"),
+        "warmup": config.get("warmup", 0),
+        "timeout_ms": config.get("timeout_ms", 0),
     }
     validate_config(normalized)
     return normalized
@@ -96,12 +103,19 @@ def validate_config(config: dict[str, Any]) -> None:
     repeats = config.get("repeats")
     top_k = config.get("top_k")
     seed = config.get("seed")
+    warmup = config.get("warmup", 0)
+    timeout_ms = config.get("timeout_ms", 0)
     if not isinstance(repeats, int) or isinstance(repeats, bool) or not 1 <= repeats <= 10:
         raise InvalidConfig("repeats 必须是 1 到 10 的整数")
     if not isinstance(top_k, int) or isinstance(top_k, bool) or not 1 <= top_k <= 10:
         raise InvalidConfig("top_k 必须是 1 到 10 的整数")
     if not isinstance(seed, int) or isinstance(seed, bool):
         raise InvalidConfig("seed 必须是整数")
+    if not isinstance(warmup, int) or isinstance(warmup, bool) or not 0 <= warmup <= 10:
+        raise InvalidConfig("warmup 必须是 0 到 10 的整数")
+    if (not isinstance(timeout_ms, int) or isinstance(timeout_ms, bool)
+            or not 0 <= timeout_ms <= 600000):
+        raise InvalidConfig("timeout_ms 必须是 0 到 600000 的整数")
 
 
 def select_cases(
@@ -156,6 +170,22 @@ def _work_connection(schema: str):
         db.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
         db.execute(BASE_SCHEMA)
         db.execute(IDENTITY_SCHEMA)
+        db.execute(CATALOG_SCHEMA)
+        db.execute(QA_SCHEMA)
+        db.execute("""CREATE TABLE IF NOT EXISTS ledger_binding(
+            singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+            chain_id text NOT NULL, group_id text NOT NULL, contract text NOT NULL)""")
+        if not db.execute("""SELECT 1 FROM pg_constraint WHERE conrelid='docs'::regclass
+                             AND conname='docs_document_fk'""").fetchone():
+            db.execute("""ALTER TABLE docs ADD CONSTRAINT docs_document_fk
+                          FOREIGN KEY(id,org_id) REFERENCES documents(id,org_id)
+                          DEFERRABLE INITIALLY DEFERRED""")
+        if db.execute("SELECT 1 FROM pg_available_extensions WHERE name='vector'").fetchone():
+            db.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+            db.execute(VECTOR_SCHEMA)
+        elif os.getenv("EMBEDDING_BASE_URL"):
+            raise RuntimeError("已启用中文向量检索，请先安装 pgvector")
+
         # 所有身份只存在于本次 exp_ 临时 schema；采用正式校验所需的角色和机构。
         db.execute("INSERT INTO orgs(id,name) VALUES('experiment-org',%s)", (ORG_NAME,))
         secret_hash = hash_password(secrets.token_urlsafe(32))
@@ -164,6 +194,9 @@ def _work_connection(schema: str):
             db.execute("""INSERT INTO users(id,username,display_name,password_hash,role,org_id)
                           VALUES(%s,%s,%s,%s,%s,'experiment-org')""",
                        (key, name, name, secret_hash, role))
+        db.execute("""INSERT INTO knowledge_bases(id,org_id,name,category)
+                      VALUES(%s,'experiment-org','实验制度库','实验制度')
+                      ON CONFLICT(id) DO NOTHING""", (KB_ID,))
         yield db
         db.commit()
     except Exception:
@@ -173,12 +206,22 @@ def _work_connection(schema: str):
         db.close()
 
 
-def _rows(db) -> list[dict[str, Any]]:
-    return db.execute("SELECT * FROM docs ORDER BY seq DESC").fetchall()
+def _review_active(db, ledger: LocalLedger, key: str, version: int) -> None:
+    ledger.review(key, version, "active", REVIEWER_NAME)
+    db.execute(
+        """INSERT INTO reviews(doc_id,v,reviewer_id,action,comment)
+           VALUES(%s,%s,'experiment-reviewer','approve','实验隔离审核')""",
+        (key, version),
+    )
 
 
 def _seed_document(db, ledger: LocalLedger, title: str, raw: bytes, key: str) -> None:
     chunks = parse(raw)
+    db.execute(
+        """INSERT INTO documents(id,org_id,kb_id) VALUES(%s,'experiment-org',%s)
+           ON CONFLICT(id) DO NOTHING""",
+        (key, KB_ID),
+    )
     db.execute(
         """INSERT INTO docs(id,v,title,org,author,raw,chunks,org_id,author_id)
            VALUES(%s,1,%s,%s,%s,%s,%s,'experiment-org','experiment-publisher')""",
@@ -186,7 +229,7 @@ def _seed_document(db, ledger: LocalLedger, title: str, raw: bytes, key: str) ->
     )
     row = db.execute("SELECT * FROM docs WHERE id=%s AND v=1", (key,)).fetchone()
     ledger.register(row)
-    ledger.review(key, 1, "active", REVIEWER_NAME)
+    _review_active(db, ledger, key, 1)
 
 
 def _publish_next(db, ledger: LocalLedger, title: str, raw: bytes, key: str) -> int:
@@ -204,7 +247,11 @@ def _publish_next(db, ledger: LocalLedger, title: str, raw: bytes, key: str) -> 
 
 
 def _reset_dataset(db) -> None:
-    db.execute("TRUNCATE docs, registry RESTART IDENTITY CASCADE")
+    db.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    db.execute(
+        """TRUNCATE docs, registry, documents, reviews, ledger_operations, version_events
+           RESTART IDENTITY CASCADE"""
+    )
 
 
 def _seed_dataset(db, ledger: LocalLedger, cases: Iterable[dict[str, Any]]) -> None:
@@ -225,7 +272,7 @@ def _apply_scene(db, ledger: LocalLedger, case: dict[str, Any]) -> None:
     if scene in {"pending", "version"}:
         version = _publish_next(db, ledger, case["title"], case["v2_text"].encode("utf-8"), key)
         if scene == "version":
-            ledger.review(key, version, "active", REVIEWER_NAME)
+            _review_active(db, ledger, key, version)
         return
     if scene == "file":
         db.execute(
@@ -240,6 +287,21 @@ def _apply_scene(db, ledger: LocalLedger, case: dict[str, Any]) -> None:
         )
         return
     raise InvalidConfig(f"未知场景: {scene}")
+
+
+def _prepare_dataset(
+    db,
+    ledger: LocalLedger,
+    all_cases: list[dict[str, Any]],
+    case: dict[str, Any],
+    encoder: Encoder | None,
+) -> None:
+    _reset_dataset(db)
+    _seed_dataset(db, ledger, all_cases)
+    _apply_scene(db, ledger, case)
+    if encoder is not None:
+        # 向量预同步不计入单题检索耗时；检索阶段只读向量表。
+        sync_vectors(db, versions(db, [KB_ID]), encoder)
 
 
 def _rotated(items: list[str], shift: int) -> list[str]:
@@ -259,22 +321,43 @@ def _cited_hits(answer_text: str, hits: list[dict[str, Any]]) -> list[dict[str, 
 
 
 def _citation(hit: dict[str, Any], group: str) -> dict[str, Any]:
-    return {
-        "doc_id": hit["id"],
+    source = {
+        "doc_id": hit.get("doc_id") or hit.get("id"),
         "v": int(hit["v"]),
         "chunk": int(hit["chunk"]),
         "title": hit["title"],
-        "org_name": hit["org"],
+        "org_name": hit.get("org_name") or hit.get("org"),
         "text": hit["text"],
         "score": float(hit["score"]),
-        "verified": group != "plain" and bool(hit.get("valid")) and hit.get("status") == "active",
-        "ledger": "local",
+        "verified": bool(hit.get("verified")) if "verified" in hit else (
+            group != "plain" and bool(hit.get("valid")) and hit.get("status") == "active"
+        ),
+        "ledger": hit.get("ledger", "local"),
     }
+    if hit.get("tx_hash"):
+        source["tx_hash"] = hit["tx_hash"]
+    return source
+
+
+def _bad_keys(case: dict[str, Any]) -> set[tuple[str, int, int]]:
+    scene = case["scene"]
+    key = case["doc_id"]
+    if scene in {"file", "chunk", "version"}:
+        return {(key, 1, 1)}
+    if scene == "pending":
+        return {(key, 2, 1)}
+    return set()
+
+
+async def _generate(query: str, context: list[dict[str, Any]], timeout_ms: int) -> dict[str, Any]:
+    coroutine = rag.generate(query, context)
+    if timeout_ms > 0:
+        return await asyncio.wait_for(coroutine, timeout=timeout_ms / 1000)
+    return await coroutine
 
 
 def _evaluate(
-    ledger: LocalLedger,
-    dataset_rows: list[dict[str, Any]],
+    db,
     case: dict[str, Any],
     group: str,
     repeat: int,
@@ -282,20 +365,33 @@ def _evaluate(
 ) -> dict[str, Any]:
     question = case["question"]
     started = perf_counter()
-    hits: list[dict[str, Any]] = []
-    result: dict[str, Any] = {"mode": "错误", "answer": "", "sources": []}
+    details: dict[str, Any] = {
+        "retrieved": [],
+        "context": [],
+        "checks": [],
+        "verify_ms": 0.0,
+        "ledger": "fisco" if group == "chain" else "local",
+        "encoder": None,
+    }
+    result: dict[str, Any] = {"mode": "error", "answer": "", "sources": []}
+    context: list[dict[str, Any]] = []
     error = ""
-    retrieve_ms = 0.0
+    timed_out = False
     try:
-        hits = retrieve(
-            dataset_rows,
-            ledger,
+        query, context, _, details = select(
+            db,
+            versions(db, [KB_ID]),
             question,
-            trusted=group != "plain",
             top_k=int(config["top_k"]),
+            group=group,
+            experiment=True,
         )
-        retrieve_ms = (perf_counter() - started) * 1000
-        result = answer(question, hits)
+        result = asyncio.run(
+            _generate(query, context, int(config.get("timeout_ms") or 0))
+        )
+    except asyncio.TimeoutError:
+        timed_out = True
+        error = "TimeoutError: 生成超时"
     except Exception as exc:  # noqa: BLE001 - 单题错误写入 CSV，不中断整批
         error = f"{type(exc).__name__}: {exc}"
     latency_ms = (perf_counter() - started) * 1000
@@ -304,12 +400,29 @@ def _evaluate(
     source_hits = list(result.get("sources") or [])
     cited_hits = _cited_hits(answer_text, source_hits)
     citations = [_citation(hit, group) for hit in cited_hits]
-    refused = result.get("mode") == "拒答"
+    refused = result.get("mode") == "refused"
     judged = judge(case, answer_text, citations, refused)
-    tampered = case["scene"] in {"file", "chunk"}
-    checked_bad = int(tampered and group in {"central", "chain"})
-    detected_bad = int(bool(checked_bad) and refused)
     model = os.getenv("LLM_MODEL") or MODEL_NAME if os.getenv("LLM_API_KEY") else MODEL_NAME
+
+    retrieved = details.get("retrieved") or []
+    checked = {
+        (hit["doc_id"], int(hit["v"]), int(hit["chunk"]))
+        for hit in retrieved
+        if hit.get("checked")
+    }
+    blocked = {
+        (hit["doc_id"], int(hit["v"]), int(hit["chunk"]))
+        for hit in retrieved
+        if hit.get("checked") and hit.get("excluded") not in (None, ["top_k"])
+    }
+    bad = _bad_keys(case)
+    retrieved_count = sum(
+        1 for hit in retrieved
+        if not (set(hit.get("excluded") or []) & SUPPORT_REASONS)
+    )
+    encoder = details.get("encoder")
+    tx_hashes = [str(citation["tx_hash"]) for citation in citations if citation.get("tx_hash")]
+    verify_ms = float(details.get("verify_ms") or 0.0)
 
     return {
         "case_id": case["case_id"],
@@ -319,15 +432,15 @@ def _evaluate(
         "seed": int(config["seed"]),
         "top_k": int(config["top_k"]),
         "model": model,
-        "ledger": "local",
+        "ledger": "fisco" if group == "chain" else "local",
         "expected_doc_id": case["expected_doc_id"],
         "expected_v": case["expected_v"],
         "expected_answer": case["expected_answer"],
         "must_refuse": as_bool(case["must_refuse"]),
-        "retrieved": len(hits),
-        "checked_bad": checked_bad,
-        "detected_bad": detected_bad,
-        "context": "\n".join(hit["text"] for hit in hits),
+        "retrieved": retrieved_count,
+        "checked_bad": len(bad & checked),
+        "detected_bad": len(bad & blocked),
+        "context": "\n".join(str(item.get("text", "")) for item in context),
         "citations": citations,
         "invalid_citations": judged["invalid_citations"],
         "citation_count": judged["citation_count"],
@@ -335,10 +448,15 @@ def _evaluate(
         "refused": judged["refused"],
         "correct": judged["correct"],
         "latency_ms": round(latency_ms, 3),
-        "verify_ms": round(retrieve_ms, 3) if group == "central" else 0.0,
-        "tx_hash": "",
+        "verify_ms": round(verify_ms, 3) if group in {"central", "chain"} else 0.0,
+        "tx_hash": ",".join(tx_hashes),
         "request_id": uuid.uuid4().hex,
         "error": error,
+        "mode": str(result.get("mode") or ""),
+        "encoder": list(encoder) if encoder else [],
+        "checks": details.get("checks") or [],
+        "candidates": retrieved,
+        "timeout": timed_out,
     }
 
 
@@ -377,26 +495,40 @@ def run_trial(
     normalized = normalize_config(config)
     if "chain" in normalized["groups"]:
         raise ChainUnavailable(
-            "C 组真实联盟链尚未接入；当前 v0 仅支持 plain/central，不能用本地模拟账本冒充 chain。"
+            "C 组真实联盟链尚未接入；当前 v1 仅支持 plain/central，不能用本地模拟账本冒充 chain。"
         )
 
     all_cases = list(cases if cases is not None else load_cases())
     selected = select_cases(normalized, all_cases, per_scene=per_scene, case_ids=case_ids)
     total = len(selected) * len(normalized["groups"]) * int(normalized["repeats"])
     rows: list[dict[str, Any]] = []
+    warmup_completed = 0
+    warmup_errors = 0
 
     with _temporary_schema() as schema:
         with _work_connection(schema) as db:
             ledger = LocalLedger(db)
+            encoder = Encoder.configured()
+            warmup_count = int(normalized["warmup"])
+            if warmup_count > 0:
+                warmup_case = next(
+                    (case for case in all_cases
+                     if case["scene"] == "normal" and case["case_id"] in {c["case_id"] for c in selected}),
+                    next(case for case in all_cases if case["scene"] == "normal"),
+                )
+                for _ in range(warmup_count):
+                    _prepare_dataset(db, ledger, all_cases, warmup_case, encoder)
+                    for group in normalized["groups"]:
+                        warmup_row = _evaluate(db, warmup_case, group, 0, normalized)
+                        warmup_completed += 1
+                        if str(warmup_row.get("error") or "").strip():
+                            warmup_errors += 1
             for case in selected:
-                _reset_dataset(db)
-                _seed_dataset(db, ledger, all_cases)
-                _apply_scene(db, ledger, case)
-                dataset_rows = _rows(db)
+                _prepare_dataset(db, ledger, all_cases, case, encoder)
                 for repeat in range(1, int(normalized["repeats"]) + 1):
                     shift = (int(normalized["seed"]) + repeat - 1) % len(normalized["groups"])
                     for group in _rotated(normalized["groups"], shift):
-                        rows.append(_evaluate(ledger, dataset_rows, case, group, repeat, normalized))
+                        rows.append(_evaluate(db, case, group, repeat, normalized))
                         if progress is not None:
                             progress(len(rows), total)
 
@@ -413,4 +545,6 @@ def run_trial(
         "completed": len(rows),
         "config": normalized,
         "selected_case_ids": [case["case_id"] for case in selected],
+        "warmup_completed": warmup_completed,
+        "warmup_errors": warmup_errors,
     }

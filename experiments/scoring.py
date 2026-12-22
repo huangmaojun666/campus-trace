@@ -133,14 +133,38 @@ def aggregate(
     metrics: list[dict[str, Any]] = []
     for scene in scene_order:
         for group in group_order:
-            selected = [
+            all_rows = [
                 row
                 for row in rows
-                if row.get("scene") == scene
-                and row.get("group") == group
-                and not str(row.get("error", "") or "").strip()
+                if row.get("scene") == scene and row.get("group") == group
             ]
+            if not all_rows:
+                continue
+            selected = [
+                row for row in all_rows if not str(row.get("error", "") or "").strip()
+            ]
+            errors = len(all_rows) - len(selected)
+            timeouts = sum(
+                1 for row in all_rows
+                if as_bool(row.get("timeout"))
+                or "TimeoutError" in str(row.get("error", "") or "")
+            )
             if not selected:
+                metrics.append(
+                    {
+                        "group": group,
+                        "scene": scene,
+                        "evaluated": 0,
+                        "invalid_citations": 0,
+                        "citation_count": 0,
+                        "correct": 0,
+                        "refused": 0,
+                        "mean_ms": None,
+                        "p95_ms": None,
+                        "errors": errors,
+                        "timeouts": timeouts,
+                    }
+                )
                 continue
             latencies = sorted(float(row.get("latency_ms", 0) or 0) for row in selected)
             count = len(selected)
@@ -155,13 +179,54 @@ def aggregate(
                     "refused": sum(1 for row in selected if as_bool(row.get("refused"))),
                     "mean_ms": round(sum(latencies) / count, 3),
                     "p95_ms": round(latencies[max(0, math.ceil(count * 0.95) - 1)], 3),
+                    "errors": errors,
+                    "timeouts": timeouts,
                 }
             )
     return metrics
 
 
+def paired_differences(
+    rows: Iterable[dict[str, Any]],
+    scenes: Iterable[str] = ("normal",),
+    groups: Iterable[str] | None = None,
+) -> list[dict[str, Any]]:
+    valid = [
+        row for row in rows
+        if not str(row.get("error", "") or "").strip()
+    ]
+    group_order = list(groups) if groups is not None else [g for g in GROUPS if any(r["group"] == g for r in valid)]
+    results: list[dict[str, Any]] = []
+    for scene in scenes:
+        for base_group, treatment_group in zip(group_order, group_order[1:]):
+            base = {
+                (row["case_id"], int(row["repeat"])): float(row.get("latency_ms", 0) or 0)
+                for row in valid
+                if row["scene"] == scene and row["group"] == base_group
+            }
+            treatment = {
+                (row["case_id"], int(row["repeat"])): float(row.get("latency_ms", 0) or 0)
+                for row in valid
+                if row["scene"] == scene and row["group"] == treatment_group
+            }
+            common = sorted(set(base) & set(treatment))
+            if not common:
+                continue
+            differences = [treatment[key] - base[key] for key in common]
+            results.append(
+                {
+                    "scene": scene,
+                    "base_group": base_group,
+                    "treatment_group": treatment_group,
+                    "pairs": len(common),
+                    "mean_diff_ms": round(sum(differences) / len(differences), 3),
+                }
+            )
+    return results
+
+
 def _csv_value(key: str, value: Any) -> str:
-    if key == "citations":
+    if key in {"citations", "checks", "candidates", "encoder"}:
         return json.dumps(value or [], ensure_ascii=False, separators=(",", ":"))
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -195,9 +260,15 @@ def parse_results_csv(path: str | Path) -> list[dict[str, Any]]:
         parsed: list[dict[str, Any]] = []
         for raw in reader:
             row: dict[str, Any] = dict(raw)
-            for key in ("must_refuse", "refused", "correct"):
+            for key in ("must_refuse", "refused", "correct", "timeout"):
                 row[key] = as_bool(row.get(key))
-            row["citations"] = parse_citations(row.get("citations"))
+            for key in ("citations", "checks", "candidates", "encoder"):
+                text = str(row.get(key, "") or "").strip()
+                if not text:
+                    row[key] = [] if key != "encoder" else []
+                else:
+                    parsed_value = json.loads(text)
+                    row[key] = parsed_value
             for key in ("repeat", "seed", "top_k", "retrieved", "invalid_citations", "citation_count"):
                 text = str(row.get(key, "") or "").strip()
                 row[key] = int(text) if text else 0
