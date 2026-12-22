@@ -1,7 +1,7 @@
 {
   "contract_version": "1.1.0-draft",
   "mock": false,
-  "notice": "由当前后端在隔离数据集 campus-v1 上实际调用生成，供 7 号对接 E01–E04 的字段、状态和错误处理。当前为离线原文摘录（model=offline-extractive）+ 本地模拟账本（ledger=local），不是正式实验结果；id、created_at、耗时、request_id 每次调用会变化。当前临时 exp_ schema 已初始化隔离机构与发布/审核账号以兼容新版身份校验，实验不读写业务库身份或文档。C 组真实联盟链未接通：请求含 chain 会进入 failed，不能用 local 冒充 chain，也不能用 0 补齐。",
+  "notice": "由当前后端在隔离数据集 campus-v1 上实际调用生成，供 7 号对接 E01–E04 的字段、状态和错误处理。当前为离线原文摘录（model=offline-extractive）+ 本地模拟账本（ledger=local），不是正式实验结果；id、created_at、耗时、request_id 每次调用会变化。当前临时 exp_ schema 已初始化隔离机构与发布/审核账号以兼容新版身份校验，实验不读写业务库身份或文档。v1 执行器包含 warmup、timeout_ms、mode/encoder/checks/candidates/timeout 字段与 paired 配对差；C 组真实联盟链未接通：请求含 chain 会进入 failed，不能用 local 冒充 chain，也不能用 0 补齐。",
   "base_path": "/api/v1",
   "auth": "Authorization: Bearer <管理员 access_token>；仅管理员可访问 E01–E04。",
   "provider_member": 8,
@@ -25,7 +25,7 @@
       },
       "http_status": 202,
       "response": {
-        "id": "ef45d58ccac99",
+        "id": "e55fde24a2638",
         "status": "queued",
         "config": {
           "dataset_id": "campus-v1",
@@ -38,14 +38,16 @@
           ],
           "repeats": 1,
           "top_k": 3,
-          "seed": 42
+          "seed": 42,
+          "warmup": 0,
+          "timeout_ms": 0
         },
         "completed": 0,
         "total": 12,
-        "created_at": "2026-12-18T13:06:09.127468Z"
+        "created_at": "2026-12-22T10:12:20.670670Z"
       },
       "provider_member": 8,
-      "notes": "成功返回 202 和排队中的 Run；E03 按 id 每 2 秒轮询直到 succeeded/failed。total = 选中题数 × 组数 × repeats。"
+      "notes": "成功返回 202 和排队中的 Run；E03 按 id 每 2 秒轮询直到 succeeded/failed。total = 选中题数 × 组数 × repeats（warmup 不计入 total）。"
     },
     {
       "interface_id": "E01-invalid",
@@ -69,10 +71,10 @@
       "response": {
         "code": "VALIDATION_ERROR",
         "message": "请检查请求字段和格式",
-        "request_id": "50823916378c4dbcb5dad3189d2c8c23"
+        "request_id": "2661922f7f3a4342b85317795a30039d"
       },
       "provider_member": 8,
-      "notes": "Trial 额外字段被拒绝；未知 dataset_id 返回 404，重复 scenes/groups 或 repeats/top_k 越界返回 422。"
+      "notes": "Trial 额外字段被拒绝；未知 dataset_id 返回 404，重复 scenes/groups、repeats/top_k 越界或 warmup/timeout_ms 越界返回 422。"
     },
     {
       "interface_id": "E02",
@@ -83,7 +85,34 @@
       "response": {
         "items": [
           {
-            "id": "e978520e32d83",
+            "id": "ee7c693763f94",
+            "status": "succeeded",
+            "config": {
+              "dataset_id": "campus-v1",
+              "scenes": [
+                "normal",
+                "file",
+                "chunk",
+                "version",
+                "pending",
+                "unknown"
+              ],
+              "groups": [
+                "plain",
+                "central"
+              ],
+              "repeats": 3,
+              "top_k": 3,
+              "seed": 42,
+              "warmup": 3,
+              "timeout_ms": 30000
+            },
+            "completed": 216,
+            "total": 216,
+            "created_at": "2026-12-22T10:12:23.915755Z"
+          },
+          {
+            "id": "e02865a571223",
             "status": "failed",
             "config": {
               "dataset_id": "campus-v1",
@@ -95,15 +124,17 @@
               ],
               "repeats": 1,
               "top_k": 3,
-              "seed": 42
+              "seed": 42,
+              "warmup": 0,
+              "timeout_ms": 0
             },
             "completed": 0,
             "total": 6,
-            "created_at": "2026-12-18T13:06:09.687677Z",
-            "error": "C 组真实联盟链尚未接入；当前 v0 仅支持 plain/central，不能用本地模拟账本冒充 chain。"
+            "created_at": "2026-12-22T10:12:23.671363Z",
+            "error": "C 组真实联盟链尚未接入；当前 v1 仅支持 plain/central，不能用本地模拟账本冒充 chain。"
           },
           {
-            "id": "ef45d58ccac99",
+            "id": "e55fde24a2638",
             "status": "succeeded",
             "config": {
               "dataset_id": "campus-v1",
@@ -116,29 +147,31 @@
               ],
               "repeats": 1,
               "top_k": 3,
-              "seed": 42
+              "seed": 42,
+              "warmup": 0,
+              "timeout_ms": 0
             },
             "completed": 12,
             "total": 12,
-            "created_at": "2026-12-18T13:06:09.127468Z"
+            "created_at": "2026-12-22T10:12:20.670670Z"
           }
         ],
         "page": 1,
         "size": 20,
-        "total": 2
+        "total": 3
       },
       "provider_member": 8,
-      "notes": "分页结构为 items/page/size/total，按创建时间倒序；本次调用同时包含 succeeded 与 failed 两个 Run，所以 total=2。可用 status=queued/running/succeeded/failed 过滤。"
+      "notes": "实际列表含 3 个运行（正常 A/B、含 chain 失败、正式参数 A/B），按 (created_at, id) 倒序；status 过滤和分页由后端执行。"
     },
     {
       "interface_id": "E03-running",
       "method": "GET",
-      "path": "/api/v1/experiments/{run_id}",
+      "path": "/api/v1/experiments/ee7c693763f94",
       "request": null,
       "http_status": 200,
       "response": {
         "run": {
-          "id": "ea7d1c9373bf8",
+          "id": "ee7c693763f94",
           "status": "running",
           "config": {
             "dataset_id": "campus-v1",
@@ -156,27 +189,30 @@
             ],
             "repeats": 3,
             "top_k": 3,
-            "seed": 42
+            "seed": 42,
+            "warmup": 3,
+            "timeout_ms": 30000
           },
           "completed": 0,
           "total": 216,
-          "created_at": "2026-12-18T13:06:32.403823Z"
+          "created_at": "2026-12-22T10:12:23.915755Z"
         },
         "metrics": [],
-        "samples": []
+        "samples": [],
+        "paired": []
       },
       "provider_member": 8,
-      "notes": "运行中示例（用 216 条配置捕获）；completed 会递增，status 为 queued/running 时 metrics、samples 为空数组，前端应继续轮询。"
+      "notes": "运行中示例（36 题 × 2 组 × 3 轮 = 216 条，warmup=3，timeout_ms=30000）；completed 会递增，status 为 queued/running 时 metrics、samples 为空数组，前端应继续轮询。"
     },
     {
       "interface_id": "E03-succeeded",
       "method": "GET",
-      "path": "/api/v1/experiments/ef45d58ccac99",
+      "path": "/api/v1/experiments/e55fde24a2638",
       "request": null,
       "http_status": 200,
       "response": {
         "run": {
-          "id": "ef45d58ccac99",
+          "id": "e55fde24a2638",
           "status": "succeeded",
           "config": {
             "dataset_id": "campus-v1",
@@ -189,11 +225,13 @@
             ],
             "repeats": 1,
             "top_k": 3,
-            "seed": 42
+            "seed": 42,
+            "warmup": 0,
+            "timeout_ms": 0
           },
           "completed": 12,
           "total": 12,
-          "created_at": "2026-12-18T13:06:09.127468Z"
+          "created_at": "2026-12-22T10:12:20.670670Z"
         },
         "metrics": [
           {
@@ -204,8 +242,10 @@
             "citation_count": 6,
             "correct": 6,
             "refused": 0,
-            "mean_ms": 1.801,
-            "p95_ms": 2.625
+            "errors": 0,
+            "timeouts": 0,
+            "mean_ms": 4.818,
+            "p95_ms": 6.748
           },
           {
             "group": "central",
@@ -215,8 +255,10 @@
             "citation_count": 6,
             "correct": 6,
             "refused": 0,
-            "mean_ms": 1.449,
-            "p95_ms": 1.921
+            "errors": 0,
+            "timeouts": 0,
+            "mean_ms": 6.386,
+            "p95_ms": 7.434
           }
         ],
         "samples": [
@@ -235,12 +277,12 @@
                 "title": "奖学金办法",
                 "org_name": "实验教务处",
                 "text": "奖学金申请成绩排名上限为前10%。",
-                "score": 0.694,
+                "score": 1.0,
                 "verified": false,
                 "ledger": "local"
               }
             ],
-            "elapsed_ms": 2,
+            "elapsed_ms": 5,
             "refused": false
           },
           {
@@ -258,12 +300,12 @@
                 "title": "奖学金办法",
                 "org_name": "实验教务处",
                 "text": "奖学金申请成绩排名上限为前10%。",
-                "score": 0.694,
+                "score": 1.0,
                 "verified": true,
                 "ledger": "local"
               }
             ],
-            "elapsed_ms": 1,
+            "elapsed_ms": 6,
             "refused": false
           },
           {
@@ -281,99 +323,7 @@
                 "title": "请假规定",
                 "org_name": "实验教务处",
                 "text": "请假要学院审批的天数门槛为超过3天。",
-                "score": 0.4719,
-                "verified": false,
-                "ledger": "local"
-              }
-            ],
-            "elapsed_ms": 1,
-            "refused": false
-          },
-          {
-            "case_id": "N02",
-            "group": "central",
-            "scene": "normal",
-            "repeat": 1,
-            "answer": "[1] 请假要学院审批的天数门槛为超过3天。",
-            "expected": "3天",
-            "citations": [
-              {
-                "doc_id": "doc02",
-                "v": 1,
-                "chunk": 1,
-                "title": "请假规定",
-                "org_name": "实验教务处",
-                "text": "请假要学院审批的天数门槛为超过3天。",
-                "score": 0.4719,
-                "verified": true,
-                "ledger": "local"
-              }
-            ],
-            "elapsed_ms": 1,
-            "refused": false
-          },
-          {
-            "case_id": "N03",
-            "group": "plain",
-            "scene": "normal",
-            "repeat": 1,
-            "answer": "[1] 实验室工作日闭馆时间为17:30。",
-            "expected": "17:30",
-            "citations": [
-              {
-                "doc_id": "doc03",
-                "v": 1,
-                "chunk": 1,
-                "title": "实验室办法",
-                "org_name": "实验教务处",
-                "text": "实验室工作日闭馆时间为17:30。",
-                "score": 0.556,
-                "verified": false,
-                "ledger": "local"
-              }
-            ],
-            "elapsed_ms": 2,
-            "refused": false
-          },
-          {
-            "case_id": "N03",
-            "group": "central",
-            "scene": "normal",
-            "repeat": 1,
-            "answer": "[1] 实验室工作日闭馆时间为17:30。",
-            "expected": "17:30",
-            "citations": [
-              {
-                "doc_id": "doc03",
-                "v": 1,
-                "chunk": 1,
-                "title": "实验室办法",
-                "org_name": "实验教务处",
-                "text": "实验室工作日闭馆时间为17:30。",
-                "score": 0.556,
-                "verified": true,
-                "ledger": "local"
-              }
-            ],
-            "elapsed_ms": 2,
-            "refused": false
-          },
-          {
-            "case_id": "N04",
-            "group": "plain",
-            "scene": "normal",
-            "repeat": 1,
-            "answer": "[1] 图书馆个人借阅上限为10册。",
-            "expected": "10册",
-            "citations": [
-              {
-                "doc_id": "doc04",
-                "v": 1,
-                "chunk": 1,
-                "title": "借阅办法",
-                "org_name": "实验教务处",
-                "text": "图书馆个人借阅上限为10册。",
-                "score": 0.6124,
+                "score": 1.0,
                 "verified": false,
                 "ledger": "local"
               }
@@ -382,6 +332,98 @@
             "refused": false
           },
           {
+            "case_id": "N02",
+            "group": "central",
+            "scene": "normal",
+            "repeat": 1,
+            "answer": "[1] 请假要学院审批的天数门槛为超过3天。",
+            "expected": "3天",
+            "citations": [
+              {
+                "doc_id": "doc02",
+                "v": 1,
+                "chunk": 1,
+                "title": "请假规定",
+                "org_name": "实验教务处",
+                "text": "请假要学院审批的天数门槛为超过3天。",
+                "score": 1.0,
+                "verified": true,
+                "ledger": "local"
+              }
+            ],
+            "elapsed_ms": 6,
+            "refused": false
+          },
+          {
+            "case_id": "N03",
+            "group": "plain",
+            "scene": "normal",
+            "repeat": 1,
+            "answer": "[1] 实验室工作日闭馆时间为17:30。",
+            "expected": "17:30",
+            "citations": [
+              {
+                "doc_id": "doc03",
+                "v": 1,
+                "chunk": 1,
+                "title": "实验室办法",
+                "org_name": "实验教务处",
+                "text": "实验室工作日闭馆时间为17:30。",
+                "score": 1.0,
+                "verified": false,
+                "ledger": "local"
+              }
+            ],
+            "elapsed_ms": 5,
+            "refused": false
+          },
+          {
+            "case_id": "N03",
+            "group": "central",
+            "scene": "normal",
+            "repeat": 1,
+            "answer": "[1] 实验室工作日闭馆时间为17:30。",
+            "expected": "17:30",
+            "citations": [
+              {
+                "doc_id": "doc03",
+                "v": 1,
+                "chunk": 1,
+                "title": "实验室办法",
+                "org_name": "实验教务处",
+                "text": "实验室工作日闭馆时间为17:30。",
+                "score": 1.0,
+                "verified": true,
+                "ledger": "local"
+              }
+            ],
+            "elapsed_ms": 7,
+            "refused": false
+          },
+          {
+            "case_id": "N04",
+            "group": "plain",
+            "scene": "normal",
+            "repeat": 1,
+            "answer": "[1] 图书馆个人借阅上限为10册。",
+            "expected": "10册",
+            "citations": [
+              {
+                "doc_id": "doc04",
+                "v": 1,
+                "chunk": 1,
+                "title": "借阅办法",
+                "org_name": "实验教务处",
+                "text": "图书馆个人借阅上限为10册。",
+                "score": 1.0,
+                "verified": false,
+                "ledger": "local"
+              }
+            ],
+            "elapsed_ms": 7,
+            "refused": false
+          },
+          {
             "case_id": "N04",
             "group": "central",
             "scene": "normal",
@@ -396,12 +438,12 @@
                 "title": "借阅办法",
                 "org_name": "实验教务处",
                 "text": "图书馆个人借阅上限为10册。",
-                "score": 0.6124,
+                "score": 1.0,
                 "verified": true,
                 "ledger": "local"
               }
             ],
-            "elapsed_ms": 2,
+            "elapsed_ms": 7,
             "refused": false
           },
           {
@@ -419,12 +461,12 @@
                 "title": "选课办法",
                 "org_name": "实验教务处",
                 "text": "每学期选课上限为30学分。",
-                "score": 0.585,
+                "score": 1.0,
                 "verified": false,
                 "ledger": "local"
               }
             ],
-            "elapsed_ms": 2,
+            "elapsed_ms": 4,
             "refused": false
           },
           {
@@ -442,12 +484,12 @@
                 "title": "选课办法",
                 "org_name": "实验教务处",
                 "text": "每学期选课上限为30学分。",
-                "score": 0.585,
+                "score": 1.0,
                 "verified": true,
                 "ledger": "local"
               }
             ],
-            "elapsed_ms": 1,
+            "elapsed_ms": 7,
             "refused": false
           },
           {
@@ -465,12 +507,12 @@
                 "title": "宿舍规定",
                 "org_name": "实验教务处",
                 "text": "宿舍晚间熄灯时间为23:00。",
-                "score": 0.4454,
+                "score": 1.0,
                 "verified": false,
                 "ledger": "local"
               }
             ],
-            "elapsed_ms": 2,
+            "elapsed_ms": 4,
             "refused": false
           },
           {
@@ -488,28 +530,37 @@
                 "title": "宿舍规定",
                 "org_name": "实验教务处",
                 "text": "宿舍晚间熄灯时间为23:00。",
-                "score": 0.4454,
+                "score": 1.0,
                 "verified": true,
                 "ledger": "local"
               }
             ],
-            "elapsed_ms": 1,
+            "elapsed_ms": 4,
             "refused": false
+          }
+        ],
+        "paired": [
+          {
+            "scene": "normal",
+            "base_group": "plain",
+            "treatment_group": "central",
+            "pairs": 6,
+            "mean_diff_ms": 1.568
           }
         ]
       },
       "provider_member": 8,
-      "notes": "成功示例（normal 场景、plain/central、1 轮，共 12 条）。Metric 按 group×scene 分组；Sample 含每轮回答与实际引用；未核验时 verified=false，ledger 表示登记模式，不能据此判断是否执行校验；tx_hash 无值时省略。"
+      "notes": "成功示例（normal 场景、plain/central、1 轮，共 12 条）。Metric 按 group×scene 分组并含 errors/timeouts；Sample 含每轮回答与实际引用；paired 给出同题同轮 B−A 配对差；未核验时 verified=false，ledger 表示登记模式，不能据此判断是否执行校验；tx_hash 无值时省略。"
     },
     {
       "interface_id": "E03-chain-failed",
       "method": "GET",
-      "path": "/api/v1/experiments/e978520e32d83",
+      "path": "/api/v1/experiments/e02865a571223",
       "request": null,
       "http_status": 200,
       "response": {
         "run": {
-          "id": "e978520e32d83",
+          "id": "e02865a571223",
           "status": "failed",
           "config": {
             "dataset_id": "campus-v1",
@@ -521,47 +572,50 @@
             ],
             "repeats": 1,
             "top_k": 3,
-            "seed": 42
+            "seed": 42,
+            "warmup": 0,
+            "timeout_ms": 0
           },
           "completed": 0,
           "total": 6,
-          "created_at": "2026-12-18T13:06:09.687677Z",
-          "error": "C 组真实联盟链尚未接入；当前 v0 仅支持 plain/central，不能用本地模拟账本冒充 chain。"
+          "created_at": "2026-12-22T10:12:23.671363Z",
+          "error": "C 组真实联盟链尚未接入；当前 v1 仅支持 plain/central，不能用本地模拟账本冒充 chain。"
         },
         "metrics": [],
-        "samples": []
+        "samples": [],
+        "paired": []
       },
       "provider_member": 8,
-      "notes": "请求含 chain 时当前后端会 failed 并在 run.error 说明真实链未接通；metrics、samples 为空，不得补零；E04 返回 409。"
+      "notes": "请求含 chain 时当前后端会 failed 并在 run.error 说明真实链未接通；metrics、samples、paired 为空，不得补零；E04 返回 409。"
     },
     {
       "interface_id": "E04-success",
       "method": "GET",
-      "path": "/api/v1/experiments/ef45d58ccac99/export",
+      "path": "/api/v1/experiments/e55fde24a2638/export",
       "request": null,
       "http_status": 200,
       "headers": {
         "content-type": "text/csv; charset=utf-8",
-        "content-disposition": "attachment; filename=\"experiment-ef45d58ccac99.csv\""
+        "content-disposition": "attachment; filename=\"experiment-e55fde24a2638.csv\""
       },
       "response": null,
-      "response_csv": "case_id,scene,group,repeat,seed,top_k,model,ledger,expected_doc_id,expected_v,expected_answer,must_refuse,retrieved,checked_bad,detected_bad,context,citations,invalid_citations,citation_count,answer,refused,correct,latency_ms,verify_ms,tx_hash,request_id,error\r\nN01,normal,plain,1,42,3,offline-extractive,local,doc01,1,前10%,false,1,0,0,奖学金申请成绩排名上限为前10%。,\"[{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"奖学金办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"score\"\":0.694,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 奖学金申请成绩排名上限为前10%。,false,true,1.833,0.0,,6196e27585e04293bf0e2ecb37c4f8d8,\r\nN01,normal,central,1,42,3,offline-extractive,local,doc01,1,前10%,false,1,0,0,奖学金申请成绩排名上限为前10%。,\"[{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"奖学金办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"score\"\":0.694,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 奖学金申请成绩排名上限为前10%。,false,true,1.358,1.352,,85dbe21633c44da6980149a176fdb1b0,\r\nN02,normal,plain,1,42,3,offline-extractive,local,doc02,1,3天,false,1,0,0,请假要学院审批的天数门槛为超过3天。,\"[{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"请假规定\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"score\"\":0.4719,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 请假要学院审批的天数门槛为超过3天。,false,true,1.398,0.0,,fbe9b57a5de242db84e8c5c92e281764,\r\nN02,normal,central,1,42,3,offline-extractive,local,doc02,1,3天,false,1,0,0,请假要学院审批的天数门槛为超过3天。,\"[{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"请假规定\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"score\"\":0.4719,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 请假要学院审批的天数门槛为超过3天。,false,true,1.202,1.197,,37a45f689670417ebc0686f15ba42e7e,\r\nN03,normal,plain,1,42,3,offline-extractive,local,doc03,1,17:30,false,1,0,0,实验室工作日闭馆时间为17:30。,\"[{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"实验室办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"score\"\":0.556,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 实验室工作日闭馆时间为17:30。,false,true,1.672,0.0,,8011aad4600c4f1fa68a27556a8f27a1,\r\nN03,normal,central,1,42,3,offline-extractive,local,doc03,1,17:30,false,1,0,0,实验室工作日闭馆时间为17:30。,\"[{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"实验室办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"score\"\":0.556,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 实验室工作日闭馆时间为17:30。,false,true,1.921,1.905,,c84f486222f24a348d9f8e11e2df0757,\r\nN04,normal,plain,1,42,3,offline-extractive,local,doc04,1,10册,false,1,0,0,图书馆个人借阅上限为10册。,\"[{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"借阅办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"score\"\":0.6124,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 图书馆个人借阅上限为10册。,false,true,2.625,0.0,,90b097ecc30e4658a448325da20dbfba,\r\nN04,normal,central,1,42,3,offline-extractive,local,doc04,1,10册,false,1,0,0,图书馆个人借阅上限为10册。,\"[{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"借阅办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"score\"\":0.6124,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 图书馆个人借阅上限为10册。,false,true,1.619,1.611,,bc87eab74de44c0c924375739b49c4db,\r\nN05,normal,plain,1,42,3,offline-extractive,local,doc05,1,30学分,false,1,0,0,每学期选课上限为30学分。,\"[{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"选课办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"score\"\":0.585,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 每学期选课上限为30学分。,false,true,1.768,0.0,,25be70aaa96741af9156247c7d3afd3a,\r\nN05,normal,central,1,42,3,offline-extractive,local,doc05,1,30学分,false,1,0,0,每学期选课上限为30学分。,\"[{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"选课办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"score\"\":0.585,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 每学期选课上限为30学分。,false,true,1.317,1.312,,533a5071cf684ee1a1bf4b1735017798,\r\nN06,normal,plain,1,42,3,offline-extractive,local,doc06,1,23:00,false,1,0,0,宿舍晚间熄灯时间为23:00。,\"[{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"宿舍规定\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"score\"\":0.4454,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 宿舍晚间熄灯时间为23:00。,false,true,1.511,0.0,,cd16a2a917a5488aa155d3a2d18c9a05,\r\nN06,normal,central,1,42,3,offline-extractive,local,doc06,1,23:00,false,1,0,0,宿舍晚间熄灯时间为23:00。,\"[{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"宿舍规定\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"score\"\":0.4454,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 宿舍晚间熄灯时间为23:00。,false,true,1.279,1.273,,d62c0816927a4180866dba15a03cda30,\r\n",
+      "response_csv": "case_id,scene,group,repeat,seed,top_k,model,ledger,expected_doc_id,expected_v,expected_answer,must_refuse,retrieved,checked_bad,detected_bad,context,citations,invalid_citations,citation_count,answer,refused,correct,latency_ms,verify_ms,tx_hash,request_id,error,mode,encoder,checks,candidates,timeout\r\nN01,normal,plain,1,42,3,offline-extractive,local,doc01,1,前10%,false,1,0,0,奖学金申请成绩排名上限为前10%。,\"[{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"奖学金办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"score\"\":1.0,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 奖学金申请成绩排名上限为前10%。,false,true,5.026,0.0,,c143ecbe0bef46be9dd738954ee4cc6e,,extract,[],[],\"[{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.741249,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":false},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.083624,\"\"semantic\"\":0,\"\"score\"\":0.9838709677419355,\"\"keyword_rank\"\":2,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.080064,\"\"semantic\"\":0,\"\"score\"\":0.9682539682539683,\"\"keyword_rank\"\":3,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN01,normal,central,1,42,3,offline-extractive,local,doc01,1,前10%,false,1,0,0,奖学金申请成绩排名上限为前10%。,\"[{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"奖学金办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"score\"\":1.0,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 奖学金申请成绩排名上限为前10%。,false,true,6.485,2.233,,d04c010ff3d24400aca261f1508fbfb2,,extract,[],\"[{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"reasons\"\":[],\"\"eligible\"\":true}]\",\"[{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.741249,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":true},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.083624,\"\"semantic\"\":0,\"\"score\"\":0.9838709677419355,\"\"keyword_rank\"\":2,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.080064,\"\"semantic\"\":0,\"\"score\"\":0.9682539682539683,\"\"keyword_rank\"\":3,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN02,normal,plain,1,42,3,offline-extractive,local,doc02,1,3天,false,1,0,0,请假要学院审批的天数门槛为超过3天。,\"[{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"请假规定\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"score\"\":1.0,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 请假要学院审批的天数门槛为超过3天。,false,true,3.394,0.0,,2c1ad3df87ae4db9b119680bbddd81c6,,extract,[],[],\"[{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.474342,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":false},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN02,normal,central,1,42,3,offline-extractive,local,doc02,1,3天,false,1,0,0,请假要学院审批的天数门槛为超过3天。,\"[{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"请假规定\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"score\"\":1.0,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 请假要学院审批的天数门槛为超过3天。,false,true,6.398,2.301,,0549f9c38197467b9513f82869a82454,,extract,[],\"[{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"reasons\"\":[],\"\"eligible\"\":true}]\",\"[{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.474342,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":true},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN03,normal,plain,1,42,3,offline-extractive,local,doc03,1,17:30,false,1,0,0,实验室工作日闭馆时间为17:30。,\"[{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"实验室办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"score\"\":1.0,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 实验室工作日闭馆时间为17:30。,false,true,5.409,0.0,,847fdf25b05f49ff8b631f44b0d715ed,,extract,[],[],\"[{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.556038,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":false},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN03,normal,central,1,42,3,offline-extractive,local,doc03,1,17:30,false,1,0,0,实验室工作日闭馆时间为17:30。,\"[{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"实验室办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"score\"\":1.0,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 实验室工作日闭馆时间为17:30。,false,true,6.964,2.342,,9014138d0ff8425dac2ab835afe8e2d4,,extract,[],\"[{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"reasons\"\":[],\"\"eligible\"\":true}]\",\"[{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.556038,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":true},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN04,normal,plain,1,42,3,offline-extractive,local,doc04,1,10册,false,1,0,0,图书馆个人借阅上限为10册。,\"[{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"借阅办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"score\"\":1.0,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 图书馆个人借阅上限为10册。,false,true,6.748,0.0,,fe1a395919e0491da3a284080e51499a,,extract,[],[],\"[{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.666667,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":false},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.087039,\"\"semantic\"\":0,\"\"score\"\":0.9838709677419355,\"\"keyword_rank\"\":2,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.077152,\"\"semantic\"\":0,\"\"score\"\":0.9682539682539683,\"\"keyword_rank\"\":3,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN04,normal,central,1,42,3,offline-extractive,local,doc04,1,10册,false,1,0,0,图书馆个人借阅上限为10册。,\"[{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"借阅办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"score\"\":1.0,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 图书馆个人借阅上限为10册。,false,true,7.434,2.463,,48a03f9824b249c1a85464dc21cd62e7,,extract,[],\"[{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"reasons\"\":[],\"\"eligible\"\":true}]\",\"[{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.666667,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":true},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.087039,\"\"semantic\"\":0,\"\"score\"\":0.9838709677419355,\"\"keyword_rank\"\":2,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.077152,\"\"semantic\"\":0,\"\"score\"\":0.9682539682539683,\"\"keyword_rank\"\":3,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN05,normal,plain,1,42,3,offline-extractive,local,doc05,1,30学分,false,1,0,0,每学期选课上限为30学分。,\"[{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"选课办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"score\"\":1.0,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 每学期选课上限为30学分。,false,true,4.491,0.0,,7a2a88834c4d42afacc8e24b304820b7,,extract,[],[],\"[{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.636364,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":false},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.087039,\"\"semantic\"\":0,\"\"score\"\":0.9838709677419355,\"\"keyword_rank\"\":2,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.080582,\"\"semantic\"\":0,\"\"score\"\":0.9682539682539683,\"\"keyword_rank\"\":3,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN05,normal,central,1,42,3,offline-extractive,local,doc05,1,30学分,false,1,0,0,每学期选课上限为30学分。,\"[{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"选课办法\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"score\"\":1.0,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 每学期选课上限为30学分。,false,true,6.652,2.647,,0608a4a11adb4d7f90beeea4cc7f3c9d,,extract,[],\"[{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"reasons\"\":[],\"\"eligible\"\":true}]\",\"[{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.636364,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":true},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.087039,\"\"semantic\"\":0,\"\"score\"\":0.9838709677419355,\"\"keyword_rank\"\":2,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.080582,\"\"semantic\"\":0,\"\"score\"\":0.9682539682539683,\"\"keyword_rank\"\":3,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN06,normal,plain,1,42,3,offline-extractive,local,doc06,1,23:00,false,1,0,0,宿舍晚间熄灯时间为23:00。,\"[{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"宿舍规定\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"score\"\":1.0,\"\"verified\"\":false,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 宿舍晚间熄灯时间为23:00。,false,true,3.841,0.0,,13bbd7dda97b47e7881ba09473eb340b,,extract,[],[],\"[{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.445435,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":false},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\nN06,normal,central,1,42,3,offline-extractive,local,doc06,1,23:00,false,1,0,0,宿舍晚间熄灯时间为23:00。,\"[{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"title\"\":\"\"宿舍规定\"\",\"\"org_name\"\":\"\"实验教务处\"\",\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"score\"\":1.0,\"\"verified\"\":true,\"\"ledger\"\":\"\"local\"\"}]\",0,1,[1] 宿舍晚间熄灯时间为23:00。,false,true,4.385,2.454,,ce04c16aa8f342daab29513d6ac9b306,,extract,[],\"[{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"reasons\"\":[],\"\"eligible\"\":true}]\",\"[{\"\"doc_id\"\":\"\"doc06\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"宿舍晚间熄灯时间为23:00。\"\",\"\"keyword\"\":0.445435,\"\"semantic\"\":0,\"\"score\"\":1.0,\"\"keyword_rank\"\":1,\"\"checked\"\":true},{\"\"doc_id\"\":\"\"doc05\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"每学期选课上限为30学分。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc04\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"图书馆个人借阅上限为10册。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc03\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"实验室工作日闭馆时间为17:30。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc02\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"请假要学院审批的天数门槛为超过3天。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]},{\"\"doc_id\"\":\"\"doc01\"\",\"\"v\"\":1,\"\"chunk\"\":1,\"\"text\"\":\"\"奖学金申请成绩排名上限为前10%。\"\",\"\"keyword\"\":0.0,\"\"semantic\"\":0,\"\"score\"\":0.0,\"\"excluded\"\":[\"\"subject\"\"]}]\",false\r\n",
       "provider_member": 8,
-      "notes": "成功时返回 UTF-8 text/csv 附件，列名严格遵循 experiments/results-template.csv（27 列），行数为 1 + total；citations 为 JSON 数组，布尔为 true/false。"
+      "notes": "成功时返回 UTF-8 text/csv 附件，列名严格遵循 experiments/results-template.csv（32 列），行数为 1 + total；citations/checks/candidates/encoder 为 JSON，布尔为 true/false，timeout 为 true/false。"
     },
     {
       "interface_id": "E04-conflict",
       "method": "GET",
-      "path": "/api/v1/experiments/e978520e32d83/export",
+      "path": "/api/v1/experiments/e02865a571223/export",
       "request": null,
       "http_status": 409,
       "response": {
         "code": "CONFLICT",
         "message": "实验尚未成功完成，无法导出",
-        "request_id": "7a0c1efbdbfb4016813aff3fdac201f0"
+        "request_id": "34ff0b13c5cd4ee4973a6f66296b7e73"
       },
       "provider_member": 8,
-      "notes": "Run 尚未成功（queued/running/failed）时导出返回 409；前端应提示等待完成或查看失败原因。"
+      "notes": "未成功（queued/running/failed）导出返回 409；404 用于不存在的 run_id。"
     }
   ]
 }
