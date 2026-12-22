@@ -5,6 +5,15 @@ import type { Document, KB, Page, Preview, Status, Version } from '@/types/api'
 const versionsPath = (id: string) => '/documents/' + encodeURIComponent(id) + '/versions'
 export const versions = (id: string) => allPages<Version>(versionsPath(id))
 export const preview = (id: string, v: number) => request<Preview>(versionsPath(id) + '/' + v)
+export interface LineChange { line: number; before: string; after: string }
+interface VersionDiff { from_v: number; to_v: number; changes: LineChange[] }
+export async function compareVersions(id: string, from_v: number, to_v: number) {
+  const result = await request<VersionDiff>('/documents/' + encodeURIComponent(id) + '/diff', { query: { from_v, to_v } })
+  if (result.from_v !== from_v || result.to_v !== to_v || !Array.isArray(result.changes))
+    throw new Error('返回的差异与所选版本不符，请刷新后重试')
+  return result.changes
+}
+
 export const enabledBases = async (org_id: string) =>
   (await allPages<KB>('/knowledge-bases', { org_id, enabled: true })).filter(k => k.enabled && k.org_id === org_id)
 

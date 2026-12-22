@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import type { Preview } from '../../src/types/api'
 
 async function history(page: Page, scenario = 'normal') {
   await page.goto('/#/login')
@@ -53,4 +54,52 @@ test('核验失败后清除成功结果、保留请求编号，恢复后可重�
   await dialog.getByRole('button', { name: '重试' }).click()
   await expect(dialog).toContainText('第 2 段证明通过')
   await expect(dialog).toContainText('当前可引用')
+})
+
+test('两版对比突出完整百分比，交换方向失败不残留旧结果，窄屏可重试', async ({ page }) => {
+  await history(page, 'revised')
+  await page.getByRole('button', { name: '版本对比' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('mark')).toHaveText(['10%', '8%'])
+  await expect(dialog).toContainText('共 1 处变化')
+  await dialog.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '基准版本' }) }).click()
+  await expect(page.getByRole('option', { name: /^V2/ })).toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => sessionStorage.setItem('zhiyuan.mock.scenario', 'error'))
+  await dialog.getByRole('button', { name: '交换版本' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('mock-request')
+  await expect(dialog.locator('mark')).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => sessionStorage.setItem('zhiyuan.mock.scenario', 'revised'))
+  await dialog.getByText('重试').click()
+  await expect(dialog.locator('mark')).toHaveText(['8%', '10%'])
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test('单版无比较入口，多版可选、分页、区分增删和相同正文', async ({ page }) => {
+  await history(page)
+  await expect(page.getByText('有两个版本后可对比正文')).toBeVisible()
+  await expect(page.getByRole('button', { name: '版本对比' })).toHaveCount(0)
+  await page.evaluate(() => {
+    const sample = { doc_id: 'd1', title: '对比样例', org_id: 'student-office', status: 'expired', sync: 'confirmed' }
+    const added = Array.from({ length: 12 }, (_, i) => '新增条文' + (i + 1)).join('\n')
+    const rows = [1, 2, 3].map(v => ({
+      version: { ...sample, v }, text: v === 2 ? '第一条\n' + added : '第一条', chunk_count: 1,
+    } as Preview))
+    localStorage.setItem('zhiyuan.mock.documents.normal', JSON.stringify(rows))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: '版本对比' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('article')).toHaveCount(10)
+  await expect(dialog.locator('h3').first()).toContainText('删除')
+  await dialog.getByText('下一页').click()
+  await expect(dialog.locator('article')).toHaveCount(2)
+  await dialog.getByRole('button', { name: '交换版本' }).click()
+  await expect(dialog.locator('h3').first()).toContainText('新增')
+  await expect(dialog.getByText('上一页')).toBeDisabled()
+  await dialog.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '对照版本' }) }).click()
+  await page.getByRole('option', { name: /^V1/ }).click()
+  await expect(dialog).toContainText('两版正文没有差异')
+  await expect(dialog.locator('article')).toHaveCount(0)
 })

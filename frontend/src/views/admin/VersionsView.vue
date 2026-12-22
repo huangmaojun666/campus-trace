@@ -10,11 +10,14 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import VersionBadge from '@/components/admin/VersionBadge.vue'
 import TxDetail from '@/components/admin/TxDetail.vue'
 import VersionEvidence from '@/components/admin/VersionEvidence.vue'
+import OriginalDownload from '@/components/admin/OriginalDownload.vue'
+import VersionDiff from '@/components/admin/VersionDiff.vue'
 
 const props = defineProps<{ id: string }>()
 const { data, loading, error, run } = useAsync(async () => (await versions(props.id)).sort((a, b) => b.v - a.v))
 const { data: history, loading: waiting, error: fault, run: loadEvents } = useAsync(() => events(props.id))
 const selected = ref<Version>()
+const comparing = ref(false)
 const tx = ref('')
 function refresh() {
   run()
@@ -32,16 +35,23 @@ refresh()
   <div class="columns">
     <section class="admin-card">
       <AsyncState :loading="loading" :error="error" :empty="!data?.length" @retry="run">
-        <h2>{{ data?.[0]?.title }}</h2>
+        <div class="title">
+          <h2>{{ data?.[0]?.title }}</h2>
+          <el-button v-if="data && data.length > 1" type="primary" @click="comparing = true">版本对比</el-button>
+          <small v-else>有两个版本后可对比正文</small>
+        </div>
         <el-timeline>
           <el-timeline-item v-for="item in data" :key="item.v" :timestamp="formatTime(item.created_at)" placement="top">
             <VersionBadge :version="item" />
             <p>{{ item.org_name }} · 提交人 {{ item.author_id || '未记录' }}</p>
             <p v-if="item.reviewer_id">审核人 {{ item.reviewer_id }} · {{ formatTime(item.reviewed_at) }}</p>
             <p v-if="item.comment">{{ item.comment }}</p>
-            <el-button type="primary" plain size="small" @click="selected = item">核验 V{{ item.v }}</el-button>
-            <el-button v-if="item.sync === 'confirmed' && item.tx_hash" link type="primary"
-              @click="tx = item.tx_hash">查看交易回执</el-button>
+            <div class="actions">
+              <el-button type="primary" plain size="small" @click="selected = item">核验 V{{ item.v }}</el-button>
+              <OriginalDownload :version="item" />
+              <el-button v-if="item.sync === 'confirmed' && item.tx_hash" link type="primary"
+                @click="tx = item.tx_hash">查看交易回执</el-button>
+            </div>
           </el-timeline-item>
         </el-timeline>
       </AsyncState>
@@ -63,6 +73,7 @@ refresh()
       </AsyncState>
     </section>
   </div>
+  <VersionDiff v-if="comparing && data && data.length > 1" :versions="data" @close="comparing = false" />
   <VersionEvidence v-if="selected" :version="selected" @close="selected = undefined" @receipt="tx = $event" />
   <el-dialog :model-value="!!tx" title="交易回执" width="min(620px, 94vw)" @close="tx = ''">
     <TxDetail v-if="tx" ledger="fisco" :tx-hash="tx" />
@@ -70,6 +81,9 @@ refresh()
 </template>
 <style scoped>
 header a { margin-right:16px }
+.title, .actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
+.title { justify-content:space-between }
+.title small { color:#52645c }
 .columns { display:grid; grid-template-columns:1.25fr 1fr; gap:18px; align-items:start }
 .el-timeline { margin-top:24px; padding-left:6px }
 .admin-card { overflow-wrap:anywhere }
