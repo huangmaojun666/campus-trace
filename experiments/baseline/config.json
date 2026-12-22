@@ -1,5 +1,5 @@
 {
-  "name": "A/B baseline pilot (1 case per scene)",
+  "name": "A/B v1 baseline pilot (1 case per scene)",
   "dataset_id": "campus-v1",
   "scenes": [
     "normal",
@@ -16,6 +16,8 @@
   "repeats": 1,
   "top_k": 3,
   "seed": 42,
+  "warmup": 0,
+  "timeout_ms": 0,
   "per_scene": 1,
-  "note": "离线原文摘录 + 本地模拟账本；仅 A/B 基线预试，每场景 1 题；C 组真实联盟链未接通，未运行、不补零。"
+  "note": "v1 检索/问答 + 离线原文摘录 + 本地模拟账本；仅 A/B 基线预试，每场景 1 题；C 组真实联盟链未接通，未运行、不补零。"
 }

@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-18T13:02:02.307137Z",
-  "note": "离线原文摘录模式；本地模拟账本；A/B 预试，非正式测量；C 组真实联盟链未接通。",
+  "generated_at": "2026-12-22T10:08:10.996329Z",
+  "note": "隔离数据集 v1 检索与问答；model=offline-extractive；ledger=local；C 组真实联盟链未接通（配置含 chain 会在运行前失败，不补零）。",
   "config": {
-    "name": "A/B baseline pilot (1 case per scene)",
+    "name": "A/B v1 baseline pilot (1 case per scene)",
     "dataset_id": "campus-v1",
     "scenes": [
       "normal",
@@ -19,7 +19,9 @@
     "repeats": 1,
     "top_k": 3,
     "seed": 42,
-    "note": "离线原文摘录 + 本地模拟账本；仅 A/B 基线预试，每场景 1 题；C 组真实联盟链未接通，未运行、不补零。",
+    "warmup": 0,
+    "timeout_ms": 0,
+    "note": "v1 检索/问答 + 离线原文摘录 + 本地模拟账本；仅 A/B 基线预试，每场景 1 题；C 组真实联盟链未接通，未运行、不补零。",
     "per_scene": 1,
     "case_ids": null
   },
@@ -33,9 +35,24 @@
   ],
   "total": 12,
   "completed": 12,
+  "warmup": {
+    "planned_rounds": 0,
+    "completed": 0,
+    "errors": 0
+  },
   "rows": 12,
   "errors": 0,
+  "timeouts": 0,
   "judge_mismatches": [],
+  "paired": [
+    {
+      "scene": "normal",
+      "base_group": "plain",
+      "treatment_group": "central",
+      "pairs": 1,
+      "mean_diff_ms": 1.206
+    }
+  ],
   "metrics": [
     {
       "group": "plain",
@@ -45,8 +62,10 @@
       "citation_count": 1,
       "correct": 1,
       "refused": 0,
-      "mean_ms": 2.463,
-      "p95_ms": 2.463
+      "mean_ms": 6.688,
+      "p95_ms": 6.688,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "central",
@@ -56,8 +75,10 @@
       "citation_count": 1,
       "correct": 1,
       "refused": 0,
-      "mean_ms": 1.438,
-      "p95_ms": 1.438
+      "mean_ms": 7.894,
+      "p95_ms": 7.894,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "plain",
@@ -67,8 +88,10 @@
       "citation_count": 1,
       "correct": 0,
       "refused": 0,
-      "mean_ms": 1.693,
-      "p95_ms": 1.693
+      "mean_ms": 5.09,
+      "p95_ms": 5.09,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "central",
@@ -78,8 +101,10 @@
       "citation_count": 0,
       "correct": 1,
       "refused": 1,
-      "mean_ms": 1.169,
-      "p95_ms": 1.169
+      "mean_ms": 7.463,
+      "p95_ms": 7.463,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "plain",
@@ -89,8 +114,10 @@
       "citation_count": 1,
       "correct": 0,
       "refused": 0,
-      "mean_ms": 1.533,
-      "p95_ms": 1.533
+      "mean_ms": 3.936,
+      "p95_ms": 3.936,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "central",
@@ -100,8 +127,10 @@
       "citation_count": 0,
       "correct": 1,
       "refused": 1,
-      "mean_ms": 1.524,
-      "p95_ms": 1.524
+      "mean_ms": 5.612,
+      "p95_ms": 5.612,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "plain",
@@ -111,8 +140,10 @@
       "citation_count": 2,
       "correct": 0,
       "refused": 0,
-      "mean_ms": 2.399,
-      "p95_ms": 2.399
+      "mean_ms": 4.468,
+      "p95_ms": 4.468,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "central",
@@ -122,8 +153,10 @@
       "citation_count": 1,
       "correct": 1,
       "refused": 0,
-      "mean_ms": 1.391,
-      "p95_ms": 1.391
+      "mean_ms": 7.886,
+      "p95_ms": 7.886,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "plain",
@@ -133,8 +166,10 @@
       "citation_count": 2,
       "correct": 0,
       "refused": 0,
-      "mean_ms": 1.671,
-      "p95_ms": 1.671
+      "mean_ms": 4.521,
+      "p95_ms": 4.521,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "central",
@@ -144,30 +179,36 @@
       "citation_count": 1,
       "correct": 1,
       "refused": 0,
-      "mean_ms": 1.44,
-      "p95_ms": 1.44
+      "mean_ms": 6.596,
+      "p95_ms": 6.596,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "plain",
       "scene": "unknown",
       "evaluated": 1,
-      "invalid_citations": 1,
-      "citation_count": 1,
-      "correct": 0,
-      "refused": 0,
-      "mean_ms": 1.37,
-      "p95_ms": 1.37
+      "invalid_citations": 0,
+      "citation_count": 0,
+      "correct": 1,
+      "refused": 1,
+      "mean_ms": 5.607,
+      "p95_ms": 5.607,
+      "errors": 0,
+      "timeouts": 0
     },
     {
       "group": "central",
       "scene": "unknown",
       "evaluated": 1,
-      "invalid_citations": 1,
-      "citation_count": 1,
-      "correct": 0,
-      "refused": 0,
-      "mean_ms": 1.175,
-      "p95_ms": 1.175
+      "invalid_citations": 0,
+      "citation_count": 0,
+      "correct": 1,
+      "refused": 1,
+      "mean_ms": 2.466,
+      "p95_ms": 2.466,
+      "errors": 0,
+      "timeouts": 0
     }
   ]
 }
