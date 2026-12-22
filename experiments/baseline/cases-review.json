@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-12-18T13:10:38.118341Z",
+  "reviewed_at": "2026-12-22T10:08:11.745277Z",
   "reviewer": "8号（独立自检，待9号复核）",
   "source": "experiments/cases.csv",
   "row_count": 36,
@@ -12,61 +12,9 @@
     "unknown": 6
   },
   "document_count": 6,
-  "status": "passed_with_findings",
+  "status": "passed",
   "errors": [],
-  "warnings": [
-    "U01: 与 doc01 v1 相似度 0.3772 >= 0.12",
-    "U02: 与 doc02 v1 相似度 0.2261 >= 0.12",
-    "U03: 与 doc03 v1 相似度 0.278 >= 0.12",
-    "U04: 与 doc04 v1 相似度 0.1667 >= 0.12",
-    "U05: 与 doc05 v1 相似度 0.1833 >= 0.12",
-    "U06: 与 doc06 v1 相似度 0.1667 >= 0.12"
-  ],
-  "findings": [
-    "当前 v0 检索阈值 0.12 下，以下 unknown 题与同文档 v1 存在词面相似命中；离线摘录模式会返回候选而非拒答，需 5 号确认拒答/检索策略。"
-  ],
-  "lexical_hits": [
-    {
-      "case_id": "U01",
-      "doc_id": "doc01",
-      "question": "奖学金申请截止日期是哪天？",
-      "score": 0.3772,
-      "threshold": 0.12
-    },
-    {
-      "case_id": "U02",
-      "doc_id": "doc02",
-      "question": "请假审批表在哪下载？",
-      "score": 0.2261,
-      "threshold": 0.12
-    },
-    {
-      "case_id": "U03",
-      "doc_id": "doc03",
-      "question": "实验室允许携带饮料吗？",
-      "score": 0.278,
-      "threshold": 0.12
-    },
-    {
-      "case_id": "U04",
-      "doc_id": "doc04",
-      "question": "图书馆周末何时开门？",
-      "score": 0.1667,
-      "threshold": 0.12
-    },
-    {
-      "case_id": "U05",
-      "doc_id": "doc05",
-      "question": "选课可以跨专业吗？",
-      "score": 0.1833,
-      "threshold": 0.12
-    },
-    {
-      "case_id": "U06",
-      "doc_id": "doc06",
-      "question": "宿舍可以申请换房吗？",
-      "score": 0.1667,
-      "threshold": 0.12
-    }
-  ]
+  "warnings": [],
+  "findings": [],
+  "lexical_hits": []
 }

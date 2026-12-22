@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-label="回答与引用：A/B 分组对照">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="28" y="32" fill="#0f172a" font-size="20" font-weight="700">回答与引用：A/B 分组对照</text>
-<text x="28" y="56" fill="#475569" font-size="12">左：正确率；右：无效引用率（无引用记为 —）；当前仅本地 v0 预试，C 组真实链未接通，不补零。</text>
+<text x="28" y="56" fill="#475569" font-size="12">左：正确率；右：无效引用率（无引用记为 —）；v1 隔离实验，错误与超时不计入正确率分母；C 组真实链未接通时不补零。</text>
 <rect x="28" y="69" width="12" height="12" rx="2" fill="#64748b"/>
 <text x="45" y="80" fill="#334155" font-size="12">A 普通 RAG</text>
 <rect x="144" y="69" width="12" height="12" rx="2" fill="#0f766e"/>
@@ -43,10 +43,10 @@
 <rect x="420.5" y="126.0" width="24.2" height="328.0" rx="2" fill="#0f766e"/>
 <text x="432.6" y="138.0" text-anchor="middle" fill="#334155" font-size="10">100%</text>
 <text x="420.5" y="474" text-anchor="middle" fill="#334155" font-size="11">待审</text>
-<rect x="468.9" y="454.0" width="24.2" height="0.0" rx="2" fill="#64748b"/>
-<text x="481.0" y="449.0" text-anchor="middle" fill="#334155" font-size="10">0%</text>
-<rect x="496.2" y="454.0" width="24.2" height="0.0" rx="2" fill="#0f766e"/>
-<text x="508.3" y="449.0" text-anchor="middle" fill="#334155" font-size="10">0%</text>
+<rect x="468.9" y="126.0" width="24.2" height="328.0" rx="2" fill="#64748b"/>
+<text x="481.0" y="138.0" text-anchor="middle" fill="#334155" font-size="10">100%</text>
+<rect x="496.2" y="126.0" width="24.2" height="328.0" rx="2" fill="#0f766e"/>
+<text x="508.3" y="138.0" text-anchor="middle" fill="#334155" font-size="10">100%</text>
 <text x="496.2" y="474" text-anchor="middle" fill="#334155" font-size="11">未知</text>
 <text x="832.0" y="108" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="600">无效引用率（%）</text>
 <line x1="624" y1="454.0" x2="1078" y2="454.0" stroke="#e2e8f0" stroke-width="1"/>
@@ -85,9 +85,9 @@
 <rect x="964.5" y="454.0" width="24.2" height="0.0" rx="2" fill="#0f766e"/>
 <text x="976.6" y="449.0" text-anchor="middle" fill="#334155" font-size="10">0%</text>
 <text x="964.5" y="474" text-anchor="middle" fill="#334155" font-size="11">待审</text>
-<rect x="1012.9" y="126.0" width="24.2" height="328.0" rx="2" fill="#64748b"/>
-<text x="1025.0" y="138.0" text-anchor="middle" fill="#334155" font-size="10">100%</text>
-<rect x="1040.2" y="126.0" width="24.2" height="328.0" rx="2" fill="#0f766e"/>
-<text x="1052.3" y="138.0" text-anchor="middle" fill="#334155" font-size="10">100%</text>
+<rect x="1012.9" y="454.0" width="24.2" height="0.0" rx="2" fill="#64748b"/>
+<text x="1025.0" y="449.0" text-anchor="middle" fill="#334155" font-size="10">—</text>
+<rect x="1040.2" y="454.0" width="24.2" height="0.0" rx="2" fill="#0f766e"/>
+<text x="1052.3" y="449.0" text-anchor="middle" fill="#334155" font-size="10">—</text>
 <text x="1040.2" y="474" text-anchor="middle" fill="#334155" font-size="11">未知</text>
 </svg>

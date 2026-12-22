@@ -1,4 +1,4 @@
-"""运行隔离数据集上的 A/B 预试并保存可复现结果。"""
+"""运行隔离数据集上的实验并保存可复现结果。"""
 from __future__ import annotations
 
 import argparse
@@ -33,6 +33,8 @@ def _resolved_config(args: argparse.Namespace) -> dict[str, Any]:
         "repeats": 1,
         "top_k": 3,
         "seed": 42,
+        "warmup": 0,
+        "timeout_ms": 0,
     }
     for key, value in defaults.items():
         config.setdefault(key, value)
@@ -48,6 +50,10 @@ def _resolved_config(args: argparse.Namespace) -> dict[str, Any]:
         config["top_k"] = args.top_k
     if args.seed is not None:
         config["seed"] = args.seed
+    if args.warmup is not None:
+        config["warmup"] = args.warmup
+    if args.timeout_ms is not None:
+        config["timeout_ms"] = args.timeout_ms
     if args.per_scene is not None:
         config["per_scene"] = args.per_scene
     if args.case_ids:
@@ -56,7 +62,7 @@ def _resolved_config(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="运行 campus-trace 隔离实验（A/B 预试）")
+    parser = argparse.ArgumentParser(description="运行 campus-trace 隔离实验（预试或正式测量）")
     parser.add_argument("--config", default=None, help="实验配置 JSON")
     parser.add_argument("--dataset-id", default=None)
     parser.add_argument("--scenes", default=None, help="逗号分隔场景，默认全部")
@@ -64,6 +70,8 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=None)
     parser.add_argument("--top-k", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--warmup", type=int, default=None, help="每组预热轮数（不计入统计）")
+    parser.add_argument("--timeout-ms", type=int, default=None, help="单题生成超时（ms，0 为不限）")
     parser.add_argument("--per-scene", type=int, default=None, help="每个场景只取前 N 题")
     parser.add_argument("--case-ids", default=None, help="逗号分隔 case_id")
     parser.add_argument("--out-dir", required=True, help="输出目录")
@@ -88,9 +96,20 @@ def main() -> int:
     rescored, mismatches = rescore_rows(rows, all_cases)
     metrics = aggregate(rescored, config["scenes"], config["groups"])
     errors = [row for row in rescored if str(row.get("error", "") or "").strip()]
+    timeouts = [
+        row for row in rescored
+        if row.get("timeout") or "TimeoutError" in str(row.get("error", "") or "")
+    ]
+    models = sorted({str(row.get("model") or "") for row in rescored if row.get("model")})
+    ledgers = sorted({str(row.get("ledger") or "") for row in rescored if row.get("ledger")})
+    note = (
+        f"隔离数据集 v1 检索与问答；model={'/'.join(models) or 'none'}；"
+        f"ledger={'/'.join(ledgers) or 'none'}；"
+        "C 组真实联盟链未接通（配置含 chain 会在运行前失败，不补零）。"
+    )
     summary = {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "note": "离线原文摘录模式；本地模拟账本；A/B 预试，非正式测量；C 组真实联盟链未接通。",
+        "note": note,
         "config": {
             **config,
             "per_scene": per_scene,
@@ -99,9 +118,16 @@ def main() -> int:
         "selected_case_ids": result["selected_case_ids"],
         "total": result["total"],
         "completed": result["completed"],
+        "warmup": {
+            "planned_rounds": int(config.get("warmup", 0)),
+            "completed": result["warmup_completed"],
+            "errors": result["warmup_errors"],
+        },
         "rows": len(rescored),
         "errors": len(errors),
+        "timeouts": len(timeouts),
         "judge_mismatches": mismatches,
+        "paired": result.get("paired", []),
         "metrics": metrics,
     }
     out_dir.mkdir(parents=True, exist_ok=True)

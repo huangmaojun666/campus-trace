@@ -192,25 +192,19 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
     scenes = [scene for scene in SCENES if any(m["scene"] == scene for m in metrics)]
     present_groups = [g for g in ("plain", "central", "chain") if g in groups]
 
-    correct_series = _scene_series(
-        metrics,
-        scenes,
-        present_groups,
-        lambda m: ((_rate(m["correct"], m["evaluated"]), f"{_rate(m['correct'], m['evaluated']):.0f}%") if m else (0.0, "—")),
-    )
-    invalid_series = _scene_series(
-        metrics,
-        scenes,
-        present_groups,
-        lambda m: (
-            (_rate(m["invalid_citations"], m["citation_count"]), f"{_rate(m['invalid_citations'], m['citation_count']):.0f}%")
-            if m and m["citation_count"]
-            else (0.0, "—")
-        ),
-    )
+    def rate_series(numerator: str, denominator: str):
+        def value(metric: dict[str, Any] | None):
+            if not metric or not metric[denominator]:
+                return 0.0, "—"
+            rate = _rate(metric[numerator], metric[denominator])
+            return rate, f"{rate:.0f}%"
+        return value
+
+    correct_series = _scene_series(metrics, scenes, present_groups, rate_series("correct", "evaluated"))
+    invalid_series = _scene_series(metrics, scenes, present_groups, rate_series("invalid_citations", "citation_count"))
     answer_svg = render_svg(
         "回答与引用：A/B 分组对照",
-        "左：正确率；右：无效引用率（无引用记为 —）；当前仅本地 v0 预试，C 组真实链未接通，不补零。",
+        "左：正确率；右：无效引用率（无引用记为 —）；v1 隔离实验，错误与超时不计入正确率分母；C 组真实链未接通时不补零。",
         [
             {
                 "title": "正确率（%）",
@@ -234,12 +228,7 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
 
     version_scenes = [scene for scene in ("pending", "version") if scene in scenes]
     version_labels = {"pending": "待审（应引用 V1）", "version": "生效（应引用 V2）"}
-    version_series = _scene_series(
-        metrics,
-        version_scenes,
-        present_groups,
-        lambda m: ((_rate(m["correct"], m["evaluated"]), f"{_rate(m['correct'], m['evaluated']):.0f}%") if m else (0.0, "—")),
-    )
+    version_series = _scene_series(metrics, version_scenes, present_groups, rate_series("correct", "evaluated"))
     version_svg = render_svg(
         "版本切换：待审与生效场景",
         "正确率要求答案与引用版本同时正确且无冲突版本；待审应引用 V1，审核生效后应引用 V2。",
@@ -268,10 +257,12 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
     p95_labels = []
     for group in latency_groups:
         metric = next((m for m in metrics if m["group"] == group and m["scene"] == latency_scene), None)
-        mean_values.append(metric["mean_ms"] if metric else 0.0)
-        p95_values.append(metric["p95_ms"] if metric else 0.0)
-        mean_labels.append(f"{metric['mean_ms']:.1f} ms" if metric else "—")
-        p95_labels.append(f"{metric['p95_ms']:.1f} ms" if metric else "—")
+        mean_ms = metric["mean_ms"] if metric else None
+        p95_ms = metric["p95_ms"] if metric else None
+        mean_values.append(mean_ms if mean_ms is not None else 0.0)
+        p95_values.append(p95_ms if p95_ms is not None else 0.0)
+        mean_labels.append(f"{mean_ms:.1f} ms" if mean_ms is not None else "—")
+        p95_labels.append(f"{p95_ms:.1f} ms" if p95_ms is not None else "—")
     latency_series = [
         {
             "key": "mean",
@@ -290,7 +281,7 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
     ]
     latency_svg = render_svg(
         "响应耗时：正常问答场景",
-        "耗时单位 ms；本机隔离数据库预试，仅用于流程校验，不作为正式性能结论；C 组真实链未接通。",
+        "耗时单位 ms；隔离数据库实测，仅统计成功生成行；错误与超时单列，不按 0 ms 计入；C 组真实链未接通时不补零。",
         [
             {
                 "title": f"耗时（ms，场景：{latency_scene or '无'}）",

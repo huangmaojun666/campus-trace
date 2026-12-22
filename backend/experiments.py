@@ -37,6 +37,8 @@ class Trial(Input):
     repeats: int = Field(ge=1, le=10, examples=[3])
     top_k: int = Field(ge=1, le=10, examples=[3])
     seed: int = Field(examples=[42])
+    warmup: int = Field(default=0, ge=0, le=10, examples=[3])
+    timeout_ms: int = Field(default=0, ge=0, le=600000, examples=[30000])
 
     @field_validator("scenes", "groups")
     @classmethod
@@ -81,8 +83,18 @@ class Metric(BaseModel):
     citation_count: int
     correct: int
     refused: int
-    mean_ms: float
-    p95_ms: float
+    errors: int = 0
+    timeouts: int = 0
+    mean_ms: float | None = None
+    p95_ms: float | None = None
+
+
+class Paired(BaseModel):
+    scene: Scene
+    base_group: Group
+    treatment_group: Group
+    pairs: int
+    mean_diff_ms: float
 
 
 class Sample(BaseModel):
@@ -101,6 +113,7 @@ class Result(BaseModel):
     run: Run
     metrics: list[Metric]
     samples: list[Sample]
+    paired: list[Paired] = Field(default_factory=list)
 
 
 def _execute(run_id: str) -> None:
@@ -141,6 +154,7 @@ def _execute(run_id: str) -> None:
             current["rows"] = result["rows"]
             current["metrics"] = result["metrics"]
             current["samples"] = result["samples"]
+            current["paired"] = result.get("paired", [])
             current["run"]["completed"] = result["completed"]
             current["run"]["total"] = result["total"]
             current["run"]["status"] = "succeeded"
@@ -225,4 +239,5 @@ def get_trial(run_id: str, actor=admin) -> Result:
             "run": Run(**record["run"]),
             "metrics": [Metric(**item) for item in record["metrics"]],
             "samples": [Sample(**item) for item in record["samples"]],
+            "paired": [Paired(**item) for item in record.get("paired", [])],
         }

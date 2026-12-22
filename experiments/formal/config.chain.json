@@ -1,0 +1,23 @@
+{
+  "name": "formal A/B/C measurement (requires real FISCO chain)",
+  "dataset_id": "campus-v1",
+  "scenes": [
+    "normal",
+    "file",
+    "chunk",
+    "version",
+    "pending",
+    "unknown"
+  ],
+  "groups": [
+    "plain",
+    "central",
+    "chain"
+  ],
+  "repeats": 3,
+  "top_k": 3,
+  "seed": 42,
+  "warmup": 3,
+  "timeout_ms": 30000,
+  "note": "v1 正式三组配置：36 题 × 3 组 × 3 轮 = 324 条；每组预热 3 次不计入统计；仅当 2/3 号真实链与 verifier 接通、独立实验合约可用时运行，链不可用必须失败而非回退本地账本。"
+}

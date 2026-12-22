@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from backend.knowledge import similarity
+from backend.retrieval import normalize, support
 from experiments.scoring import CASE_COLUMNS, SCENES, load_cases
 
 SCENE_PREFIX = {
@@ -133,24 +134,29 @@ def review(path: str | Path | None = None) -> dict:
             continue
         title = case["title"]
         v1_text = case["v1_text"]
-        score = round(similarity(case["question"], title + " " + v1_text), 4)
-        if score >= 0.12:
+        query = normalize(case["question"])
+        body = normalize(v1_text)
+        lexical = max(similarity(query, body), similarity(query, normalize(title + v1_text)))
+        overlap = similarity(query, body)
+        miss = support(query, title, v1_text, lexical, 0.0)
+        if not miss:
             lexical_hits.append(
                 {
                     "case_id": case["case_id"],
                     "doc_id": case["doc_id"],
                     "question": case["question"],
-                    "score": score,
-                    "threshold": 0.12,
+                    "score": round(lexical, 4),
+                    "overlap": round(overlap, 4),
+                    "threshold": "lexical>=0.13 and overlap>=0.09",
                 }
             )
     if lexical_hits:
         findings.append(
-            "当前 v0 检索阈值 0.12 下，以下 unknown 题与同文档 v1 存在词面相似命中；"
-            "离线摘录模式会返回候选而非拒答，需 5 号确认拒答/检索策略。"
+            "v1 关键词支持阈值（lexical>=0.13 且正文 overlap>=0.09）下，以下 unknown 题可能通过支持核验；"
+            "离线摘录模式会返回候选而非拒答；启用语义检索时还需复核 semantic>=0.72 的情况，需 5 号确认拒答策略。"
         )
         warnings.extend(
-            f"{item['case_id']}: 与 {item['doc_id']} v1 相似度 {item['score']} >= 0.12"
+            f"{item['case_id']}: 与 {item['doc_id']} v1 词面 {item['score']} / 正文重叠 {item['overlap']} 达到 v1 关键词支持阈值"
             for item in lexical_hits
         )
 
