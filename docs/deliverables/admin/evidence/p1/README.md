@@ -1,6 +1,6 @@
 # 7 号 P1 复验记录
 
-2026 年 12 月 20 日，管理端连接 [6 号联合候选 ed37cca](https://github.com/huangmaojun666/campus-trace/tree/ed37cca) 的 FastAPI 与独立 PostgreSQL 17 测试库，使用本地账本。页面顶部的 v0 指学生业务适配，以下管理请求均走 `/api/v1`。启动方式见[管理端验收](../../README.md)。文档接口已包含 [4 号的 D06、D07 实现](https://github.com/huangmaojun666/campus-trace/pull/14)。
+2026 年 12 月 20 日，管理端连接 [6 号联合候选 ed37cca](https://github.com/huangmaojun666/campus-trace/tree/ed37cca) 的 FastAPI 与独立 PostgreSQL 17 测试库，使用本地账本。页面顶部的 v0 指学生业务适配，以下管理请求均走 `/api/v1`。启动方式见[管理端验收](../../README.md)。文档接口已包含 [4 号的 D06、D07 实现](https://github.com/huangmaojun666/campus-trace/pull/14)。合入 `main@2bfcff4` 后的统一环境复验见 [final](../final/README.md)。
 
 ## D06 原件与 D07 版本对比
 
