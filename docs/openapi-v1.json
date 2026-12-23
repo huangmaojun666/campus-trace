@@ -3230,7 +3230,7 @@
         },
         "security": [
           {
-            "HTTPBearer": []
+            "bearerAuth": []
           }
         ]
       }

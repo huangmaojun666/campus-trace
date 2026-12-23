@@ -2,6 +2,15 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../../docs/${name}`, import.meta.url), 'utf8'))
 describe('团队契约文件一致性', () => {
+  it('两份快照的接口认证均引用各自实际存在的认证定义', () => {
+    for (const file of ['openapi.json', 'openapi-v1.json']) {
+      const document = read(file)
+      const definitions = Object.keys(document.components.securitySchemes)
+      const requirements = [document.security || [], ...Object.values(document.paths).flatMap((path: any) =>
+        Object.values(path).map((operation: any) => operation.security || []))].flat()
+      for (const requirement of requirements) for (const name of Object.keys(requirement)) expect(definitions).toContain(name)
+    }
+  })
   it('两个 OpenAPI 快照的注册都只要求用户名和密码', () => {
     for (const file of ['openapi.json', 'openapi-v1.json']) {
       const register = read(file).components.schemas.Register
