@@ -24,6 +24,10 @@ Content-Type: application/json
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{token}}
 
+### S01 只读运行配置；configured 不代表健康或本次已生成，不返回地址和密钥。
+GET {{baseUrl}}/runtime
+Authorization: Bearer {{token}}
+
 ### K01 分页知识库。
 GET {{baseUrl}}/knowledge-bases?enabled=true&page=1&size=20
 Authorization: Bearer {{token}}

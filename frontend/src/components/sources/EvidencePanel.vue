@@ -21,7 +21,7 @@ const sourceText = ref<HTMLElement | null>(null)
 watch(data, async () => { await nextTick(); sourceText.value?.querySelector('.highlight-chunk')?.scrollIntoView({ block: 'nearest' }) })
 watch(() => [props.source.doc_id, props.source.v, props.source.chunk], run, { immediate: true })
 const passed = computed(() => verifiedNow(data.value?.check) && data.value?.preview?.version.sync === 'confirmed')
-const canShowText = computed(() => data.value?.preview?.version.status === 'active' && (!props.historical || passed.value))
+const canShowText = computed(() => data.value?.preview?.version.status === 'active' && data.value.preview.version.sync === 'confirmed' && (data.value.check ? passed.value : !props.historical))
 const checks = computed(() => data.value?.check ? [
   { label: '原文件摘要', ok: data.value.check.file_ok }, { label: '分块 Merkle 根', ok: data.value.check.root_ok },
   { label: '发布信息摘要', ok: data.value.check.metadata_ok }, { label: '发布方身份', ok: isLegacy ? null : data.value.check.issuer_ok },

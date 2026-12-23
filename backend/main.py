@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from . import admin, auth, catalog, chain_api, chat, documents as document_api, experiments, verification
+from . import admin, auth, catalog, chain_api, chat, documents as document_api, experiments, verification, runtime
 
 from .embeddings import EmbeddingUnavailable
 from .retrieval import VerificationUnavailable
@@ -72,7 +72,7 @@ app = FastAPI(title="知源 · 校园制度问答", version="0.2.0", lifespan=li
 app.add_exception_handler(chain_api.ChainError, chain_api.chain_error)
 
 for router in (auth.router, admin.router, catalog.router, document_api.router,
-               chain_api.router, experiments.router, verification.router, chat.router):
+               chain_api.router, experiments.router, verification.router, chat.router, runtime.router):
     app.include_router(router, prefix="/api/v1", responses={
         status: {"model": ApiError} for status in (400, 401, 403, 404, 409, 422, 503)
     })

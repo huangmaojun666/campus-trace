@@ -19,7 +19,7 @@ services:
     build:
       context: .
       args:
-        VITE_STUDENT_API: ${VITE_STUDENT_API:-legacy}
+        VITE_STUDENT_API: ${VITE_STUDENT_API:-v1}
     depends_on:
       db:
         condition: service_healthy

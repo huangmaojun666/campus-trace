@@ -1,0 +1,65 @@
+{
+  "tested_at": "2026-12-23T02:23:11.162Z",
+  "base_url": "http://127.0.0.1:18089",
+  "ledger": "fisco",
+  "mode": "extract",
+  "checks": [
+    "真实发布与独立审核后，Q01/Q05 引用 V1",
+    "浏览器引用的真实审核交易与 B04、Registry 合约一致",
+    "V2 待审核时学生继续引用 V1",
+    "独立审核 V2 后重新问答只引用 V2",
+    "真实 Q06 完整结束，未补发 Q05",
+    "390px 学生问答与引用无整页横向溢出",
+    "V1 失效后核验不标绿，原文不重放",
+    "Q02/Q03 恢复真实会话，完成4轮且没有流式重复保存",
+    "真实链证书不可用返回503，清除旧通过/正文/回执；恢复后重新核验成功",
+    "另一角色停用知识库后，学生返回页面会刷新范围并阻止继续提问",
+    "运行配置失败清除旧状态并保留请求编号，重试恢复真实模式",
+    "默认 npm run dev 的学生业务全部使用 v1"
+  ],
+  "screenshots": [
+    "v1-source.png",
+    "v1-transaction.png",
+    "v2-answer.png",
+    "student-mobile.png",
+    "chain-unavailable.png",
+    "chain-recovered.png"
+  ],
+  "runtime": {
+    "ledger": "fisco",
+    "generation": "extract",
+    "model": null,
+    "retrieval": "keyword",
+    "embedding_model": null
+  },
+  "doc_id": "e64323c3d394441d9ebbe471b0647102",
+  "chain": {
+    "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+    "tx_hash": "0x1b5e0e27430dfb43c37c1dd8427c1221500389b1a874fbfa5b665b6029593b44",
+    "block_number": 13
+  },
+  "request_paths": [
+    "/api/v1/ask",
+    "/api/v1/ask/stream",
+    "/api/v1/auth/login",
+    "/api/v1/auth/me",
+    "/api/v1/chain/transactions/0x1b5e0e27430dfb43c37c1dd8427c1221500389b1a874fbfa5b665b6029593b44",
+    "/api/v1/chain/transactions/0x99d8e5a0b04a60c322233cd002738b0a73219db02fefb5e5058cd0fb3008b60a",
+    "/api/v1/chats",
+    "/api/v1/chats/f047e368b3224dea88265c9d96a234c7/turns",
+    "/api/v1/documents",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/events",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions/1",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions/1/chunks/1/proof",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions/1/review",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions/1/verification",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions/2",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions/2/chunks/1/proof",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions/2/review",
+    "/api/v1/documents/e64323c3d394441d9ebbe471b0647102/versions/2/verification",
+    "/api/v1/knowledge-bases",
+    "/api/v1/runtime"
+  ],
+  "video": "student-workflow.webm"
+}

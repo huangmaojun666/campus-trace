@@ -1,0 +1,17 @@
+# 在 compose.registry.yaml 的独立测试项目上提供可供浏览器访问的学生验收服务。
+services:
+  air:
+    image: campus-m6-v1-air:dev
+    networks: [lab, student_web]
+    ports:
+      - "127.0.0.1:${STUDENT_CHECK_PORT:-18089}:8000"
+  runner:
+    image: campus-m6-v1-air:dev
+    command: ["python", "-m", "scripts.m6_chain_fixture"]
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./dist:/app/dist:ro
+    environment:
+      STUDENT_CHECK_PORT: ${STUDENT_CHECK_PORT:-18089}
+networks:
+  student_web:
