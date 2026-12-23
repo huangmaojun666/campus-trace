@@ -1,0 +1,12 @@
+name: campus-m2-experiment
+services:
+  air:
+    image: campus-m2-air:dev
+  runner:
+    image: campus-m2-air:dev
+    environment:
+      M2_EXPERIMENT: "1"
+    volumes:
+      - ./runtime/c-lab:/evidence
+      - ./experiments/formal/config.chain.json:/app/experiments/formal/config.chain.json:ro
+    command: ["python", "-m", "chain.network.experiment", "verify"]

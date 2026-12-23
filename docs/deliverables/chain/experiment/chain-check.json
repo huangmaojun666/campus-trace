@@ -1,0 +1,340 @@
+{
+  "checked_at": "2026-12-23T06:18:15.560053+00:00",
+  "overview": {
+    "ledger": "fisco",
+    "chain_id": "chain0",
+    "group_id": "group0",
+    "height": 5,
+    "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+    "nodes_online": 4,
+    "tx_count": 5
+  },
+  "nodes": [
+    {
+      "id": "node0",
+      "org_name": "教务处",
+      "online": true,
+      "height": 5,
+      "peers": [
+        "node1",
+        "node2",
+        "node3"
+      ]
+    },
+    {
+      "id": "node1",
+      "org_name": "教务处",
+      "online": true,
+      "height": 5,
+      "peers": [
+        "node0",
+        "node2",
+        "node3"
+      ]
+    },
+    {
+      "id": "node2",
+      "org_name": "学生处",
+      "online": true,
+      "height": 5,
+      "peers": [
+        "node0",
+        "node1",
+        "node3"
+      ]
+    },
+    {
+      "id": "node3",
+      "org_name": "学生处",
+      "online": true,
+      "height": 5,
+      "peers": [
+        "node0",
+        "node1",
+        "node2"
+      ]
+    }
+  ],
+  "deployment": {
+    "deployment": "0x57f4a57259ef1ee3212587633d173f90664212989fb440b118c60b87d869cbd8",
+    "sha256": {
+      "abi": "337c8f114bc52593a5d7eb190e93622a94047ab4fe6731b61b7ab34326f08330",
+      "bin": "9555c8ee27c0a09be6dc0f3c2b7d8e38573d1b4935576db34099adb968be3448"
+    },
+    "roles": {
+      "publisher": {
+        "account": "0x6dd718f43b9b28401c9afea62f04e1578f2b93c5",
+        "tx": "0x8283ffccea2fed2d294b2872510614e1cd2991459cbd25acc4f4216859198977",
+        "block": 2
+      },
+      "reviewer": {
+        "account": "0x5481b574b7ff31efbc1a28d28b9b12ab6ffcb8ec",
+        "tx": "0x76ef6349211e2b28b1781686c1eaacb645c1cd687c463bb58df22409088430ed",
+        "block": 3
+      }
+    },
+    "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+    "block": 1,
+    "admin": "0x458d421434d60e9cec34eb9acca81816b6381e8f"
+  },
+  "readback": {
+    "node0": {
+      "transactions": {
+        "publisher": {
+          "hash": "0xc9c30f249d77a74bd37861ba722cc7af8a66740c1863f0b4226b3d0490ae76fc",
+          "block_number": 4,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x6dd718f43b9b28401c9afea62f04e1578f2b93c5",
+          "success": true,
+          "events": [
+            {
+              "action": "登记",
+              "actor": "0x6dd718f43b9b28401c9afea62f04e1578f2b93c5",
+              "occurred_at": "2026-12-23T06:16:55.609000Z",
+              "v": 1,
+              "ledger": "fisco",
+              "tx_hash": "0xc9c30f249d77a74bd37861ba722cc7af8a66740c1863f0b4226b3d0490ae76fc",
+              "block_number": 4
+            }
+          ],
+          "block_hash": "0x690c1ed002d32c7d5042a23194659e875ba6fc7482d431b97a66fc6e1f206265"
+        },
+        "reviewer": {
+          "hash": "0xb75d2fb563f78a1de7b4db98d270c59e9b84768dac003b34a66a14f2cfdd456e",
+          "block_number": 5,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x5481b574b7ff31efbc1a28d28b9b12ab6ffcb8ec",
+          "success": true,
+          "events": [
+            {
+              "action": "通过",
+              "actor": "0x5481b574b7ff31efbc1a28d28b9b12ab6ffcb8ec",
+              "occurred_at": "2026-12-23T06:16:56.117000Z",
+              "v": 1,
+              "ledger": "fisco",
+              "tx_hash": "0xb75d2fb563f78a1de7b4db98d270c59e9b84768dac003b34a66a14f2cfdd456e",
+              "block_number": 5
+            }
+          ],
+          "block_hash": "0xe5a55f5f75a569653594b1595da0e4143b25e584c95b0df70e00e826c5870308"
+        },
+        "deploy": {
+          "hash": "0x57f4a57259ef1ee3212587633d173f90664212989fb440b118c60b87d869cbd8",
+          "block_number": 1,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x458d421434d60e9cec34eb9acca81816b6381e8f",
+          "success": true,
+          "events": [],
+          "block_hash": "0x3958c0592124739430145e236ac2ed2de026d31ee58c266e25f2d208f9e183ba"
+        },
+        "publisher_grant": {
+          "hash": "0x8283ffccea2fed2d294b2872510614e1cd2991459cbd25acc4f4216859198977",
+          "block_number": 2,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x458d421434d60e9cec34eb9acca81816b6381e8f",
+          "success": true,
+          "events": [],
+          "block_hash": "0x0f918410c1ca9d6ad67e94b6f260486980b0f8ff4bea5b282efc507b6df6ce10"
+        },
+        "reviewer_grant": {
+          "hash": "0x76ef6349211e2b28b1781686c1eaacb645c1cd687c463bb58df22409088430ed",
+          "block_number": 3,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x458d421434d60e9cec34eb9acca81816b6381e8f",
+          "success": true,
+          "events": [],
+          "block_hash": "0x6cb3fe96f604cfcd4a404fc248e941697a06a3c6a5c980610af3c4cc1cdf09f2"
+        }
+      },
+      "record": {
+        "id": "0123456789abcdef0123456789abcdef",
+        "v": 1,
+        "file_hash": "856230c8f65efeed8173bba168c971198b6e80754708d819eec8f2e7f2f95ab8",
+        "merkle": "bb251da9b80bdf62b75a1116bddfd5cc9435ac0ae7f7025f4efa7023209c9139",
+        "meta_hash": "0876e3e6b635567c7f07656a80eb09ce90fb10b8a2e370c3f1197910bb6d9c48",
+        "status": "active",
+        "reviewer": "0x5481b574b7ff31efbc1a28d28b9b12ab6ffcb8ec"
+      },
+      "checks": {
+        "normal": {
+          "eligible": true,
+          "reasons": []
+        },
+        "file": {
+          "eligible": false,
+          "reasons": [
+            "file_mismatch"
+          ]
+        },
+        "chunk": {
+          "eligible": false,
+          "reasons": [
+            "chunk_mismatch"
+          ]
+        }
+      }
+    },
+    "node2": {
+      "transactions": {
+        "publisher": {
+          "hash": "0xc9c30f249d77a74bd37861ba722cc7af8a66740c1863f0b4226b3d0490ae76fc",
+          "block_number": 4,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x6dd718f43b9b28401c9afea62f04e1578f2b93c5",
+          "success": true,
+          "events": [
+            {
+              "action": "登记",
+              "actor": "0x6dd718f43b9b28401c9afea62f04e1578f2b93c5",
+              "occurred_at": "2026-12-23T06:16:55.609000Z",
+              "v": 1,
+              "ledger": "fisco",
+              "tx_hash": "0xc9c30f249d77a74bd37861ba722cc7af8a66740c1863f0b4226b3d0490ae76fc",
+              "block_number": 4
+            }
+          ],
+          "block_hash": "0x690c1ed002d32c7d5042a23194659e875ba6fc7482d431b97a66fc6e1f206265"
+        },
+        "reviewer": {
+          "hash": "0xb75d2fb563f78a1de7b4db98d270c59e9b84768dac003b34a66a14f2cfdd456e",
+          "block_number": 5,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x5481b574b7ff31efbc1a28d28b9b12ab6ffcb8ec",
+          "success": true,
+          "events": [
+            {
+              "action": "通过",
+              "actor": "0x5481b574b7ff31efbc1a28d28b9b12ab6ffcb8ec",
+              "occurred_at": "2026-12-23T06:16:56.117000Z",
+              "v": 1,
+              "ledger": "fisco",
+              "tx_hash": "0xb75d2fb563f78a1de7b4db98d270c59e9b84768dac003b34a66a14f2cfdd456e",
+              "block_number": 5
+            }
+          ],
+          "block_hash": "0xe5a55f5f75a569653594b1595da0e4143b25e584c95b0df70e00e826c5870308"
+        },
+        "deploy": {
+          "hash": "0x57f4a57259ef1ee3212587633d173f90664212989fb440b118c60b87d869cbd8",
+          "block_number": 1,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x458d421434d60e9cec34eb9acca81816b6381e8f",
+          "success": true,
+          "events": [],
+          "block_hash": "0x3958c0592124739430145e236ac2ed2de026d31ee58c266e25f2d208f9e183ba"
+        },
+        "publisher_grant": {
+          "hash": "0x8283ffccea2fed2d294b2872510614e1cd2991459cbd25acc4f4216859198977",
+          "block_number": 2,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x458d421434d60e9cec34eb9acca81816b6381e8f",
+          "success": true,
+          "events": [],
+          "block_hash": "0x0f918410c1ca9d6ad67e94b6f260486980b0f8ff4bea5b282efc507b6df6ce10"
+        },
+        "reviewer_grant": {
+          "hash": "0x76ef6349211e2b28b1781686c1eaacb645c1cd687c463bb58df22409088430ed",
+          "block_number": 3,
+          "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+          "actor": "0x458d421434d60e9cec34eb9acca81816b6381e8f",
+          "success": true,
+          "events": [],
+          "block_hash": "0x6cb3fe96f604cfcd4a404fc248e941697a06a3c6a5c980610af3c4cc1cdf09f2"
+        }
+      },
+      "record": {
+        "id": "0123456789abcdef0123456789abcdef",
+        "v": 1,
+        "file_hash": "856230c8f65efeed8173bba168c971198b6e80754708d819eec8f2e7f2f95ab8",
+        "merkle": "bb251da9b80bdf62b75a1116bddfd5cc9435ac0ae7f7025f4efa7023209c9139",
+        "meta_hash": "0876e3e6b635567c7f07656a80eb09ce90fb10b8a2e370c3f1197910bb6d9c48",
+        "status": "active",
+        "reviewer": "0x5481b574b7ff31efbc1a28d28b9b12ab6ffcb8ec"
+      },
+      "checks": {
+        "normal": {
+          "eligible": true,
+          "reasons": []
+        },
+        "file": {
+          "eligible": false,
+          "reasons": [
+            "file_mismatch"
+          ]
+        },
+        "chunk": {
+          "eligible": false,
+          "reasons": [
+            "chunk_mismatch"
+          ]
+        }
+      }
+    }
+  },
+  "proofs": [
+    {
+      "chunk": 1,
+      "text": "奖学金申请条件",
+      "leaf": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97",
+      "path": [
+        {
+          "side": "right",
+          "hash": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5"
+        },
+        {
+          "side": "right",
+          "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+        }
+      ]
+    },
+    {
+      "chunk": 2,
+      "text": "学年成绩排名专业前 10%。",
+      "leaf": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5",
+      "path": [
+        {
+          "side": "left",
+          "hash": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97"
+        },
+        {
+          "side": "right",
+          "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+        }
+      ]
+    },
+    {
+      "chunk": 3,
+      "text": "本学年无纪律处分。",
+      "leaf": "e041c32078ef6f8b6ffa8815dffb5bdc85c9b62c2ce620725693371f247d4610",
+      "path": [
+        {
+          "side": "right",
+          "hash": "e041c32078ef6f8b6ffa8815dffb5bdc85c9b62c2ce620725693371f247d4610"
+        },
+        {
+          "side": "left",
+          "hash": "5ffa3acf82cb61e397ff221d798ae8c2f0ddafe989c378806d2beb51b7527fe3"
+        }
+      ]
+    }
+  ],
+  "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
+  "pgvector_available": "1.0.0",
+  "retrieval": {
+    "missing_receipt_rejected": true,
+    "sources": [
+      {
+        "doc_id": "0123456789abcdef0123456789abcdef",
+        "v": 1,
+        "chunk": 2,
+        "text": "学年成绩排名专业前 10%。",
+        "title": "奖学金评审办法",
+        "org_name": "学生处",
+        "score": 1.0,
+        "verified": true,
+        "ledger": "fisco",
+        "tx_hash": "0xb75d2fb563f78a1de7b4db98d270c59e9b84768dac003b34a66a14f2cfdd456e"
+      }
+    ]
+  }
+}
