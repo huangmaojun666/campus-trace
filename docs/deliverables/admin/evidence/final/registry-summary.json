@@ -1,0 +1,165 @@
+{
+  "tested_at": "2026-12-22T10:43:09.933002Z",
+  "ledger": "fisco",
+  "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+  "doc_id": "6793c81c6b354f62a8dcea0e191cbfde",
+  "workflow_operations": [
+    {
+      "action": "register",
+      "v": 1,
+      "block_number": 12,
+      "tx_hash": "0x6b60281dd756f942502ca5360875146e296bca4580b08965c4e9ac14ff197d6e",
+      "events": [
+        {
+          "v": 1,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "action": "approve",
+      "v": 1,
+      "block_number": 13,
+      "tx_hash": "0x78a8e176fbe6b78ea7ec471a6728914e9192a3afb9b879d11f09f39674bf5b49",
+      "events": [
+        {
+          "v": 1,
+          "state": "active"
+        }
+      ]
+    },
+    {
+      "action": "register",
+      "v": 2,
+      "block_number": 14,
+      "tx_hash": "0x2e56faf647b424d52cdf72add5fa7906aab12296f041a9c62b0934081540fb50",
+      "events": [
+        {
+          "v": 2,
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "action": "approve",
+      "v": 2,
+      "block_number": 15,
+      "tx_hash": "0x5aab6535b7489d2f2e8a9a864b63ac7c1db642bf5cfcbad6f6f19cf4bfcb4940",
+      "events": [
+        {
+          "v": 1,
+          "state": "expired"
+        },
+        {
+          "v": 2,
+          "state": "active"
+        }
+      ]
+    }
+  ],
+  "Q05": {
+    "processing": {
+      "v": 1,
+      "text": "学年成绩排名专业前 10%。",
+      "verified": true,
+      "ledger": "fisco",
+      "tx_hash": "0x78a8e176fbe6b78ea7ec471a6728914e9192a3afb9b879d11f09f39674bf5b49"
+    },
+    "pending": {
+      "v": 1,
+      "text": "学年成绩排名专业前 10%。",
+      "verified": true,
+      "ledger": "fisco",
+      "tx_hash": "0x78a8e176fbe6b78ea7ec471a6728914e9192a3afb9b879d11f09f39674bf5b49"
+    },
+    "approved": {
+      "v": 2,
+      "text": "学年成绩排名专业前 8%。",
+      "verified": true,
+      "ledger": "fisco",
+      "tx_hash": "0x5aab6535b7489d2f2e8a9a864b63ac7c1db642bf5cfcbad6f6f19cf4bfcb4940"
+    },
+    "tampered": "refused"
+  },
+  "V01": {
+    "eligible": true,
+    "file_ok": true,
+    "root_ok": true,
+    "metadata_ok": true,
+    "issuer_ok": true,
+    "approved": true,
+    "ledger": "fisco",
+    "tx_hash": "0x5aab6535b7489d2f2e8a9a864b63ac7c1db642bf5cfcbad6f6f19cf4bfcb4940"
+  },
+  "B04": {
+    "hash": "0x5aab6535b7489d2f2e8a9a864b63ac7c1db642bf5cfcbad6f6f19cf4bfcb4940",
+    "block_number": 15,
+    "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+    "success": true,
+    "events": [
+      {
+        "v": 1,
+        "action": "已替换",
+        "actor": "审核员"
+      },
+      {
+        "v": 2,
+        "action": "通过",
+        "actor": "审核员"
+      }
+    ]
+  },
+  "B01": {
+    "ledger": "fisco",
+    "chain_id": "chain0",
+    "group_id": "group0",
+    "height": 20,
+    "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+    "nodes_online": 4,
+    "tx_count": 20
+  },
+  "B02": {
+    "nodes": 4,
+    "peer_counts": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "names": [
+      "教务处",
+      "教务处",
+      "学生处",
+      "学生处"
+    ]
+  },
+  "B03": {
+    "number": 15,
+    "hash": "0x55b8bc5cfaf0f7881f31c7c352e051d8803a9c131038f0c1759be2221c867feb"
+  },
+  "workflow": {
+    "diff": [
+      {
+        "line": 2,
+        "before": "学年成绩排名专业前 10%。",
+        "after": "学年成绩排名专业前 8%。"
+      }
+    ],
+    "download_bytes": 83,
+    "redacted_turns": 2,
+    "stream_verified": true
+  },
+  "tampering": {
+    "reasons": [
+      "chunk_mismatch"
+    ],
+    "file_ok": true,
+    "proof_ok": false
+  },
+  "missing_cert_status": 503,
+  "retrieval": {
+    "pending": "学年成绩排名专业前 10%。",
+    "approved": "学年成绩排名专业前 8%。"
+  },
+  "replacement_same_on_node0_node2": true
+}

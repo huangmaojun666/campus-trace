@@ -1,0 +1,59 @@
+{
+  "tested_at": "2026-12-22T10:36:22.349Z",
+  "base_url": "http://127.0.0.1:4180",
+  "api_url": "http://127.0.0.1:18088",
+  "ledger": "local",
+  "mode": "extract",
+  "checks": [
+    "角色入口与按钮：管理员无发布/审核按钮，发布员不可见账号与机构且直达受限，非法审核真实返回 403",
+    "真实 HTTP：发布员上传 V1/V2、独立审核员批准，版本从待审核切换到已生效",
+    "版本历史展示 V1 已替换/V2 已生效与 5 条事件；D07 对比突出 10%/8% 且可交换；D06 两个版本原件逐字节一致",
+    "版本核验抽屉返回当前可引用、本地账本与第 1 段 8% 原文",
+    "学生真实接口：V2 核验可引用、旧 V1 核验/原件受限、生效 V2 原件可下载、差异接口 403",
+    "链账户地址：真实绑定并展开核对；重复地址返回 409，页面保留输入并显示请求编号"
+  ],
+  "screenshots": [
+    "final-compare.png",
+    "final-accounts.png",
+    "final-account-conflict.png"
+  ],
+  "http": [
+    "POST /documents/none/versions/1/review -> 403",
+    "GET /documents?kb_id=2ba2480c484a419894b0c14316cd0828&status=active -> 200",
+    "GET /documents/9aad860169d84d7588d3308424a075cb/versions/2/verification -> 200",
+    "GET /documents/9aad860169d84d7588d3308424a075cb/versions/1/verification -> 404",
+    "GET /documents/9aad860169d84d7588d3308424a075cb/diff?from_v=1&to_v=2 -> 403",
+    "GET /documents/9aad860169d84d7588d3308424a075cb/versions/1/file -> 404",
+    "GET /documents/9aad860169d84d7588d3308424a075cb/versions/2/file -> 200"
+  ],
+  "doc_id": "9aad860169d84d7588d3308424a075cb",
+  "duplicate_address_message": "名称或账号已使用（请求编号：7bbf131d1e9942c58dcb794d539bafda）。请核对用户名和链账户地址是否已被占用。",
+  "request_paths": [
+    "GET /api/v1/auth/me",
+    "GET /api/v1/chain/overview",
+    "GET /api/v1/dashboard",
+    "GET /api/v1/documents",
+    "GET /api/v1/documents/23e60b9597f6425eb4a9be856db9ab39/versions",
+    "GET /api/v1/documents/5a6ea4eb569d46c68b58201e3693618d/versions",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/diff",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/events",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions/1",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions/1/file",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions/2",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions/2/chunks/1/proof",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions/2/file",
+    "GET /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions/2/verification",
+    "GET /api/v1/documents/b17048e4d37044b09fe8b4a4b51223c5/versions",
+    "GET /api/v1/knowledge-bases",
+    "GET /api/v1/orgs",
+    "GET /api/v1/users",
+    "PATCH /api/v1/users/publisher",
+    "PATCH /api/v1/users/reviewer",
+    "POST /api/v1/auth/login",
+    "POST /api/v1/documents",
+    "POST /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions",
+    "POST /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions/1/review",
+    "POST /api/v1/documents/9aad860169d84d7588d3308424a075cb/versions/2/review"
+  ]
+}

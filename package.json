@@ -6,6 +6,8 @@
     "dev": "vite frontend --host 127.0.0.1",
     "dev:mock": "vite frontend --mode mock --host 127.0.0.1",
     "dev:v1": "vite frontend --mode integration --host 127.0.0.1",
+    "dev:legacy": "vite frontend --mode legacy --host 127.0.0.1",
+    "build:legacy": "vite build frontend --mode legacy --outDir ../dist --emptyOutDir",
     "build:v1": "vite build frontend --mode integration --outDir ../dist --emptyOutDir",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",

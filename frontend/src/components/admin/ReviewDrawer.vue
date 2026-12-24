@@ -6,6 +6,7 @@ import { ApiError, errorText } from '@/api/request'
 import { useAsync } from '@/composables/useAsync'
 import AsyncState from '@/components/common/AsyncState.vue'
 import VersionBadge from './VersionBadge.vue'
+import OriginalDownload from './OriginalDownload.vue'
 import type { Version } from '@/types/api'
 
 const props = defineProps<{ version: Version }>()
@@ -37,6 +38,7 @@ async function decide(action: Action) {
     <AsyncState :loading="loading" :error="error" @retry="run">
       <template v-if="data">
         <VersionBadge :version="data.version" /> · 提交人 {{ data.version.author_id || '历史记录未提供' }}
+        <div class="original"><OriginalDownload :version="data.version" /></div>
         <p class="text">{{ data.text }}</p>
         <p v-if="data.version.status !== version.status || data.version.sync !== 'confirmed' || data.version.author_id !== version.author_id" role="alert">版本信息已变化，请关闭并刷新列表。</p>
         <template v-else-if="data.text.trim()">
@@ -57,5 +59,6 @@ async function decide(action: Action) {
 </template>
 <style scoped>
 .text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9 }
+.original { margin-top:12px }
 .el-button-group { margin-top:16px }
 </style>

@@ -28,7 +28,7 @@ export async function network() {
 }
 export const blocks = (page: number, size: number, number?: number) =>
   request<Page<Block>>('/chain/blocks', { query: { page, size, number } })
-type UserFields = Pick<User, 'display_name' | 'role' | 'org_id'>
+export type UserFields = Pick<User, 'display_name' | 'role' | 'org_id' | 'account'>
 export const dashboard = (days: number) => request<Stats>('/dashboard', { query: { days } })
 export const nodes = (page = 1, size = 5) => request<Page<ChainNode>>('/chain/nodes', { query: { page, size } })
 export async function transaction(hash: string) {

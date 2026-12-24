@@ -10,9 +10,29 @@ const fail = (message: string, status: number) => Response.json({
 const denied = () => fail('无权操作此版本', 403)
 const conflict = () => fail('版本已变化或已有待审稿', 409)
 const active = (p: Preview) => p.version.status === 'active' && p.version.sync === 'confirmed'
+type MockDocument = Preview & { filename?: string }
+
+// 示例按行比较，跳过相同的结尾并对齐中间的单行增删。正式环境以 D07 返回的差异为准。
+function diffLines(before: string, after: string) {
+  const lines = (s: string) => s.replace(/^\uFEFF/, '').replace(/(\r\n?|\n)$/, '').split(/\r\n?|\n/)
+  const a = lines(before), b = lines(after)
+  while (a.length && a.at(-1) === b.at(-1)) {
+    a.pop()
+    b.pop()
+  }
+  const changes = []
+  let i = 0, j = 0
+  while (i < a.length || j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue }
+    if (j === b.length || a[i + 1] === b[j]) changes.push({ line: i + 1, before: a[i++], after: '' })
+    else if (i === a.length || b[j + 1] === a[i]) changes.push({ line: j + 1, before: '', after: b[j++] })
+    else changes.push({ line: j + 1, before: a[i++], after: b[j++] })
+  }
+  return changes
+}
 
 // 同源标签页共享文档，身份仍由各自的 sessionStorage 决定。不同演示场景互不覆盖。
-function read(key: string): Preview[] {
+function read(key: string): MockDocument[] {
   const saved = localStorage.getItem(key)
   if (saved) return JSON.parse(saved)
   if (scenario() === 'empty') return []
@@ -33,7 +53,7 @@ export function documentCounts() {
   return counts
 }
 
-function save(key: string, rows: Preview[], version: Version) {
+function save(key: string, rows: MockDocument[], version: Version) {
   try { localStorage.setItem(key, JSON.stringify(rows)) }
   catch { return fail('Mock 存储空间不足，未保存本次操作', 503) }
   return Response.json(version)
@@ -44,6 +64,7 @@ export async function documentMock(url: URL, path: string, init: RequestInit) {
   const actor = 'mock-' + role
   const student = role === 'student'
   const key = 'zhiyuan.mock.documents.' + scenario()
+  if (student && path.endsWith('/diff')) return denied()
   if (student && !localStorage.getItem(key) && (path === 'ask' || (!init.body && !path.endsWith('/versions')))) return null
   if (scenario() === 'error') return fail('模拟服务暂不可用', 503)
   const write = init.method === 'POST'
@@ -55,9 +76,10 @@ export async function documentMock(url: URL, path: string, init: RequestInit) {
     if (!(file instanceof File) || !/\.(txt|md|pdf|docx)$/i.test(file.name)) return fail('文件类型不支持', 415)
     if (file.size > 2097152) return fail('文件超过 2 MiB', 413)
     if (/\.(txt|md)$/i.test(file.name)) {
-      try { text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()).trim() }
+      // 保留 UTF-8 文件头、换行和空白，供原件下载使用。
+      try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer()) }
       catch { return fail('请上传 UTF-8 文本', 422) }
-      if (!text) return fail('正文为空', 422)
+      if (!text.trim()) return fail('正文为空', 422)
     }
   }
   const rows = read(key)
@@ -74,7 +96,7 @@ export async function documentMock(url: URL, path: string, init: RequestInit) {
     const answer_id = crypto.randomUUID()
     if (!item) return Response.json({ answer_id, mode: 'refused', answer: '当前没有生效的奖学金制度。', sources: [], elapsed_ms: 220 })
     const { doc_id, v, title, org_name } = item.version
-    const excerpt = item.text.split('\n')[0]
+    const excerpt = item.text.trim().split('\n')[0]
     return Response.json({ answer_id, mode: 'extract', answer: '根据《' + title + '》：' + excerpt + ' [1]', elapsed_ms: 220,
       sources: [{ doc_id, v, title, org_name, chunk: 1, text: excerpt, score: 0.87, verified: true, ledger: 'local' }] })
   }
@@ -107,8 +129,19 @@ export async function documentMock(url: URL, path: string, init: RequestInit) {
       author_id: actor, status: 'pending', sync: scenario() === 'processing' ? 'processing' : 'confirmed',
       file_hash: hashes.file, merkle_root: hashes.root, meta_hash: hashes.meta, created_at: new Date().toISOString(),
     }
-    rows.push({ version, text, chunk_count: text ? text.split('\n').length : 0 })
+    rows.push({ version, text, filename: file instanceof File ? file.name : undefined,
+      chunk_count: text ? text.trim().split('\n').length : 0 })
     return save(key, rows, version)
+  }
+  if (resource === 'diff') {
+    const from_v = Number(params.from_v), to_v = Number(params.to_v)
+    if (![from_v, to_v].every(v => Number.isInteger(v) && v >= 1)) return fail('版本号无效', 422)
+    if (from_v === to_v) return fail('请选择两个不同版本', 400)
+    const first = history.find(p => p.version.v === from_v)
+    const second = history.find(p => p.version.v === to_v)
+    if (!first || !second) return fail('文档版本不存在或不可见', 404)
+    if (!first.text || !second.text) return fail('Mock 仅支持比较 TXT 和 MD 正文', 422)
+    return Response.json({ from_v, to_v, changes: diffLines(first.text, second.text) })
   }
   if (resource === 'events' && !student) {
     if (scenario() === 'unavailable') return fail('链服务暂不可用', 503)
@@ -147,14 +180,21 @@ export async function documentMock(url: URL, path: string, init: RequestInit) {
     return save(key, rows, version)
   }
   if (student && !active(item)) return denied()
-  if (!suffix) return Response.json(item)
+  if (!suffix) return Response.json({ version, text: item.text.trim(), chunk_count: item.chunk_count })
   if (scenario() === 'unavailable') return fail('链服务暂不可用', 503)
   if (suffix === 'verification') return Response.json({
     doc_id: id, v: version.v, ledger: 'local', status: version.status, eligible: active(item),
     approved: ['active','expired','revoked'].includes(version.status),
     file_ok: true, root_ok: true, metadata_ok: true, issuer_ok: true, checked_at: new Date().toISOString(), reasons: active(item) ? [] : ['inactive'],
   })
-  if (suffix === 'file') return new Response(item.text, { headers: { 'Content-Disposition': 'attachment; filename="' + id + '-v' + rawV + '.txt"' } })
+  if (suffix === 'file') {
+    if (!item.text) return fail('Mock 未保存 PDF 或 DOCX 原件，请在真实环境下载', 422)
+    const filename = item.filename || id + '-v' + rawV + '.txt'
+    return new Response(item.text, { headers: {
+      'Content-Type': /\.md$/i.test(filename) ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8',
+      'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(filename),
+    } })
+  }
   if (suffix === 'chunks') {
     const chunk = Number(path.split('/')[5])
     if (!Number.isInteger(chunk) || chunk < 1 || chunk > item.chunk_count) return fail('片段不存在', 404)

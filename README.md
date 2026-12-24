@@ -14,7 +14,7 @@
 
 6 号与相关成员交接请先读[6 号成员对接清单](docs/6号成员对接清单.md)，并使用 [HTTP 联调模板](docs/接口联调.http) 和 [JSON 格式样例](docs/integration-examples.json)。**本版学生注册只填用户名、密码**，前后端与两个 OpenAPI 快照已同步；返回的 `User.display_name` 默认取用户名，管理员建号接口仍保留显示名。
 
-**6 号学生端与公共框架已重做**：入口为 `frontend/src/main.ts`，包含学生五页与 7 号完整管理端。先看[前端协作约定](docs/前端协作约定.md)、[6 号交付说明](docs/6号交付说明.md)和[给 7 号的回复](docs/给7号的回复.md)。独立预览执行 `npm ci`、`npm run dev:mock`，或双击 `preview-student.cmd`。Mock 顶部常驻标识。默认生产构建适配当前 main 的 v0 业务；`npm run dev:v1` / `npm run build:v1` 接其他成员的 v1 后端。2026-12-20 已复核所有上传分支并完成真实本地模式联合验收，分支、证据与剩余模型/链部署要求见 [6 号联调复核](docs/6号联调复核与剩余工作.md)。
+**6 号学生端与公共框架**：入口为 `frontend/src/main.ts`，包含学生五页与 7 号完整管理端。默认 `npm run dev` / `npm run build` / Docker 已统一使用 main 的 v1 后端；旧后端仅用 `dev:legacy` / `build:legacy` 或显式 `VITE_STUDENT_API=legacy`。Mock 独立预览用 `npm run dev:mock`。登录后顶部显示服务端账本、生成模型配置和检索方式，模型配置不代表本次回答已经生成。最新状态、真实接口/四节点浏览器验收与交接要求见 [6 号统一 main 验收](docs/6号统一main验收.md)、[前端协作约定](docs/前端协作约定.md)及[给 7 号的回复](docs/给7号的回复.md)。
 
 
 1 号负责的身份、机构、管理统计和审计接口已实现，见[身份联调与演示](docs/身份联调.md)。其余 v1 功能按[目标接口文档](docs/前后端接口文档.md)和 [v1 OpenAPI](docs/openapi-v1.json) 分工开发。原有 4 个操作均需登录。

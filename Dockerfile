@@ -1,6 +1,6 @@
 FROM node:24-alpine AS web
 WORKDIR /app
-ARG VITE_STUDENT_API=legacy
+ARG VITE_STUDENT_API=v1
 ENV VITE_STUDENT_API=$VITE_STUDENT_API
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
