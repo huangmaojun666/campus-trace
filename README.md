@@ -31,9 +31,9 @@
 | 前端 | Vue 3、TypeScript、Vite、Pinia、Vue Router、Element Plus |
 | 后端 | Python、FastAPI、Pydantic、Uvicorn、Psycopg |
 | 数据与检索 | PostgreSQL 17、pgvector、BGE-small-zh-v1.5（512 维） |
-| 问答生成 | Qwen2.5-0.5B-Instruct、PyTorch、Transformers，支持 OpenAI 兼容接口 |
+| 问答判定 | Qwen3-Reranker-0.6B、Qwen2.5-0.5B-Instruct、PyTorch、Transformers，支持 OpenAI 兼容接口 |
 | 联盟链 | FISCO BCOS Air 3.17.0、Solidity 0.6.12、[Registry 合约](contracts/Registry.sol) |
-| 部署与测试 | Docker Compose、unittest、Vitest、Playwright |
+| 部署与测试 | Docker Compose、unittest、Playwright |
 
 ## 快速开始
 
@@ -48,7 +48,7 @@ cd campus-trace
 
 使用 Docker Desktop（Linux 容器、x86-64）、Docker Compose 2.17+ 和 Node.js 24（含 npm）。先运行 `docker info`、`docker compose version` 和 `npm -v` 确认环境可用。
 
-1. 双击 [start-full.cmd](start-full.cmd)。首次启动会编译前端与合约、构建镜像，并下载和校验链组件及约 1.1 GB 的模型权重。模型默认用 CPU 推理，无需外部 API 密钥。
+1. 双击 [start-full.cmd](start-full.cmd)。首次启动会编译前端与合约、构建镜像，并下载和校验链组件及约 2.3 GB 的模型权重。模型默认用 CPU 推理，无需外部 API 密钥。
 2. 等待数据库、四节点链、模型服务和应用全部通过健康检查。浏览器会自动打开 [知源首页](http://127.0.0.1:18089/)，也可访问 [Swagger 接口文档](http://127.0.0.1:18089/docs)。
 3. 在项目目录打开 `runtime/full/accounts.json`，按用户名查找本机随机生成的初始密码。首次启动的知识库为空，按下方[使用说明](#使用说明)导入示例。
 4. 双击 [stop-full.cmd](stop-full.cmd) 停止。再次启动时会沿用原有账号、数据库、合约和链记录。
@@ -135,8 +135,16 @@ docker compose ps
 | 返回值 | 含义 |
 | --- | --- |
 | `generated` | 模型根据校验后的来源生成了回答 |
-| `extract` | 直接摘录已核验的原文 |
+| `extract` | 展示已核验原文，完整版由模型选取依据 |
 | `refused` | 当前没有足够的有效依据 |
+
+完整版（18089）用混合检索召回候选，关键词只参与排序和追问补全。系统检查授权、版本和原文完整性后，将问题和候选原句交给 Qwen3-Reranker-0.6B。Qwen2.5-0.5B-Instruct 再判断最佳原句是否完整回答了问题。通过时后端按原文展示并绑定引用，返回 `extract`。相关但缺少答案时返回 `refused`，引用列表为空。模型判断可能有误，特别是需要合并多条证据的问题，当前会倾向于拒答。
+
+完整版设置 `QA_ADAPTIVE=1`，模型配置缺失、超时或返回格式错误时只提示无法核实。系统不会改用候选段落作答。轻量开发环境（8080）不配置模型时仍提供离线规则摘录。配置兼容模型时，由模型返回直接回答问题的原句编号，后端校验编号并引用。
+
+首次提问传入 `start_chat: true` 可以在保存首轮回答时一并创建会话。后续问题使用返回的 `chat_id`。流式接口接收 `progress: true` 后，在检索完成时发送 `progress` 事件，正文完成核验后再分段返回。管理概览中的问答结果指标仅统计升级后有结果记录的请求，历史校验次数继续保留。
+
+发布员可先预览解析正文和重复文件提示。上传新版后，审核员在确认窗口核对生效影响。演示换版时可按上文步骤对照审核前后的答案，避免将教学示例与真实制度混用。
 
 遇到生成失败时，先检查模型地址、密钥和模型名称。遇到核验不可用时，检查链节点、证书与合约配置。更多说明见[模型与向量索引](docs/deliverables/member5/README.md)、[链查询联调](docs/2号链查询联调.md)和[数据库备份](docs/数据库.md)。
 
@@ -156,6 +164,12 @@ A 组的 36 次模型失败集中在版本替换和新版待审场景。B、C �
 
 ## 开发与协作
 
-- [前端](frontend/src/)与[后端](backend/)通过 [v1 接口](docs/前后端接口文档.md)交互，可结合 [OpenAPI 快照](docs/openapi-v1.json)和[联调请求](docs/接口联调.http)查看参数。
+- [前端](frontend/src/)与[后端](backend/)通过 [v1 接口](docs/前后端接口文档.md)交互，可结合 [OpenAPI 快照](docs/openapi.json)和[联调请求](docs/接口联调.http)查看参数。
 - [链节点与部署工具](chain/)和[智能合约](contracts/)负责链上登记、授权及回读。部署步骤见[四节点验收指南](docs/deliverables/registry/README.md)。
 - [回归测试](tests/)与[持续集成配置](.github/workflows/pr-checks.yml)覆盖前端、合约构建和后端测试。参与开发前可查阅[任务分工](docs/分工与排期.md)与[联调约定](docs/联调约定.md)。
+
+### 回归检查
+
+前端只使用 `/api/v1`。启动完整版后从项目根目录执行 `npm run typecheck`、`npm test`，安装 Playwright Chromium 后运行 `npm run test:e2e`。浏览器测试读取本机 `runtime/full/accounts.json`，只向回环地址发送登录、退出和读取请求。发布、换版、审核、注册、拒答和数据隔离在临时 PostgreSQL schema 中验证，见 [测试目录](tests/)。
+
+前端登录页和四个角色的首页随应用入口加载。服务对入口 HTML 使用 `no-store`。更新前已打开的页面请刷新一次，后续延迟加载页面遇到旧资源会自动尝试重新加载一次。

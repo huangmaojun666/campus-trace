@@ -15,6 +15,8 @@ from .catalog import owned_base, verified, student_verified
 from .checks import ISSUER_JOIN
 from .database import connection
 from .document_files import read_upload
+from .knowledge import digest, similarity
+from .retrieval import normalize, support
 from .ledger import LocalLedger
 from .ledger_sync import record_operation
 
@@ -22,15 +24,6 @@ router = APIRouter(prefix="/documents", tags=["文档"])
 Status = Literal["pending", "active", "expired", "rejected", "revoked"]
 manager = require_role("publisher", "reviewer", "admin")
 publisher = require_role("publisher")
-
-
-class Document(BaseModel):
-    id: str
-    kb_id: str
-    title: str
-    org_id: str
-    latest_v: int
-    active_v: int | None = None
 
 
 class DocumentVersion(BaseModel):
@@ -51,6 +44,17 @@ class DocumentVersion(BaseModel):
     reviewed_at: datetime | None = None
     comment: str | None = None
     tx_hash: str | None = None
+
+
+class Document(BaseModel):
+    id: str
+    kb_id: str
+    title: str
+    org_id: str
+    latest_v: int
+    active_v: int | None = None
+    summary: list[DocumentVersion] | None = None
+    suggestions: list[str] | None = None
 
 
 class Decision(Input):
@@ -99,8 +103,58 @@ def lookup(db, user, doc_id, v):
     raise HTTPException(404, "文档版本不存在或不可见")
 
 
+def suggested(row):
+    questions = []
+    for text in json.loads(row["chunks"]):
+        topic = next((word for word in ("奖学金", "图书馆", "宿舍", "请假", "实验室", "选课", "借阅")
+                      if word in row["title"] or word in text), row["title"])
+        for term, suffix in (("条件", "申请条件是什么？"), ("材料包括", "申请需要哪些材料？"),
+                             ("交至", "申请材料交到哪里？"), ("截止", "申请何时截止？"),
+                             ("开放时间", "开放时间是什么？"), ("排名", "申请成绩排名上限是多少？"),
+                             ("熄灯", "何时熄灯？")):
+            if term not in text:
+                continue
+            question = topic + suffix
+            q = normalize(question)
+            if question not in questions and not support(q, row["title"], text,
+                    similarity(q, normalize(row["title"] + " " + text)), 0):
+                questions.append(question)
+                break
+        if len(questions) == 3:
+            break
+    return questions
+
+
+@router.post("/preview")
+def inspect_upload(file: UploadFile, doc_id: str = Form(""), user: User = Depends(publisher)):
+    _, _, raw, chunks = read_upload(file)
+    with connection(snapshot=True) as db:
+        duplicate = db.execute("""SELECT d.title,d.v FROM docs d JOIN registry r USING(id,v)
+            WHERE d.org_id=%s AND r.file_hash=%s ORDER BY d.seq DESC LIMIT 1""",
+            (user.org_id, digest(raw))).fetchone()
+        base = db.execute("""SELECT d.v,d.chunks FROM docs d JOIN registry r USING(id,v)
+            WHERE d.org_id=%s AND d.id=%s ORDER BY (r.status='active') DESC,d.v DESC LIMIT 1""",
+            (user.org_id, doc_id)).fetchone() if doc_id else None
+        if doc_id and not base:
+            raise HTTPException(404, "文档不可见")
+        return dict(chunks=chunks, digest=digest(raw), duplicate=duplicate,
+                    base_v=base["v"] if base else None, previous=json.loads(base["chunks"]) if base else [])
+
+
+@router.get("/queue")
+def review_queue(user: User = Depends(require_role("reviewer"))):
+    with connection(snapshot=True) as db:
+        return db.execute("""SELECT count(*) FILTER(WHERE r.status='pending') AS pending,
+            count(*) FILTER(WHERE d.sync='failed') AS failed,
+            (SELECT count(*) FROM reviews WHERE reviewer_id=%s AND reviewed_at >=
+             date_trunc('day',now(),'Asia/Shanghai')) AS today,
+            count(*) FILTER(WHERE r.status='rejected') AS rejected
+            FROM docs d JOIN registry r USING(id,v) WHERE d.org_id=%s""",
+            (user.id, user.org_id)).fetchone()
+
+
 @router.get("", response_model_exclude_none=True)
-def list_documents(kb_id: str = "", q: str = "", org_id: str = "", status: Status | None = None,
+def list_documents(summary: bool = False, suggest: bool = False, kb_id: str = "", q: str = "", org_id: str = "", status: Status | None = None,
                    paging=Depends(pagination), user: User = Depends(current_user)) -> Page[Document]:
     clauses, args = ["TRUE"], []
     if user.role in ("publisher", "reviewer"):
@@ -130,7 +184,7 @@ def list_documents(kb_id: str = "", q: str = "", org_id: str = "", status: Statu
                 for row in cursor:
                     if student_verified(db, row):
                         if (page-1)*size <= result["total"] < page*size:
-                            result["items"].append(dict(row, latest_v=row["v"], active_v=row["v"]))
+                            result["items"].append(dict(row, latest_v=row["v"], active_v=row["v"], suggestions=suggested(row) if suggest else None))
                         result["total"] += 1
             return result
         query = """SELECT m.id,m.org_id,m.kb_id,(array_agg(d.title ORDER BY d.v DESC))[1] AS title,
@@ -139,7 +193,18 @@ def list_documents(kb_id: str = "", q: str = "", org_id: str = "", status: Statu
         if status:
             query += " HAVING bool_or(r.status=%s)"
             args.append(status)
-        return paginate(db, query, args, "last_seq DESC", paging)
+        result = paginate(db, query, args, "last_seq DESC", paging)
+        if summary and result["items"]:
+            by_id = {item["id"]: item for item in result["items"]}
+            for item in by_id.values():
+                item["summary"] = []
+            rows = db.execute(f"SELECT {FIELDS}" + JOINS + """
+                WHERE d.id=ANY(%s) AND (r.status IN ('pending','active') OR d.sync<>'confirmed'
+                OR r.status=%s OR d.v=(SELECT max(x.v) FROM docs x WHERE x.id=d.id))
+                ORDER BY d.v DESC""", (list(by_id), status or "")).fetchall()
+            for row in rows:
+                by_id[row["id"]]["summary"].append(version(row))
+        return result
 
 
 def publish(db, request, user, doc_id, kb_id, title, org, v, upload):

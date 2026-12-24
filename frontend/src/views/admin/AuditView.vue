@@ -54,14 +54,17 @@ search()
       <tr v-for="row in data?.items" :key="row.id">
         <td>{{ formatTime(row.created_at).replace(' UTC+8', '') }}</td>
         <td><code>{{ row.actor_id }}</code></td>
-        <td>{{ actions[row.action] || row.action }}</td><td><code>{{ row.target }}</code></td>
+        <td><b :class="{business:row.action.startsWith('document.')}">{{ actions[row.action] || row.action }}</b></td><td><code>{{ row.target }}</code></td>
         <td><el-tag :type="row.result === 'ok' ? 'success' : 'warning'">{{ row.result === 'ok' ? '成功' : row.result }}</el-tag></td>
-        <td><code>{{ row.request_id }}</code></td>
+        <td><details v-if="row.request_id.length>16"><summary>{{ row.request_id.slice(0,8) }}…{{ row.request_id.slice(-4) }}</summary><code>{{ row.request_id }}</code></details><code v-else>{{ row.request_id }}</code></td>
       </tr>
     </AdminTable>
   </section>
 </template>
 <style scoped>
+summary{cursor:pointer;font-family:monospace}
+.business{color:var(--color-primary);background:var(--color-primary-soft);border-radius:5px;padding:4px}
+
 input { border:1px solid var(--el-border-color); border-radius:7px; color:inherit; padding:0 8px; height:32px; background:white }
 code { font-size:12px; user-select:all }
 td:first-child { min-width:145px }

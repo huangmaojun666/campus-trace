@@ -1,7 +1,6 @@
-import base64
 import os
 import unittest
-from unittest.mock import patch
+from tests.environment import environment
 
 from fastapi.testclient import TestClient
 from backend import main
@@ -13,7 +12,7 @@ V1 = "/api/v1"
 class Identity(unittest.TestCase):
     def setUp(self):
         self.enterContext(isolated())
-        self.enterContext(patch.dict(os.environ, LLM_API_KEY=""))
+        self.enterContext(environment(LLM_API_KEY=""))
         self.c = self.enterContext(TestClient(main.app))
         self.admin = sign_in(self.c, "admin")
         self.student = sign_in(self.c, "student")
@@ -21,7 +20,8 @@ class Identity(unittest.TestCase):
         self.reviewer = sign_in(self.c, "reviewer")
         self.credentials = dict(username="test-user", password="test-password")
         self.body = dict(**self.credentials, display_name="测试账号", role="publisher", org_id="student-office")
-        self.file = dict(title="校规", org="学生处", content=base64.b64encode(b"new content").decode())
+        self.kb = self.c.get("/api/v1/knowledge-bases",headers=self.publisher).json()["items"][0]["id"]
+        self.file = dict(data=dict(title="校规", kb_id=self.kb), files={"file":("new.txt",b"new content")})
 
     def call(self, method, path, status=200, headers=None, **kwargs):
         response = self.c.request(method, V1 + path, headers=self.admin if headers is None else headers, **kwargs)
@@ -38,17 +38,17 @@ class Identity(unittest.TestCase):
         return {"Authorization": "Bearer " + session["access_token"]}
 
     def test_bootstrap(self):
-        with patch.dict(os.environ, INITIAL_ADMIN_PASSWORD="changed-on-restart"):
+        with environment(INITIAL_ADMIN_PASSWORD="changed-on-restart"):
             main.initialize()
             self.credentials = dict(username="admin",password="first-login")
             headers = self.login()
             self.assertEqual(self.call("GET","/users",headers=headers)["total"],4)
             self.call("PATCH","/orgs/academic",headers=headers,json={"enabled":False})
-            self.assertEqual(len(self.c.get("/api/documents",headers=headers).json()["items"]),3)
-        items = self.c.get("/api/documents",headers=self.student).json()["items"]
+            self.assertEqual(len(self.c.get("/api/v1/documents",headers=headers).json()["items"]),3)
+        items = self.c.get("/api/v1/documents",headers=self.student).json()["items"]
         self.assertEqual(len(items),2)
-        self.assertFalse(self.c.post("/api/ask",headers=self.student,
-                                     json={"question":"请假超过几天需要审批？"}).json()["sources"])
+        self.assertFalse(self.c.post("/api/v1/ask",headers=self.student,
+                                     json={"kb_ids":[self.kb],"question":"请假超过几天需要审批？"}).json()["sources"])
 
     def test_session(self):
         self.call("POST", "/users", json=self.body)
@@ -98,9 +98,9 @@ class Identity(unittest.TestCase):
             self.assertIsNone(db.execute("SELECT 1 FROM users WHERE id='old'").fetchone())
             self.assertIsNone(db.execute("SELECT 1 FROM auth_sessions WHERE user_id='old'").fetchone())
             self.assertNotIn("demo",db.execute("SELECT * FROM users LIMIT 1").fetchone())
-        items = self.c.get("/api/documents",headers=self.student).json()["items"]
+        items = self.c.get("/api/v1/documents",headers=self.student).json()["items"]
         self.assertEqual(len(items),3)
-        self.assertTrue(all(item["valid"] for item in items))
+        self.assertTrue(all(item["active_v"] for item in items))
 
     def test_users(self):
         uid = self.call("POST", "/users", json=self.body)["id"]
@@ -129,37 +129,39 @@ class Identity(unittest.TestCase):
         self.assertEqual(self.call("GET", "/orgs", headers=self.student)["total"], 3)
         self.call("PATCH", "/orgs/student-office", json={"name":"学工处"})
         main.initialize()
-        self.assertTrue(all(d["valid"] for d in self.c.get("/api/documents",headers=self.publisher).json()["items"]))
+        self.assertTrue(all(d["active_v"] for d in self.c.get("/api/v1/documents",headers=self.publisher).json()["items"]))
 
     def test_permissions(self):
-        docs = "/api/documents"
+        docs = "/api/v1/documents"
         self.assertEqual(self.c.get(docs).status_code, 401)
-        self.assertEqual(self.c.post("/api/ask",json={"question":"校规"}).status_code, 401)
+        self.assertEqual(self.c.post("/api/v1/ask",json={"question":"校规"}).status_code, 401)
         items = self.c.get(docs, headers=self.student).json()["items"]
-        other = next(d["id"] for d in items if d["org"] == "教务处")
-        for file in (dict(self.file,org="教务处"),dict(self.file,id=other)):
-            self.assertEqual(self.c.post(docs,headers=self.publisher,json=file).status_code, 403)
+        other = next(d for d in items if d["org_id"] == "academic")
+        self.assertEqual(self.c.post(docs,headers=self.publisher, data={"title":"校规","kb_id":other["kb_id"]},
+                                     files=self.file["files"]).status_code,403)
+        self.assertEqual(self.c.post(f"{docs}/{other['id']}/versions",headers=self.publisher,data={"base_v":1},
+                                     files=self.file["files"]).status_code,403)
         for headers in (self.admin,self.student,self.reviewer):
-            self.assertEqual(self.c.post(docs, headers=headers, json=self.file).status_code, 403)
+            self.assertEqual(self.c.post(docs, headers=headers, **self.file).status_code, 403)
         uid = self.call("POST", "/users", json=self.body)["id"]
-        key = self.c.post(docs,headers=self.login(),json=self.file).json()["id"]
+        key = self.c.post(docs,headers=self.login(),**self.file).json()["doc_id"]
         self.assertEqual(len(self.c.get(docs,headers=self.student).json()["items"]),3)
         self.call("PATCH","/users/"+uid,json={"role":"reviewer"})
         for headers in (self.admin,self.student,self.publisher,self.login()):
-            self.assertEqual(self.c.post(f"{docs}/{key}/1/review", headers=headers,
-                                         json={"action":"active"}).status_code,403)
-        self.assertEqual(self.c.post(f"{docs}/{other}/1/review", headers=self.reviewer,
-                                     json={"action":"revoked"}).status_code,403)
+            self.assertEqual(self.c.post(f"{docs}/{key}/versions/1/review", headers=headers,
+                                         json={"action":"approve","comment":"审核"}).status_code,403)
+        self.assertEqual(self.c.post(f"{docs}/{other['id']}/versions/1/review", headers=self.reviewer,
+                                     json={"action":"revoke","comment":"废止"}).status_code,403)
 
     def test_stats_and_audit(self):
         self.call("GET", "/dashboard",403,self.publisher)
         self.call("GET", "/audit-logs",403,self.student)
         self.call("GET", "/dashboard?days=0",422)
-        key = self.c.get("/api/documents",headers=self.publisher).json()["items"][0]["id"]
-        response = self.c.post("/api/documents",headers=self.publisher,json=dict(self.file,id=key))
-        self.c.post("/api/ask",headers=self.student,json={"question":"奖学金申请条件是什么？"})
+        key = self.c.get("/api/v1/documents",headers=self.publisher).json()["items"][0]["id"]
+        response = self.c.post(f"/api/v1/documents/{key}/versions",headers=self.publisher,data={"base_v":1},files=self.file["files"])
+        self.c.post("/api/v1/ask",headers=self.student,json={"kb_ids":[self.kb],"question":"奖学金申请条件是什么？"})
         stats = self.call("GET", "/dashboard?days=2")
-        self.assertEqual([stats[k] for k in ("documents","questions","verified","checks","blocked")],[3,1,4,4,1])
+        self.assertEqual([stats[k] for k in ("documents","questions","verified","checks","blocked")],[3,1,1,1,0])
         self.assertEqual(len(stats["daily"]),2)
         self.assertEqual(stats["daily"][-1]["questions"],1)
         path = f"/audit-logs?actor_id=publisher&action=document.publish&target={key}/2"

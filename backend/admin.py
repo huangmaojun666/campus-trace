@@ -73,6 +73,7 @@ class Stats(BaseModel):
     verified: int
     blocked: int
     checks: int
+    quality: dict[str, int]
     by_org: list[Bucket]
     daily: list[Point]
 
@@ -177,6 +178,20 @@ def dashboard(days: int = Query(7, ge=1, le=366), actor=admin) -> Stats:
             ORDER BY d.id,(r.status='active') DESC,d.v DESC)
             SELECT o.name AS org_name,count(*) AS count,sum(json_array_length(l.chunks::json)) AS chunks
             FROM latest l JOIN orgs o ON o.id=l.org_id GROUP BY o.name ORDER BY o.name""").fetchall()
+        quality = db.execute("""SELECT
+            count(*) FILTER (WHERE outcome IN ('generated','extract')) AS answered,
+            count(*) FILTER (WHERE outcome='refused') AS refused,
+            count(*) FILTER (WHERE outcome='failed') AS failed,
+            count(*) FILTER (WHERE outcome='cancelled') AS cancelled,
+            count(*) FILTER (WHERE outcome='extract' AND failure IS NOT NULL) AS fallback,
+            count(*) FILTER (WHERE failure='verification') AS verification_errors,
+            count(*) FILTER (WHERE failure IN ('service','timeout','format','content','citation',
+                'citation_index','configuration')) AS model_errors,
+            coalesce(round(avg(elapsed_ms)),0)::int AS avg_ms,
+            coalesce(percentile_disc(0.95) WITHIN GROUP (ORDER BY elapsed_ms),0) AS p95_ms,
+            (SELECT count(*) FROM docs WHERE sync='failed') AS sync_failed,
+            (SELECT count(*) FROM docs WHERE sync='processing') AS processing
+            FROM question_metrics WHERE created_at>=%s""", (start,)).fetchone()
         metrics = db.execute("""SELECT (created_at AT TIME ZONE 'UTC')::date AS day,
             count(*) AS questions,sum(checks) AS checks,sum(verified) AS verified,sum(blocked) AS blocked
             FROM question_metrics WHERE created_at>=%s GROUP BY day""", (start,)).fetchall()
@@ -189,6 +204,33 @@ def dashboard(days: int = Query(7, ge=1, le=366), actor=admin) -> Stats:
             daily[row["day"]]["documents"] = row["n"]
     for row in metrics:
         daily[row["day"]].update(questions=row["questions"], blocked=row["blocked"])
-    return dict(documents=sum(g["count"] for g in groups), chunks=sum(g["chunks"] for g in groups),
+    return dict(quality=quality, documents=sum(g["count"] for g in groups), chunks=sum(g["chunks"] for g in groups),
                 by_org=groups, daily=[dict(date=d.isoformat(), **v) for d,v in daily.items()],
                 **{k: sum(r[k] for r in metrics) for k in ("questions","verified","blocked","checks")})
+
+@router.get("/service-status")
+def service_status(actor=admin):
+    import os
+    import httpx
+    from .embeddings import Encoder, EmbeddingUnavailable
+    with connection() as db:
+        db.execute("SELECT 1")
+    status = {"database": "正常", "embedding": "关键词检索", "model": "原文摘录"}
+    try:
+        encoder = Encoder.configured()
+        if encoder:
+            encoder.encode(["服务检查"])
+            status["embedding"] = "向量编码正常"
+    except EmbeddingUnavailable:
+        status["embedding"] = "向量编码异常"
+    if os.getenv("LLM_API_KEY"):
+        status["model"] = "已配置，未探测"
+        if os.getenv("LLM_BASE_URL") == "http://127.0.0.1:18085/v1":
+            try:
+                response = httpx.get("http://127.0.0.1:18085/openapi.json", timeout=3)
+                response.raise_for_status()
+                endpoint = "/v1/evidence" if os.getenv("LLM_MODEL") == "Qwen/Qwen3-Reranker-0.6B" else "/v1/chat/completions"
+                status["model"] = "接口可达" if endpoint in response.json()["paths"] else "未发现模型接口"
+            except (httpx.HTTPError, KeyError, ValueError):
+                status["model"] = "接口异常"
+    return status

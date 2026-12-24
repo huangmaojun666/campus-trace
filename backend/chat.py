@@ -17,7 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from . import rag
 from .auth import Ack, Input, Page, User, current_user, paginate, pagination
 from .database import connection
-from .embeddings import chunks
+from .embeddings import chunks, EmbeddingUnavailable
 from .retrieval import SOURCE_QUERY, VerificationUnavailable, select, verify, versions
 from .schemas import ApiError
 
@@ -50,6 +50,8 @@ class Chat(NewChat):
 class Ask(Scope):
     question: Question
     chat_id: ID | None = None
+    start_chat: bool = False
+    progress: bool = False
 
     @field_validator("chat_id")
     @classmethod
@@ -78,6 +80,8 @@ class Answer(BaseModel):
     answer: str
     sources: list[Source]
     elapsed_ms: int
+    fallback: str | None = None
+    chat_id: str | None = None
 
 
 class Turn(BaseModel):
@@ -163,11 +167,16 @@ def turns(chat_id: str, request: Request, paging=Depends(pagination),
                         (chat_id,), "seq", paging)
         results = [turn["result"] for turn in page["items"]]
         current = current_sources(db, visible(db, user, ids), results, getattr(request.app.state, "verifier", None))
-        for result in results:
+        for turn in page["items"]:
+            result = turn["result"]
             if not still_valid(current, result):
                 result["answer"] = "历史引用已失效或不可见，请重新提问。"
                 for source in result["sources"]:
                     source.update(text="", verified=False)
+            elif result.get("fallback") and result["mode"] != "refused":
+                # 旧版在模型失败后展示的候选片段没有经过语义判断。
+                result.update(rag.refusal())
+                result.pop("fallback", None)
         return page
 
 
@@ -204,9 +213,23 @@ def _prepare(data, user, verifier):
         rows = versions(db, data.kb_ids)
         query, sources, metrics, _ = select(db, rows, data.question, history=history,
             group="chain" if ledger == "fisco" else "central", verifier=verifier)
-        db.execute("""INSERT INTO question_metrics(checks,verified,blocked)
-            VALUES(%(checks)s,%(verified)s,%(blocked)s)""", metrics)
-        return query, sources
+        return query, sources, metrics
+
+
+def record(metrics, started, outcome, failure=None):
+    with connection() as db:
+        db.execute("""INSERT INTO question_metrics(checks,verified,blocked,outcome,elapsed_ms,failure)
+            VALUES(%s,%s,%s,%s,%s,%s)""", (metrics["checks"], metrics["verified"], metrics["blocked"],
+            outcome, round((perf_counter()-started)*1000), failure))
+
+
+async def begin(data, user, verifier, started):
+    try:
+        return await run_in_threadpool(prepare, data, user, verifier)
+    except (VerificationUnavailable, EmbeddingUnavailable) as exc:
+        await run_in_threadpool(record, dict(checks=0, verified=0, blocked=0), started, "failed",
+                                "verification" if isinstance(exc, VerificationUnavailable) else "embedding")
+        raise
 
 
 def recheck(data, user, result, verifier):
@@ -219,18 +242,25 @@ def recheck(data, user, result, verifier):
 
 
 def save(data, user, result):
-    if not data.chat_id:
+    if not data.chat_id and not data.start_chat:
         return
     with connection() as db:
-        if not db.execute("""UPDATE chats SET updated_at=clock_timestamp()
+        chat_id = data.chat_id
+        if not chat_id:
+            require_scope(db, user, data.kb_ids)
+            chat_id = uuid4().hex
+            db.execute("INSERT INTO chats(id,owner_id,title,kb_ids) VALUES (%s,%s,%s,%s)",
+                       (chat_id, user.id, data.question[:40], data.kb_ids))
+            result["chat_id"] = chat_id
+        elif not db.execute("""UPDATE chats SET updated_at=clock_timestamp()
             WHERE id=%s AND owner_id=%s RETURNING id""", (data.chat_id, user.id)).fetchone():
             raise HTTPException(404, "会话不存在或不可见")
         db.execute("INSERT INTO chat_turns(chat_id,question,result) VALUES(%s,%s,%s)",
-                   (data.chat_id, data.question, Jsonb(result)))
+                   (chat_id, data.question, Jsonb(result)))
 
 
 async def finish(data, user, query, sources, verifier, started):
-    result = await rag.generate(query, sources)
+    result = await rag.respond(query, sources)
     if sources:
         await run_in_threadpool(recheck, data, user, result, verifier)
     return dict(result, answer_id=uuid4().hex, elapsed_ms=round((perf_counter()-started)*1000))
@@ -240,10 +270,25 @@ async def finish(data, user, query, sources, verifier, started):
 async def ask(data: Ask, request: Request, user: User = Depends(current_user)) -> Answer:
     started = perf_counter()
     verifier = getattr(request.app.state, "verifier", None)
-    query, sources = await run_in_threadpool(prepare, data, user, verifier)
-    result = await finish(data, user, query, sources, verifier, started)
-    await run_in_threadpool(save, data, user, result)
+    query, sources, metrics = await begin(data, user, verifier, started)
+    try:
+        result = await finish(data, user, query, sources, verifier, started)
+        await run_in_threadpool(save, data, user, result)
+    except Exception as exc:
+        await run_in_threadpool(record, metrics, started, "failed", failure_reason(exc))
+        raise
+    await run_in_threadpool(record, metrics, started, result["mode"], result.get("fallback"))
     return result
+
+
+def failure_reason(exc):
+    if isinstance(exc, rag.ModelFailure):
+        return exc.reason
+    if isinstance(exc, VerificationUnavailable):
+        return "verification"
+    if isinstance(exc, HTTPException):
+        return f"http_{exc.status_code}"
+    return "internal"
 
 
 def event(name, value):
@@ -257,12 +302,15 @@ def event(name, value):
 async def stream(data: Ask, request: Request, user: User = Depends(current_user)):
     started = perf_counter()
     verifier = getattr(request.app.state, "verifier", None)
-    query, sources = await run_in_threadpool(prepare, data, user, verifier)
+    query, sources, metrics = await begin(data, user, verifier, started)
 
     async def events():
         # 整句核对数值与编号后再增量投递，失败不发送未核验的模型输出。
         task = asyncio.create_task(finish(data, user, query, sources, verifier, started))
+        outcome, failure = "cancelled", None
         try:
+            if data.progress and not await request.is_disconnected():
+                yield event("progress", {"verified": len(sources)})
             while not task.done():
                 await asyncio.wait({task}, timeout=0.15)
                 if await request.is_disconnected():
@@ -275,8 +323,10 @@ async def stream(data: Ask, request: Request, user: User = Depends(current_user)
             if await request.is_disconnected():
                 return
             await run_in_threadpool(save, data, user, result)
+            outcome, failure = result["mode"], result.get("fallback")
             yield event("done", result)
         except (rag.ModelFailure, VerificationUnavailable, psycopg.Error, HTTPException) as exc:
+            outcome, failure = "failed", failure_reason(exc)
             code, message = "SERVICE_UNAVAILABLE", "核验或存储服务不可用"
             if isinstance(exc, rag.ModelFailure):
                 code, message = "MODEL_ERROR", "模型调用或回答引用校验失败"
@@ -286,5 +336,6 @@ async def stream(data: Ask, request: Request, user: User = Depends(current_user)
         finally:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
+            await run_in_threadpool(record, metrics, started, outcome, failure)
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})

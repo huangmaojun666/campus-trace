@@ -51,7 +51,7 @@ refresh()
     <section v-if="chain?.ledger === 'local'" class="admin-card">本地模式未启用真实链，无法查询区块和交易回执。</section>
     <template v-else-if="chain">
       <section class="admin-card">
-        <div class="admin-tools">
+        <div class="admin-tools chain-summary">
           <h2>区块高度 #{{ chain.height }}</h2>
           <span>链 ID {{ chain.chain_id }}</span><span>群组 {{ chain.group_id }}</span>
           <span>在线节点 {{ chain.nodes_online }}</span><span>交易总数 {{ chain.tx_count }}</span>
@@ -79,10 +79,11 @@ refresh()
           @retry="load" @change="page = $event; load()">
           <template #columns><th>高度</th><th>出块时间</th><th>区块哈希</th><th>交易哈希</th></template>
           <tr v-for="block in data?.items" :key="block.hash">
-            <td>#{{ block.number }}</td><td>{{ formatTime(block.timestamp) }}</td><td><code>{{ block.hash }}</code></td>
+            <td class="height">#{{ block.number }}</td><td>{{ block.number === 0 ? '创世区块' : formatTime(block.timestamp) }}</td>
+            <td><details><summary><code>{{ block.hash.slice(0,10) }}…{{ block.hash.slice(-8) }}</code></summary><code>{{ block.hash }}</code></details></td>
             <td>
               <span v-if="!block.tx_hashes.length" class="muted">无交易</span>
-              <button v-for="tx in block.tx_hashes" :key="tx" class="tx" @click="inspect(tx)">{{ tx }}</button>
+              <button v-for="tx in block.tx_hashes" :key="tx" class="tx" :title="tx" :aria-label="tx" @click="inspect(tx)">{{ tx.slice(0,12) }}…{{ tx.slice(-8) }} ↗</button>
             </td>
           </tr>
         </AdminTable>
@@ -91,6 +92,13 @@ refresh()
   </AsyncState>
 </template>
 <style scoped>
+.chain-summary{color:#e0f1ea;border-radius:10px;padding:18px 22px;background:#124a42;gap:16px 30px}
+.chain-summary h2{font-size:21px;color:white;margin-right:auto}
+.height{font-weight:700;color:#0e6357}
+.height::before{content:'';background:#198373;display:inline-block;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);margin-right:10px}
+summary{cursor:pointer}
+details[open] code{word-break:break-all}
+
 .admin-card + .admin-card { margin-top:16px }
 .admin-tools > .el-input { flex:1 1 220px }
 form:only-child { margin-bottom:0 }

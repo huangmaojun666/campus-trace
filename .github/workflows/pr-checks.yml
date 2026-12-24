@@ -28,7 +28,6 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build:legacy
       - run: npm run build
       - run: npm run contract
       - name: Verify build outputs
@@ -50,8 +49,18 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium ffmpeg
+      - run: npx playwright install --with-deps chromium
+      - name: Start temporary API and PostgreSQL
+        run: |
+          echo "INITIAL_ADMIN_PASSWORD=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Provision accounts in isolated CI service
+        run: |
+          mkdir -p runtime/full
+          python scripts/ci_accounts.py
       - run: npm run test:e2e
+        env:
+          CAMPUS_TEST_PORT: 8080
 
   integration:
     name: Docker and PostgreSQL tests

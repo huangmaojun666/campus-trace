@@ -8,6 +8,7 @@ import { configureRequest, errorText } from './api/request'
 import { useAuthStore } from './stores/auth'
 import './styles/tokens.css'
 import './styles/global.css'
+import './styles/workspace.css'
 
 const app = createApp(App).use(createPinia())
 for (const component of [ElButton, ElInput, ElSelect, ElOption, ElCheckbox, ElDrawer, ElDialog, ElTag, ElSkeleton]) app.component(component.name!, component)

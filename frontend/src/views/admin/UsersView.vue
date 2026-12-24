@@ -137,7 +137,7 @@ async function toggle(row: Org | User) {
       </template>
       <tr v-for="row in rows" :key="row.id">
         <template v-if="'username' in row">
-          <td>{{ row.display_name }}<small>{{ row.username }}</small></td><td>{{ roleLabels[row.role] }}</td>
+          <td>{{ row.display_name }}<small>{{ row.username }}</small></td><td><span class="role" :class="row.role">{{ roleLabels[row.role] }}</span></td>
           <td>{{ orgMap.get(row.org_id)?.name || row.org_id }}<small v-if="orgMap.get(row.org_id)?.enabled === false">机构已停用</small></td>
           <td class="account">
             <HashValue v-if="row.account" label="链账户地址" :value="row.account" />
@@ -184,6 +184,11 @@ async function toggle(row: Org | User) {
   </el-dialog>
 </template>
 <style scoped>
+.role{display:inline-block;border-radius:6px;padding:4px 9px;background:#edf2f2;color:#405467;font-weight:600}
+.role.admin{color:#70448f;background:#f2ebfc}
+.role.publisher{color:#135b52;background:#e1f5eb}
+.role.reviewer{color:#925515;background:#fcf2dd}
+
 .tabs { display:flex; gap:24px; border-bottom:1px solid var(--color-border); margin-bottom:20px }
 .tabs button { background:none; border:0; padding:0 3px 14px; color:#60756f }
 .tabs button[aria-pressed=true] { color:var(--color-primary); border-bottom:2px solid; font-weight:600 }

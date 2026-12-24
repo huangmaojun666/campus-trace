@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { useAuthStore } from '@/stores/auth'
 import { listChats, deleteChat, createChat, historyLocation } from '@/api/chats'
 import { getKBs } from '@/api/student'
 import { errorText } from '@/api/request'
@@ -11,8 +10,8 @@ import { useAsync } from '@/composables/useAsync'
 import type { Chat, KB } from '@/types/api'
 import AsyncState from '@/components/common/AsyncState.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
-const auth = useAuthStore(), router = useRouter()
-const q = ref(''), state = useAsync(() => listChats(auth.user!.id))
+const router = useRouter()
+const q = ref(''), state = useAsync(() => listChats())
 const { data, loading, error, run } = state
 const filtered = computed(() => data.value?.filter(c => c.title.includes(q.value)).sort((a,b) => b.updated_at.localeCompare(a.updated_at)) || [])
 const deleting = ref<Chat | null>(null), deletingBusy = ref(false), dialog = ref(false), creating = ref(false), formError = ref('')
@@ -21,7 +20,7 @@ onMounted(run)
 async function remove() {
   if (!deleting.value || deletingBusy.value) return
   deletingBusy.value = true
-  try { await deleteChat(auth.user!.id, deleting.value.id); deleting.value = null; await run(); ElMessage.success('会话已删除') }
+  try { await deleteChat(deleting.value.id); deleting.value = null; await run(); ElMessage.success('会话已删除') }
   catch (reason) { ElMessage.error(errorText(reason)) } finally { deletingBusy.value = false }
 }
 async function openCreate() {
@@ -33,7 +32,7 @@ async function create() {
   formError.value = ''
   if (!title.value.trim() || !kbIds.value.length) { formError.value = '请填写标题并选择知识库'; return }
   creating.value = true
-  try { const chat = await createChat(auth.user!.id, title.value.trim(), kbIds.value); await router.push({ path: '/ask', query: { chat: chat.id } }) }
+  try { const chat = await createChat(title.value.trim(), kbIds.value); await router.push({ path: '/ask', query: { chat: chat.id } }) }
   catch (reason) { formError.value = errorText(reason) } finally { creating.value = false }
 }
 </script>

@@ -5,7 +5,7 @@ export class ApiError extends Error {
 }
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown; query?: Record<string, string | number | boolean | undefined>;
-  responseType?: 'json' | 'blob' | 'response'; prefix?: '/api/v1' | '/api'; timeout?: number; silent?: boolean
+  responseType?: 'json' | 'blob' | 'response'; timeout?: number; silent?: boolean
 }
 let handlers: { unauthorized?: () => void; forbidden?: (error: ApiError) => void } = {}
 export function configureRequest(value: typeof handlers) { handlers = value }
@@ -16,6 +16,9 @@ export function token(): string {
   } catch { return '' }
 }
 export function errorText(error: unknown) {
+  if (/dynamically imported module|loading chunk|module script|preload css/i.test(String(error))) {
+    return '页面资源已更新或暂时不可用，请刷新后重试。'
+  }
   if (error instanceof ApiError) {
     const generic404 = error.status === 404 && /^(not found|请求失败（404）)$/i.test(error.message.trim())
     const message = generic404
@@ -26,8 +29,8 @@ export function errorText(error: unknown) {
   return error instanceof Error ? error.message : '操作失败，请稍后重试'
 }
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, query, responseType = 'json', prefix = '/api/v1', timeout = 20000, silent, ...init } = options
-  const url = new URL(prefix + path, window.location.origin)
+  const { body, query, responseType = 'json', timeout = 20000, silent, ...init } = options
+  const url = new URL('/api/v1' + path, window.location.origin)
   Object.entries(query || {}).forEach(([key, value]) => { if (value !== undefined && value !== '') url.searchParams.set(key, String(value)) })
   const headers = new Headers(init.headers)
   if (token()) headers.set('Authorization', `Bearer ${token()}`)
@@ -40,9 +43,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const timer = setTimeout(() => controller.abort(new DOMException('请求超时，请重试', 'TimeoutError')), timeout)
   try {
     const input: RequestInit = { ...init, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body), signal: controller.signal }
-    const response = import.meta.env.VITE_MOCK === 'true'
-      ? await (await import('@/mocks')).mockFetch(url.pathname + url.search, input)
-      : await fetch(url, input)
+    const response = await fetch(url, input)
     if (!response.ok) {
       const data = await response.json().catch(() => ({}))
       const error = new ApiError(response.status, data.code || `HTTP_${response.status}`, data.message || data.detail || `请求失败（${response.status}）`, data.request_id || response.headers.get('X-Request-ID') || '')

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
 import { nodes } from '@/api/admin'
 import { useAsync } from '@/composables/useAsync'
+import NetworkMap from '@/components/admin/NetworkMap.vue'
 import AdminTable from '@/components/admin/AdminTable.vue'
 
 const page = ref(1), size = 20
@@ -20,6 +21,7 @@ run()
       <span v-if="data?.items.length">本页在线 {{ data.items.filter(n => n.online).length }} / {{ data.items.length }}</span>
     </div>
     <p v-if="data?.items.some(n => !n.online)" role="status">存在离线节点，请检查对应机构的节点服务和网络连接。</p>
+    <NetworkMap v-if="data?.items.length" :nodes="data.items" />
     <AdminTable :loading="loading" :error="error" :total="data?.total ?? 0" :page="page" :size="size"
       @retry="run" @change="page = $event; run()">
       <template #columns><th>节点 ID</th><th>所属机构</th><th>状态</th><th>区块高度</th><th>已连接节点 ID</th></template>
@@ -34,5 +36,6 @@ run()
   </section>
 </template>
 <style scoped>
+.admin-card :deep(.map-caption){margin-bottom:22px}
 p { color:#945322; margin:0 0 18px }
 </style>

@@ -172,7 +172,7 @@ try {
   await button(student, '刷新运行配置').click()
   await expect(student.getByTestId('runtime-summary')).toContainText(state.ledger === 'fisco' ? 'FISCO BCOS' : '本地模拟账本')
   result.checks.push('运行配置失败清除旧状态并保留请求编号，重试恢复真实模式')
-  if (requests.some(p => p === '/api/ask' || p === '/api/documents')) throw new Error('Default frontend used legacy API')
+  if (requests.some(p => p.startsWith('/api/') && !p.startsWith('/api/v1/'))) throw new Error('Unexpected API version')
   result.checks.push('默认 npm run dev 的学生业务全部使用 v1')
   if (errors.length) throw new Error(errors.join('\n'))
   result.request_paths = [...new Set(requests)].sort()

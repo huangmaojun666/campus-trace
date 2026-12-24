@@ -28,11 +28,11 @@
 
 ## 自动化复查
 
-在已安装依赖和 Playwright Chromium 的项目根目录执行以下命令。浏览器回归使用显式 Mock，覆盖权限、冲突、恢复、逐版下载、对比和分页。上述截图取自独立的真实接口验收。
+在完整版环境中运行以下命令。
 
 ```sh
 npm run typecheck
 npm test
 npm run build
-npm run test:e2e -- admin/users.spec.ts admin/documents.spec.ts admin/verification.spec.ts
+npm run test:e2e
 ```

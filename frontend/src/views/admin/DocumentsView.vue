@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import { onUnmounted, ref } from 'vue'
-import { Plus, Search } from 'lucide-vue-next'
+import { Plus, Search, FileCheck2, Layers, ArrowRight } from 'lucide-vue-next'
 import { ElAlert } from 'element-plus'
-import { documents, versions } from '@/api/admin/documents'
+import { documents, versions, reviewQueue } from '@/api/admin/documents'
+import { formatTime } from '@/utils/format'
 import { type ApiError, errorText } from '@/api/request'
 import { useAuthStore } from '@/stores/auth'
 import { useAsync } from '@/composables/useAsync'
@@ -17,15 +19,35 @@ const props = defineProps<{ reviewing?: boolean }>()
 const user = useAuthStore().user!
 const publisher = user.role === 'publisher'
 const labels = { pending: '待审核', active: '已生效', expired: '已替换', rejected: '已驳回', revoked: '已废止' }
-const q = ref(''), status = ref<Status | ''>(props.reviewing ? 'pending' : '')
-const size = 10, page = ref(1)
-let applied = { q: '', status: status.value }
-const { data, loading, error, run } = useAsync(() => documents({
-  ...applied, page: page.value, size, org_id: publisher ? user.org_id : undefined,
+const route = useRoute()
+const filterKey = 'zhiyuan.documents.' + user.id + '.' + route.path
+const savedFilters = new URLSearchParams(sessionStorage.getItem(filterKey) || '')
+const initial = route.query.status || savedFilters.get('status')
+const q = ref(savedFilters.get('q') || '')
+const status = ref<Status | ''>(props.reviewing ? (initial === 'active' ? 'active' : 'pending') :
+  (typeof initial === 'string' && Object.hasOwn(labels,initial) ? initial as Status : ''))
+const size = 10, page = ref(Number(savedFilters.get('page')) || 1)
+const {data:queue, run:refreshQueue, error:queueError} = useAsync(reviewQueue)
+function waitingTime(value:string) {
+  const minutes = Math.max(0, Math.floor((Date.now()-Date.parse(value))/60000))
+  return minutes >= 1440 ? Math.floor(minutes/1440)+' 天' : minutes >= 60 ? Math.floor(minutes/60)+' 小时' : minutes+' 分钟'
+}
+let autoPending = false
+let applied = { q: q.value, status: status.value }
+const { data, loading, error, run:load } = useAsync(() => documents({
+  ...applied, page: page.value, size, org_id: publisher || props.reviewing ? user.org_id : undefined,
 }))
+async function run() {
+  const filters = { ...applied, status:autoPending ? '' : applied.status, page:String(page.value) }
+  sessionStorage.setItem(filterKey, new URLSearchParams(filters).toString())
+  if (props.reviewing) void refreshQueue()
+  await load()
+  if (data.value && !data.value.items.length && page.value > 1) change(1)
+}
 function change(n: number) { page.value = n; run() }
-function search() { applied = { q: q.value.trim(), status: status.value }; change(1) }
+function search() { autoPending = false; applied = { q: q.value.trim(), status: status.value }; change(1) }
 const target = ref<Document>(), uploading = ref(false), selected = ref<Version>()
+const baseline = ref<Version>()
 const notice = ref(''), warning = ref(false), syncing = ref(false)
 function open(row?: Document) { target.value = row; uploading.value = true; notice.value = '' }
 function close() { uploading.value = false; selected.value = undefined }
@@ -40,8 +62,14 @@ let disposed = false
 onUnmounted(() => { disposed = true; window.clearTimeout(timer); window.clearTimeout(timeout) })
 function saved(value: Version) {
   close()
-  if (publisher) { q.value = ''; status.value = 'pending' }
-  search()
+  if (publisher) {
+    // 提交后的待审核筛选只用于定位新稿，刷新后可以看到审批结果。
+    q.value = ''
+    status.value = 'pending'
+    applied = { q:'', status:status.value }
+    autoPending = true
+    change(1)
+  } else search()
   const label = '《' + value.title + '》V' + value.v
   let finished = false
   function finish(message: string, failed = false) {
@@ -82,24 +110,49 @@ run()
     <h1>{{ reviewing ? '文档审核' : '文档管理' }}</h1>
     <el-button v-if="publisher" type="primary" :disabled="syncing" @click="open()"><Plus :size="16" />新建文档</el-button>
   </header>
+  <div v-if="reviewing || publisher" class="workflow">
+    <div class="role-summary">
+      <component :is="reviewing ? FileCheck2 : Layers" :size="26"/>
+      <div><strong>{{ reviewing ? '本机构审核' : '制度发布' }}</strong>
+        <p>{{ reviewing ? '核对变更和送审正文后，填写独立审核意见。' : '审核通过前，学生仍使用当前生效版。' }}</p>
+      </div>
+    </div>
+    <div v-if="reviewing" class="queue">
+      <button v-for="key in (['pending','active'] as const)" :key="key" :aria-pressed="status===key"
+        @click="status=key;search()">{{ labels[key] }} <b v-if="status===key && data">{{ data.total }}</b></button>
+    </div>
+    <div v-else class="steps"><span>01 提交文件</span><ArrowRight/><span>02 登记确认</span><ArrowRight/><span>03 独立审核</span></div>
+  </div>
+  <div v-if="reviewing && queue" class="queue-counts">
+    <strong>待审核 {{queue.pending}}</strong><span>我今日已审 {{queue.today}}</span>
+    <span>历次驳回 {{queue.rejected}}</span><span>登记异常 {{queue.failed}}</span>
+  </div>
+  <p v-if="queueError" role="alert">{{queueError}}</p>
   <section class="admin-card">
     <form class="admin-tools" @submit.prevent="search">
       <el-input v-model="q" placeholder="搜索文档标题" aria-label="文档标题关键词" clearable />
-      <el-select v-model="status" aria-label="版本状态" @change="search">
-        <el-option v-if="!reviewing" label="全部状态" value="" />
+      <el-select v-if="!reviewing" v-model="status" placeholder="全部状态" aria-label="版本状态" @change="search">
+        <el-option label="全部状态" value="" />
         <template v-for="(label, key) in labels" :key="key">
-          <el-option v-if="!reviewing || key === 'pending' || key === 'active'" :label="label" :value="key" />
+          <el-option :label="label" :value="key" />
         </template>
       </el-select>
       <el-button type="primary" native-type="submit"><Search :size="15" />查询</el-button>
       <el-button @click="q = ''; status = reviewing ? 'pending' : ''; search()">重置</el-button>
     </form>
     <el-alert v-if="notice" :title="notice" :type="warning ? 'warning' : syncing ? 'info' : 'success'" :closable="!syncing" show-icon @close="notice = ''" />
-    <AdminTable :loading="loading" :error="error" :page="page" :size="size" :total="data?.total || 0" @change="change" @retry="run">
+    <AdminTable :empty-title="reviewing && status==='pending' && !applied.q ? '当前没有待审核的制度' : undefined"
+      :empty-text="reviewing && status==='pending' && !applied.q ? '可切换到已生效，查看版本历史和审批凭证。' : undefined"
+      :loading="loading" :error="error" :page="page" :size="size" :total="data?.total || 0" @change="change" @retry="run">
       <template #columns><th>文档标题</th><th>发布机构</th><th>当前生效版</th><th>最新版</th><th>操作</th></template>
       <tr v-for="row in data?.items" :key="row.id">
-        <td><strong>{{ row.title }}</strong><small>{{ row.id }}</small></td>
-        <td>{{ row.latest?.org_name || row.org_id }}</td>
+        <td><strong>{{ row.title }}</strong><small :title="row.id">{{ row.id.length > 16 ? row.id.slice(0,8)+'…'+row.id.slice(-4) : row.id }}</small></td>
+        <td>{{ row.latest?.org_name || row.org_id }}
+          <template v-if="reviewing && row.latest?.status==='pending'">
+            <small>提交人 {{row.latest.author_id}}</small>
+            <small>{{formatTime(row.latest.created_at)}} · 等待 {{waitingTime(row.latest.created_at)}}</small>
+          </template>
+        </td>
         <td><VersionBadge v-if="row.active" :version="row.active" /><span v-else class="muted">暂无</span></td>
         <td>
           <template v-if="row.latest">
@@ -109,24 +162,37 @@ run()
           <span v-else>请刷新</span>
         </td>
         <td>
-          <RouterLink :to="'/admin/versions/' + encodeURIComponent(row.id)">版本历史</RouterLink>
+          <RouterLink :to="'/admin/versions/' + encodeURIComponent(row.id) + (reviewing ? '?from=reviews&amp;status='+status : '')">版本历史</RouterLink>
           <el-button v-if="publisher && row.org_id === user.org_id" link type="primary"
             :disabled="syncing || !row.latest || !!row.unconfirmed || row.history.some(v => v.status === 'pending')" @click="open(row)">提交新版</el-button>
           <template v-if="reviewing && user.role === 'reviewer' && row.org_id === user.org_id">
             <template v-for="v in row.history" :key="v.v">
               <el-button v-if="v.status === applied.status" link type="primary" :disabled="syncing || !!row.unconfirmed || v.author_id === user.id"
-                @click="notice = ''; selected = v">{{ v.author_id === user.id ? '不可自审' : v.status === 'pending' ? '审核' : '废止' }} V{{ v.v }}</el-button>
+                @click="notice = ''; baseline = row.active; selected = v">{{ v.author_id === user.id ? '不可自审' : v.status === 'pending' ? '审核' : '废止' }} V{{ v.v }}</el-button>
             </template>
           </template>
+          <small v-if="applied.status && !reviewing">匹配{{labels[applied.status]}}版本 · {{row.history.filter(v => v.status===applied.status).map(v=>'V'+v.v).join('、')}}</small>
           <small v-if="row.unconfirmed">V{{ row.unconfirmed.v }} {{ row.unconfirmed.sync === 'failed' ? '登记失败，请联系管理员对账' : '待确认，请稍后刷新' }}</small>
         </td>
       </tr>
     </AdminTable>
   </section>
-  <DocumentUpload v-if="uploading" :target="target" :org="user.org_id" @close="close" @saved="saved" @blocked="blocked" />
-  <ReviewDrawer v-if="selected" :version="selected" @close="close" @saved="saved" @blocked="blocked" />
+  <DocumentUpload v-if="uploading" @refresh="run" :target="target" :org="user.org_id" @close="close" @saved="saved" @blocked="blocked" />
+  <ReviewDrawer v-if="selected" :active="baseline" :version="selected" @close="close" @saved="saved" @blocked="blocked" />
 </template>
 <style scoped>
+.queue-counts{display:flex;gap:20px;flex-wrap:wrap;color:#135546;margin:0 0 16px;padding:16px;background:#e7f3ee;border-radius:12px}
+
+.workflow,.role-summary,.steps,.queue{display:flex;align-items:center;gap:12px}
+.workflow{background:#123f38;color:white;padding:22px 24px;flex-wrap:wrap;justify-content:space-between;border-radius:14px;margin-bottom:18px}
+.role-summary strong{font-size:20px}
+.role-summary p{color:#c6ded5;margin:5px 0 0;font-size:14px}
+.queue button{border:1px solid #ffffff40;background:transparent;color:white;border-radius:8px;padding:10px 15px;font:inherit}
+.queue button[aria-pressed=true]{background:#e0f5e9;color:#12433a}
+.steps{font-size:14px;flex-wrap:wrap}
+.steps svg{width:16px;color:#7ec2ad}
+@media(max-width:760px){.workflow{padding:16px}.steps{gap:6px;font-size:12px}}
+
 .el-alert { margin-bottom:16px }
 td:first-child { min-width:160px }
 td:nth-child(n+3) { white-space:nowrap; min-width:130px }

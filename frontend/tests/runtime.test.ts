@@ -1,20 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { test as it, expect } from '@playwright/test'
+const describe = it.describe
 import { runtimeFrom, runtimeSummary } from '../src/api/runtime'
-
-beforeEach(() => { vi.unstubAllEnvs(); vi.resetModules() })
-
-describe('正式 v1 入口与运行配置', () => {
-  it('未配置、显式 v1、Mock、显式 legacy 各走正确入口', async () => {
-    vi.stubEnv('VITE_MOCK', 'false'); vi.stubEnv('VITE_STUDENT_API', undefined)
-    expect((await import('../src/config')).isLegacy).toBe(false)
-    vi.resetModules(); vi.stubEnv('VITE_STUDENT_API', 'legacy')
-    expect((await import('../src/config')).isLegacy).toBe(true)
-    vi.resetModules(); vi.stubEnv('VITE_STUDENT_API', 'v1')
-    expect((await import('../src/config')).isLegacy).toBe(false)
-    vi.resetModules(); vi.stubEnv('VITE_MOCK', 'true')
-    const mock = await import('../src/config')
-    expect(mock.isMock).toBe(true); expect(mock.isLegacy).toBe(false)
-  })
+describe('运行配置', () => {
   it('区分模型配置、摘录和真实链，配置不被写成已生成或核验通过', () => {
     const info = runtimeFrom({ ledger: 'fisco', generation: 'configured', model: 'Qwen/test', retrieval: 'hybrid', embedding_model: 'BGE/test' })
     const text = runtimeSummary(info)

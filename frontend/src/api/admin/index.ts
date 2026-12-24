@@ -7,11 +7,13 @@ export interface Audit {
   result: string; request_id: string; created_at: string
 }
 export interface Stats {
+  quality?: { answered:number; refused:number; failed:number; cancelled:number; fallback:number; model_errors:number
+    verification_errors:number; avg_ms:number; p95_ms:number; sync_failed:number; processing:number }
   documents: number; chunks: number; questions: number; checks: number; verified: number; blocked: number
   by_org: { org_name: string; count: number }[]
   daily: { date: string; questions: number; blocked: number; documents: number }[]
 }
-interface ChainNode { id: string; org_name: string; height: number; online: boolean; peers: string[] }
+export interface ChainNode { id: string; org_name: string; height: number; online: boolean; peers: string[] }
 interface Network {
   ledger: Ledger; chain_id: string; group_id: string; height: number
   contract: string; nodes_online: number; tx_count: number

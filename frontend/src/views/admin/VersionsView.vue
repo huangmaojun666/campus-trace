@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import { ref } from 'vue'
 import { ElTimeline, ElTimelineItem } from 'element-plus'
 import { versions } from '@/api/admin/documents'
@@ -13,6 +14,7 @@ import VersionEvidence from '@/components/admin/VersionEvidence.vue'
 import OriginalDownload from '@/components/admin/OriginalDownload.vue'
 import VersionDiff from '@/components/admin/VersionDiff.vue'
 
+const route = useRoute()
 const props = defineProps<{ id: string }>()
 const { data, loading, error, run } = useAsync(async () => (await versions(props.id)).sort((a, b) => b.v - a.v))
 const { data: history, loading: waiting, error: fault, run: loadEvents } = useAsync(() => events(props.id))
@@ -28,7 +30,7 @@ refresh()
 <template>
   <header class="admin-head">
     <h1>版本历史</h1>
-    <div><RouterLink to="/admin/documents">返回文档管理</RouterLink>
+    <div><RouterLink v-if="route.query.from==='reviews'" :to="{path:'/admin/reviews',query:{status:route.query.status}}">返回文档审核</RouterLink><RouterLink v-else to="/admin/documents">返回文档管理</RouterLink>
       <el-button :loading="loading || waiting" @click="refresh">刷新记录</el-button>
     </div>
   </header>

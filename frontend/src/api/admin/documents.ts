@@ -18,15 +18,15 @@ export const enabledBases = async (org_id: string) =>
   (await allPages<KB>('/knowledge-bases', { org_id, enabled: true })).filter(k => k.enabled && k.org_id === org_id)
 
 export async function documents(query: { q: string; status: Status | ''; page: number; size: number; org_id?: string }) {
-  const page = await request<Page<Document>>('/documents', { query })
-  // D01 按文档分页，D04 才有版本的审核与登记状态。
-  const items = await Promise.all(page.items.map(async doc => {
-    const history = await versions(doc.id)
+  const page = await request<Page<Document>>('/documents', { query: {...query, summary:true} })
+  const items = page.items.map(doc => {
+    if (!doc.summary?.length) throw new Error('缺少文档版本摘要，请刷新后重试')
+    const history = doc.summary
     // 后端按文档锁定写操作，任一版本尚未对账都不能继续换版或审核。
     const unconfirmed = history.find(v => v.sync !== 'confirmed')
     return { ...doc, history, unconfirmed, latest: history.find(v => v.v === doc.latest_v),
       active: history.find(v => v.v === doc.active_v) }
-  }))
+  })
   return { ...page, items }
 }
 
@@ -47,4 +47,17 @@ export function review(version: Version, action: Action, comment: string) {
   return request<Version>(versionsPath(version.doc_id) + '/' + version.v + '/review', {
     method: 'POST', body: { action, comment: comment.trim() },
   })
+}
+
+export type UploadPreview = {
+  chunks:string[]; digest:string; duplicate?:{title:string; v:number}; base_v?:number; previous:string[]
+}
+export async function inspectUpload(file:File, id?:string) {
+  const body = new FormData()
+  body.set('file', file)
+  if (id) body.set('doc_id', id)
+  return request<UploadPreview>('/documents/preview', { method:'POST', body })
+}
+export function reviewQueue() {
+  return request<{pending:number; today:number; rejected:number; failed:number}>('/documents/queue')
 }

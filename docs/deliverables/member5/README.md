@@ -93,7 +93,7 @@ python -m backend.embeddings --kb-id <真实库ID> --force
 
 ## 接口与分工
 
-**给 6 号**　启动 `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8080`。以 `http://127.0.0.1:8080/api/v1` 为基址，使用 Bearer。新库先通过 [4 号流程](../member4/workflow.http) 建库、上传、批准。前端用 `npm ci`，在 `frontend/.env.local` 设置 `VITE_STUDENT_API=v1` 和 `VITE_MOCK=false` 后 `npm run dev`。打包时也要在构建前设置同样的环境变量。默认 Docker 网页仍适配旧业务，不能用它验收 v1。
+**给 6 号**　启动 `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8080`。以 `http://127.0.0.1:8080/api/v1` 为基址，使用 Bearer。新库先通过 [4 号流程](../member4/workflow.http) 建库、上传、批准。前端运行 `npm ci` 和 `npm run dev`。
 
 | 接口 | 成功与异常行为 |
 |---|---|

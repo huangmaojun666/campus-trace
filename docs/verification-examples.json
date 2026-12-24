@@ -1,6 +1,6 @@
 {
   "check_v1": {
-    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "doc_id": "62c2496e09c24561a3ee091007a729ee",
     "v": 1,
     "ledger": "local",
     "status": "active",
@@ -10,11 +10,11 @@
     "metadata_ok": true,
     "issuer_ok": true,
     "approved": true,
-    "checked_at": "2026-12-17T13:40:30.172006Z",
+    "checked_at": "2026-12-24T13:09:25.807644Z",
     "reasons": []
   },
   "proof_v1": {
-    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "doc_id": "62c2496e09c24561a3ee091007a729ee",
     "v": 1,
     "chunk": 2,
     "leaf": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5",
@@ -32,7 +32,7 @@
     "proof_ok": true
   },
   "pending_v2": {
-    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "doc_id": "62c2496e09c24561a3ee091007a729ee",
     "v": 2,
     "ledger": "local",
     "status": "pending",
@@ -42,14 +42,14 @@
     "metadata_ok": true,
     "issuer_ok": true,
     "approved": false,
-    "checked_at": "2026-12-17T13:40:30.252280Z",
+    "checked_at": "2026-12-24T13:09:25.889169Z",
     "reasons": [
       "unapproved",
       "inactive"
     ]
   },
   "check_v2": {
-    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "doc_id": "62c2496e09c24561a3ee091007a729ee",
     "v": 2,
     "ledger": "local",
     "status": "active",
@@ -59,11 +59,11 @@
     "metadata_ok": true,
     "issuer_ok": true,
     "approved": true,
-    "checked_at": "2026-12-17T13:40:30.306641Z",
+    "checked_at": "2026-12-24T13:09:25.934578Z",
     "reasons": []
   },
   "proof_v2": {
-    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "doc_id": "62c2496e09c24561a3ee091007a729ee",
     "v": 2,
     "chunk": 2,
     "leaf": "ff899ed6a705960b0f1ca1a1e4f33b90933c44ea33bf3ae161b009350470198f",
@@ -85,35 +85,35 @@
       {
         "action": "通过",
         "actor": "审核员",
-        "occurred_at": "2026-12-17T13:40:30.278478Z",
+        "occurred_at": "2026-12-24T13:09:25.910126Z",
         "v": 2,
         "ledger": "local"
       },
       {
         "action": "已替换",
         "actor": "审核员",
-        "occurred_at": "2026-12-17T13:40:30.277736Z",
+        "occurred_at": "2026-12-24T13:09:25.909545Z",
         "v": 1,
         "ledger": "local"
       },
       {
         "action": "登记",
         "actor": "发布员",
-        "occurred_at": "2026-12-17T13:40:30.220841Z",
+        "occurred_at": "2026-12-24T13:09:25.863206Z",
         "v": 2,
         "ledger": "local"
       },
       {
         "action": "通过",
         "actor": "审核员",
-        "occurred_at": "2026-12-17T13:40:30.143143Z",
+        "occurred_at": "2026-12-24T13:09:25.776410Z",
         "v": 1,
         "ledger": "local"
       },
       {
         "action": "登记",
         "actor": "发布员",
-        "occurred_at": "2026-12-17T13:40:30.111436Z",
+        "occurred_at": "2026-12-24T13:09:25.747620Z",
         "v": 1,
         "ledger": "local"
       }
@@ -123,7 +123,7 @@
     "total": 5
   },
   "expired_v1": {
-    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "doc_id": "62c2496e09c24561a3ee091007a729ee",
     "v": 1,
     "ledger": "local",
     "status": "expired",
@@ -133,21 +133,21 @@
     "metadata_ok": true,
     "issuer_ok": true,
     "approved": true,
-    "checked_at": "2026-12-17T13:40:30.377164Z",
+    "checked_at": "2026-12-24T13:09:25.995185Z",
     "reasons": [
       "inactive"
     ]
   },
-  "simulated_outage": {
+  "unconfigured_chain": {
     "status": 503,
     "body": {
       "code": "SERVICE_UNAVAILABLE",
       "message": "账本暂不可用，无法核验",
-      "request_id": "07b7c08556634a2695a483d8f42d939c"
+      "request_id": "e1c1a370125d4f4f813e95f216538bd1"
     }
   },
   "changed": {
-    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "doc_id": "62c2496e09c24561a3ee091007a729ee",
     "v": 2,
     "ledger": "local",
     "status": "active",
@@ -157,13 +157,13 @@
     "metadata_ok": true,
     "issuer_ok": true,
     "approved": true,
-    "checked_at": "2026-12-17T13:40:30.435095Z",
+    "checked_at": "2026-12-24T13:09:26.032049Z",
     "reasons": [
       "chunk_mismatch"
     ]
   },
   "changed_proof": {
-    "doc_id": "f78f26a8b342408d85d7a9dc42c62431",
+    "doc_id": "62c2496e09c24561a3ee091007a729ee",
     "v": 2,
     "chunk": 2,
     "leaf": "1f15189cc03340d5b5a72db8fd0be7861036231d6518006cb16d85d54364fbd1",

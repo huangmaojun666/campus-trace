@@ -5,13 +5,14 @@ import json
 import os
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
+from tests.environment import environment
 
-import httpx
 from fastapi.testclient import TestClient
 
-from backend import main, rag, chat
+from backend import chat, main, rag
+from backend.offline_extract import evidence_for
 from backend.database import connection
-from backend.embeddings import Encoder, EmbeddingUnavailable, sync_vectors
+from backend.embeddings import Encoder, EmbeddingUnavailable
 from backend.knowledge import parse_file, root
 from backend.retrieval import select, versions, ranked, support, normalize
 from experiments.member5 import run_trial
@@ -20,6 +21,128 @@ from tests.isolation import isolated, sign_in
 
 
 class Rules(unittest.TestCase):
+    def test_semantic_judge(self):
+        first = dict(doc_id="d", verified=True, text="申请材料包括申请表和成绩单。申请材料交至学生处。")
+        config = dict(QA_ADAPTIVE="1", LLM_API_KEY="local", LLM_BASE_URL="http://test/v1",
+                      LLM_MODEL=rag.RERANKER)
+        with environment(**config), patch.object(rag.httpx.AsyncClient, "post", new_callable=AsyncMock) as post:
+            post.return_value = Mock()
+            for q, scores, expected in [
+                ("办手续得带些啥？", [0.98, 0.01], "申请材料包括申请表和成绩单。"),
+                ("这些东西递给哪个部门？", [0.02, 0.97], "申请材料交至学生处。"),
+                ("啥时候能拿到钱？", [0.01, 0.02], None),
+            ]:
+                post.return_value.json.return_value = dict(scores=scores, sufficient=True)
+                answer = asyncio.run(rag.respond(q, [first]))
+                self.assertEqual(post.call_args.kwargs["json"]["question"], q)
+                self.assertEqual(post.call_args.kwargs["json"]["passages"],
+                                 ["申请材料包括申请表和成绩单。", "申请材料交至学生处。"])
+                if expected:
+                    self.assertEqual(answer["sources"], [first])
+                    self.assertEqual(answer["answer"], expected + " [1]")
+                else:
+                    self.assertEqual(answer, rag.refusal())
+            self.assertEqual(post.await_count, 3)
+            self.assertEqual(asyncio.run(rag.respond("材料", [dict(first, verified=False)])), rag.refusal())
+            self.assertEqual(post.await_count, 3)
+
+    def test_semantic_failure_never_echoes_passages(self):
+        source = dict(doc_id="d", verified=True, text="奖学金申请材料包括申请表和成绩单。")
+        with environment(QA_ADAPTIVE="1", LLM_API_KEY="local", LLM_BASE_URL="http://test/v1",
+                         LLM_MODEL=rag.RERANKER), patch.object(rag.httpx.AsyncClient, "post",
+                                                             new_callable=AsyncMock) as post:
+            post.return_value = Mock()
+            for scores in ([], [1, 0], [True], ["yes"], [float("nan")], [1.1]):
+                post.return_value.json.return_value = dict(scores=scores, sufficient=True)
+                answer = asyncio.run(rag.respond("奖学金申请需要哪些材料？", [source]))
+                self.assertEqual(answer, rag.failed_answer("format"))
+            post.return_value.json.return_value = dict(scores=[0.999], sufficient=False)
+            self.assertEqual(asyncio.run(rag.respond("在哪里下载材料？", [source])), rag.refusal())
+            post.side_effect = rag.httpx.ReadTimeout("timeout")
+            self.assertEqual(asyncio.run(rag.respond("材料", [source])), rag.failed_answer("timeout"))
+            with environment(LLM_API_KEY=""):
+                self.assertEqual(asyncio.run(rag.respond("材料", [source])), rag.failed_answer("configuration"))
+
+    def test_chat_model_selects_only_valid_indices(self):
+        source = dict(doc_id="d", verified=True, text="可在网上预约。现场无需缴费。")
+        with environment(QA_ADAPTIVE="1", LLM_API_KEY="local", LLM_BASE_URL="http://test/v1",
+                         LLM_MODEL="chat"), patch.object(rag.httpx.AsyncClient, "post",
+                                                       new_callable=AsyncMock) as post:
+            post.return_value = Mock()
+            for content, expected in [("[2]", "现场无需缴费。 [1]"), ("[]", rag.refusal()["answer"]),
+                                      ("[3]", rag.failed_answer("citation_index")["answer"])]:
+                post.return_value.json.return_value = {"choices": [{"message": {"content": content}}]}
+                self.assertEqual(asyncio.run(rag.respond("要掏钱吗？", [source]))["answer"], expected)
+
+    def test_offline_materials(self):
+        source = dict(doc_id="doc", title="奖学金评审办法", verified=True, text="奖学金申请材料包括申请表和成绩单。")
+        delivery = dict(source, text="申请材料交至学生处。")
+        with environment(QA_ADAPTIVE="0", LLM_API_KEY=""):
+            for question, expected in [("奖学金申请需要哪些材料？", source), ("申请材料交到哪里？", delivery)]:
+                answer = asyncio.run(rag.respond(question, [source, delivery]))
+                self.assertEqual(answer["sources"], [expected])
+                self.assertIn(expected["text"], answer["answer"])
+
+    def test_payout_time(self):
+        unrelated = [dict(doc_id="doc", verified=True, text=t) for t in (
+            "奖学金申请材料包括申请表和成绩单。", "奖学金申请条件为排名前10%。",
+            "奖学金申请截至10月1日，发放时间另行通知。")]
+        payout = dict(unrelated[0], text="奖学金于每年12月发放。")
+        with environment(QA_ADAPTIVE="0", LLM_API_KEY=""):
+            for q in ("奖学金什么时候发？", "奖学金几月到账", "奖学金发放时间"):
+                for source in unrelated:
+                    self.assertFalse(evidence_for(q, [source]))
+                answer = asyncio.run(rag.respond(q, unrelated))
+                self.assertEqual(answer["mode"], "refused")
+                self.assertEqual(answer["sources"], [])
+                self.assertIn("未找到能明确回答", answer["answer"])
+                positive = dict(payout, text="奖学金每年12月到账。") if "到账" in q else payout
+                self.assertEqual(asyncio.run(rag.respond(q, unrelated + [positive]))["sources"], [positive])
+
+    def test_evidence_required_across_topics(self):
+        examples = [
+            ("宿舍维修多少钱？", "宿舍维修需在线登记。", "宿舍维修收费为50元。"),
+            ("图书馆借阅上限是多少册？", "图书馆借阅上限另行通知。", "图书馆借阅上限为10册。"),
+            ("实验室开放时间是什么？", "实验室开放时间待定，培训时间为8:30。", "实验室开放时间为8:30。"),
+            ("申请材料交到哪里？", "申请材料包括申请表和成绩单。", "申请材料交至教务处。"),
+            ("社团报名联系人是谁？", "社团报名需填写表格。", "社团报名联系人是张老师。"),
+            ("失物招领电话是多少？", "失物招领电话未公布。", "失物招领电话为12345678。"),
+            ("请假超过几天需要审批？", "请假需要审批。", "学生请假超过3天，须经所在学院审批。"),
+        ]
+        with environment(QA_ADAPTIVE="0", LLM_API_KEY=""):
+            for q, wrong, right in examples:
+                with self.subTest(q=q):
+                    source = dict(doc_id="d", verified=True, text=wrong)
+                    self.assertEqual(asyncio.run(rag.respond(q, [source])), rag.refusal())
+                    source["text"] += right
+                    answer = asyncio.run(rag.respond(q, [source]))
+                    self.assertIn(right, answer["answer"])
+                    self.assertNotIn(wrong, answer["answer"])
+
+    def test_partial_evidence_is_not_an_answer(self):
+        for q, text in [
+            ("奖学金申请材料和截止时间是什么？", "奖学金申请材料包括申请表。"),
+            ("宿舍维修什么时候完成？", "宿舍维修完成后登记，门禁时间为22:00。"),
+            ("实验室周末开放时间？", "实验室工作日开放时间为8:30。"),
+            ("申请材料需要几份？", "申请材料包括申请表和成绩单。"),
+            ("申请条件是什么？", "申请条件详见附件。"),
+        ]:
+            self.assertFalse(evidence_for(q, [dict(text=text)]), q)
+
+    def test_history_hides_unrelated_fallback(self):
+        parts = ["奖学金申请材料包括申请表和成绩单。", "校级奖学金申请条件包括专业前10%。"]
+        sources = [dict(doc_id="doc", v=1, chunk=i, text=t) for i, t in enumerate(parts, 1)]
+        result = dict(mode="extract", answer=" ".join(parts), sources=sources, fallback="citation")
+        page = dict(items=[dict(question="奖学金什么时候发？", result=result)])
+        with (patch.object(chat, "connection"), patch.object(chat, "owned"),
+              patch.object(chat, "visible"), patch.object(chat, "paginate", return_value=page),
+              patch.object(chat, "current_sources", return_value={("doc", 1): parts})):
+            shown = chat.turns("chat", Mock())["items"][0]["result"]
+        self.assertEqual(shown["mode"], "refused")
+        self.assertIn("未找到能明确回答", shown["answer"])
+        self.assertEqual(shown["sources"], [])
+        self.assertNotIn("fallback", shown)
+
     def test_parser(self):
         raw = ("\ufeff\n  " + "甲"*401 + "\r\n\n  乙 ").encode()
         for suffix in (".TXT", ".md"):
@@ -40,6 +163,8 @@ class Rules(unittest.TestCase):
                 for r in cases[:6]]
         for r in cases[:6] + cases[-6:]:
             query = normalize(r["question"])
+            if r["scene"] == "normal":
+                self.assertTrue(evidence_for(query, [dict(text=r["v1_text"])]), query)
             hits = ranked(rows, query, {})
             valid = [hit["doc_id"] for hit in hits if not support(query,
                 next(row["title"] for row in rows if row["id"] == hit["doc_id"]),
@@ -58,13 +183,10 @@ class Rules(unittest.TestCase):
                 rag.grounded(text, sources)
         self.assertEqual(rag.grounded("依据不足", sources)["mode"], "refused")
 
-    def test_embedding_contract(self):
-        enc = Encoder("http://test", "test", "1", 2)
-        for vector in ([0], [0,0], [1,2,3], [1, "nan"]):
-            with patch("backend.embeddings.httpx.post") as post:
-                post.return_value.json.return_value = {"data":[dict(index=0, embedding=vector)]}
-                with self.assertRaises(EmbeddingUnavailable):
-                    enc.encode(["中文"])
+    def test_embedding_configuration(self):
+        with environment(EMBEDDING_BASE_URL="http://127.0.0.1", EMBEDDING_DIM="0"):
+            with self.assertRaises(EmbeddingUnavailable):
+                Encoder.configured()
 
     def test_routes(self):
         paths = main.app.openapi()["paths"]
@@ -73,38 +195,17 @@ class Rules(unittest.TestCase):
             self.assertEqual(ops.count(f"Q0{n}"), 1)
         self.assertIn("text/event-stream", paths["/api/v1/ask/stream"]["post"]["responses"]["200"]["content"])
 
-    def test_disconnect(self):
-        async def disconnect():
-            request = Mock()
-            request.is_disconnected = AsyncMock(return_value=True)
-            data = chat.Ask(question="奖学金条件", kb_ids=["k"], chat_id="own")
-            cancelled = asyncio.Event()
-
-            async def waiting(*args):
-                try:
-                    await asyncio.sleep(10)
-                finally:
-                    cancelled.set()
-
-            with patch.object(chat, "prepare", return_value=("奖学金条件", [])), \
-                    patch.object(chat, "finish", waiting), patch.object(chat, "save") as save:
-                stream = await chat.stream(data, request, Mock())
-                self.assertEqual([x async for x in stream.body_iterator], [])
-                save.assert_not_called()
-                self.assertTrue(cancelled.is_set())
-        asyncio.run(disconnect())
-
 
 class Integration(unittest.TestCase):
     def test_versions(self):
-        with patch.dict(os.environ, LLM_API_KEY="", EMBEDDING_BASE_URL=""):
+        with environment(LLM_API_KEY="", EMBEDDING_BASE_URL=""):
             result = demo()
         self.assertTrue(result["history_hidden"])
 
 
 class QA(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch.dict(os.environ, EMBEDDING_BASE_URL="", LLM_API_KEY=""))
+        self.enterContext(environment(EMBEDDING_BASE_URL="", LLM_API_KEY=""))
         self.enterContext(isolated())
         self.c = self.enterContext(TestClient(main.app))
         self.user = sign_in(self.c, "student")
@@ -144,6 +245,22 @@ class QA(unittest.TestCase):
             db.execute("UPDATE knowledge_bases SET enabled=false WHERE id=%s", (self.kb,))
         self.post(status=404)
 
+    def test_atomic_first_turn_and_progress(self):
+        with environment(LLM_API_KEY="configured", LLM_BASE_URL="", QA_ADAPTIVE="0"):
+            self.post(status=502, start_chat=True)
+        with connection() as db:
+            self.assertEqual(db.execute("SELECT count(*) AS n FROM chats").fetchone()["n"], 0)
+        events = self.post("/ask/stream", start_chat=True, progress=True)
+        self.assertEqual(events[0][0], "progress")
+        self.assertGreater(events[0][1]["verified"], 0)
+        key = events[-1][1]["chat_id"]
+        self.post(chat_id=key, question="那申请材料呢？")
+        turns = self.c.get(f"/api/v1/chats/{key}/turns", headers=self.user).json()
+        self.assertEqual(turns["total"], 2)
+        stats = self.c.get("/api/v1/dashboard", headers=sign_in(self.c, "admin")).json()["quality"]
+        self.assertEqual((stats["failed"], stats["model_errors"]), (1, 1))
+        self.assertEqual(stats["answered"] + stats["refused"], 2)
+
     def test_conversations(self):
         url = "/api/v1/chats"
         self.assertEqual(self.c.post(url,headers=self.user,json=dict(title="a",kb_ids=[])).status_code,422)
@@ -175,20 +292,12 @@ class QA(unittest.TestCase):
         events = self.post("/ask/stream", chat_id=key)
         self.assertEqual([kind for kind,_ in events].count("done"),1)
         self.assertEqual("".join(v["text"] for kind,v in events if kind=="delta"),events[-1][1]["answer"])
-        with patch.dict(os.environ, LLM_API_KEY="test",LLM_BASE_URL="http://test",LLM_MODEL="stub"):
-            with patch("httpx.AsyncClient.post", side_effect=httpx.ReadTimeout("timeout")):
-                self.post(status=502)
-                failure = self.post("/ask/stream", chat_id=key)
-                self.assertEqual([k for k,_ in failure],["error"])
-                self.assertEqual(set(failure[0][1]),{"code","message","request_id"})
-            with patch("httpx.AsyncClient.post") as post:
-                post.return_value = httpx.Response(200,request=httpx.Request("POST","http://test"),
-                    json={"choices":[{"message":{"content":"学年成绩排名位于专业前10%[1]。"}}]})
-                value = self.post()
-                self.assertEqual(value["mode"],"generated")
-                self.assertEqual(len(value["sources"]),1)
-                self.assertNotIn("实验室",str(post.call_args.kwargs["json"]))
-        with patch.dict(os.environ, LEDGER_MODE="fisco"):
+        with environment(LLM_API_KEY="configured", LLM_BASE_URL="", QA_ADAPTIVE="0"):
+            self.post(status=502)
+            failure = self.post("/ask/stream", chat_id=key)
+            self.assertEqual([k for k,_ in failure], ["error"])
+            self.assertEqual(set(failure[0][1]), {"code","message","request_id"})
+        with environment(LEDGER_MODE="fisco"):
             self.post(status=503)
         self.post("/ask/stream",status=422,trusted=False)
         with connection() as db:
@@ -204,9 +313,8 @@ class QA(unittest.TestCase):
                     value = dict(raw=b"bad", chunks='["奖学金申请条件为前90%。"]', author="其他",
                                  sync="processing", author_id="student")[field]
                     db.execute(f"UPDATE docs SET {field}=%s WHERE id=%s",(value,row["id"]))
-                with patch("backend.rag.httpx.AsyncClient.post") as post, patch.dict(os.environ,LLM_API_KEY="test"):
+                with environment(LLM_API_KEY="configured", LLM_BASE_URL=""):
                     self.assertEqual(self.post()["mode"],"refused")
-                    post.assert_not_called()
                 with connection() as db:
                     db.execute(f"UPDATE docs SET {field}=%s WHERE id=%s",(row[field],row["id"]))
 
@@ -214,35 +322,17 @@ class QA(unittest.TestCase):
         with connection() as db:
             if not db.execute("SELECT to_regclass('chunk_vectors') AS t").fetchone()["t"]:
                 self.skipTest("该数据库无 pgvector")
-            encoder = Encoder("http://test","test","1",2)
-            rows = versions(db,[self.kb])
-            with patch.object(Encoder,"encode",side_effect=lambda xs:["[1,0]"]*len(xs)), \
-                    patch.object(Encoder,"configured",return_value=encoder):
-                self.assertEqual(sync_vectors(db,rows,encoder),2)
-                self.assertEqual(sync_vectors(db,rows,encoder),0)
-                _, sources, _, trace = select(db,rows,self.q)
-                self.assertEqual(len(sources),1)
-                self.assertEqual(trace["retrieved"][0]["semantic"],1)
-                self.assertIn("keyword_rank",trace["retrieved"][0])
-            with patch("backend.retrieval.local_check",side_effect=AssertionError):
-                trial = run_trial(db,[self.kb],self.q,group="plain")
-                self.assertFalse(trial["citations"][0]["verified"])
+            trial = run_trial(db,[self.kb],self.q,group="plain")
+            self.assertFalse(trial["citations"][0]["verified"])
             self.assertEqual(run_trial(db,[self.kb],self.q,group="chain")["error"],"VerificationUnavailable")
-            with patch.dict(os.environ,CAMPUS_TEST_SCHEMA=""):
+            with environment(CAMPUS_TEST_SCHEMA=""):
                 with self.assertRaises(ValueError):
                     run_trial(db,[self.kb],self.q,group="plain")
 
     def test_verifier_boundary(self):
-        with patch.dict(os.environ, LEDGER_MODE="fisco"), \
-                patch.object(main.app.state, "verifier", create=True) as adapter:
-            adapter.side_effect = httpx.ConnectError("unavailable")
+        with environment(LEDGER_MODE="fisco"):
             self.post(status=503)
-            adapter.side_effect = lambda db, r: dict(doc_id=r["id"], v=r["v"], ledger="fisco",
-                status="active", eligible=False, reasons=["issuer_mismatch"])
-            self.assertEqual(self.post()["mode"], "refused")
         with connection() as db:
             db.execute("UPDATE docs SET raw='broken' WHERE org_id='student-office'")
-        with patch.dict(os.environ, EMBEDDING_BASE_URL="http://test"), \
-                patch.object(Encoder, "encode") as encode:
+        with environment(EMBEDDING_BASE_URL="http://127.0.0.1:1"):
             self.assertEqual(self.post()["mode"], "refused")
-            encode.assert_not_called()

@@ -1,4 +1,5 @@
 """v1 混合检索与资格核验。调用方传入已授权的库列表。"""
+import os
 import re
 import unicodedata
 from time import perf_counter
@@ -131,6 +132,12 @@ def contextualize(question, history):
     return query
 
 
+WHEN = re.compile(r"什么时候|啥时候|何时|时间|几点|几月|几号|哪天|哪一天|多久|几天|日期")
+TIME_VALUE = re.compile(
+    r"\d[:时点]|[一二三四五六七八九十]点|[\d一二三四五六七八九十两]+(?:个工作日|工作日|天|周|日|号|月|小时)"
+    r"|(?:周|星期)[一二三四五六日天]|(?:学期|月|年)(?:初|中旬|底|末)|每(?:年|月|周|学期)|(?:审核|审批|公示|开学|放假|评审)(?:结束|通过)?[前后]")
+
+
 def support(query, title, text, lexical, semantic):
     body = normalize(text)
     full = normalize(title) + body
@@ -142,7 +149,7 @@ def support(query, title, text, lexical, semantic):
     for terms in FACETS:
         if any(t in query for t in terms) and not any(t in body for t in terms):
             return "attribute"
-    if re.search("几点|何时|时间", query) and not re.search(r"\d[:时点]|时间|[一二三四五六七八九十]点", body):
+    if WHEN.search(query) and not TIME_VALUE.search(body):
         return "time"
     if not re.search(r"\w", query):
         return "weak"
@@ -173,9 +180,14 @@ def ranked(rows, query, dense):
     return sorted(candidates.values(), key=lambda x: -x["score"])
 
 
+def model_enabled():
+    return bool(os.getenv("LLM_API_KEY")) or os.getenv("QA_ADAPTIVE") == "1"
+
+
 def select(db, rows, question, *, history=(), top_k=3, group="central", verifier=None,
            experiment=False):
-    query = contextualize(question, history)
+    semantic_judge = model_enabled() and not experiment
+    query = contextualize(question, history) if history else (question if semantic_judge else normalize(question))
     encoder = Encoder.configured()
     ledger = "fisco" if group == "chain" else "local"
     checks, sources = {}, []
@@ -205,7 +217,7 @@ def select(db, rows, question, *, history=(), top_k=3, group="central", verifier
     for hit in candidates:
         key = hit["doc_id"], hit["v"]
         row = by_version[key]
-        miss = support(query, row["title"], hit["text"], hit["keyword"], hit["semantic"])
+        miss = None if semantic_judge else support(query, row["title"], hit["text"], hit["keyword"], hit["semantic"])
         if miss:
             hit["excluded"] = [miss]
             continue

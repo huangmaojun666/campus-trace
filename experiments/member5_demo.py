@@ -1,7 +1,7 @@
 """导出 Q05 联调证据。运行前启动嵌入服务和生成服务，仅使用临时测试库。"""
 import json
 import os
-from unittest.mock import patch
+from tests.environment import environment
 
 from fastapi.testclient import TestClient
 
@@ -57,7 +57,7 @@ def demo():
         approve(1)
         build(force=True)
         build()
-        with patch.dict(os.environ, LLM_API_KEY=""):
+        with environment(LLM_API_KEY=""):
             assert ask("摘录")["mode"] == "extract"
         chat = call("/chats", json=dict(title="奖学金问答", kb_ids=[kb]))["id"]
         first_answer = ask("首版", chat_id=chat)
@@ -66,9 +66,9 @@ def demo():
             assert first_answer["mode"] == "generated"
         assert ask("段号定位", "申请材料交到哪里？")["sources"][0]["chunk"] == 3
         assert ask("无依据", "奖学金申请截止日期是哪天？")["mode"] == "refused"
-        with patch.dict(os.environ, LLM_API_KEY="test", LLM_BASE_URL=""):
+        with environment(LLM_API_KEY="test", LLM_BASE_URL=""):
             ask("模型配置故障注入", expected=502)
-        with patch.dict(os.environ, LEDGER_MODE="fisco"):
+        with environment(LEDGER_MODE="fisco"):
             ask("链适配器缺失故障注入", expected=503)
         call(path, "publisher", data={"base_v": 1}, files={"file": ("award-v2.txt", raw.replace(b"10%", b"8%"))})
         build()

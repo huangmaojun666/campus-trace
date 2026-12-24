@@ -1,7 +1,7 @@
 """从空库开始，用学生、发布员、独立审核员和管理员走完全部 K/D 接口。"""
 import os
 import unittest
-from unittest.mock import patch
+from tests.environment import environment
 
 from fastapi.testclient import TestClient
 
@@ -12,12 +12,12 @@ from tests.isolation import isolated, sign_in
 class Member4Flow(unittest.TestCase):
     def test_scholarship(self):
         self.enterContext(isolated(with_samples=False))
-        self.enterContext(patch.dict(os.environ, LLM_API_KEY=""))
+        self.enterContext(environment(LLM_API_KEY=""))
         client = self.enterContext(TestClient(main.app))
         tokens = {role:sign_in(client,role) for role in ("student","publisher","reviewer","admin")}
 
         def call(method, path, role="student", status=200, **kwargs):
-            url = "/api/v1" + path if path != "/api/ask" else path
+            url = "/api/v1" + path
             response = client.request(method, url, headers=tokens[role], **kwargs)
             self.assertEqual(response.status_code, status, response.text[:300])
             self.assertEqual(response.headers["cache-control"], "no-store")
@@ -25,8 +25,8 @@ class Member4Flow(unittest.TestCase):
                 self.assertEqual(response.json()["request_id"], response.headers["x-request-id"])
             return response.content if path.endswith("/file") and status == 200 else response.json()
 
-        def ask():
-            return call("POST","/api/ask",json={"question":"奖学金申请条件是什么？"})
+        def ask(status=200):
+            return call("POST","/ask",status=status,json={"kb_ids":[kb],"question":"奖学金申请条件是什么？"})
 
         bases = "/knowledge-bases"
         self.assertEqual(call("GET",bases)["total"], 0)
@@ -74,9 +74,9 @@ class Member4Flow(unittest.TestCase):
         self.assertEqual([item["line"] for item in changes],[1])
         answer = ask()
         self.assertIn("8%",answer["answer"])
-        self.assertEqual({(hit["id"],hit["v"]) for hit in answer["sources"]},{(key,2)})
+        self.assertEqual({(hit["doc_id"],hit["v"]) for hit in answer["sources"]},{(key,2)})
         call("PATCH",detail,"publisher",json={"enabled":False})
-        self.assertFalse(ask()["sources"])
+        ask(404)
         call("GET",versions+"/2/file",status=404)
         call("DELETE",detail,"admin",409)
         empty = call("POST",bases,"admin",json=dict(body,name="空库"))

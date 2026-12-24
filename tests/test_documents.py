@@ -56,8 +56,24 @@ class Documents(DocumentCase):
         self.assertEqual(self.listing(self.pub, q="校规", status="pending")["items"],
                          [dict(id=key,kb_id=self.kb,title="校规",org_id="student-office",latest_v=1)])
         self.assertEqual(self.revise(key).status_code, 409)
-        self.assertEqual(self.c.post(f"/api/documents/{key}/1/review", headers=sign_in(self.c,"reviewer"),
-                                    json=dict(action="active")).status_code, 409)
+        paths = self.c.get("/openapi.json").json()["paths"]
+        self.assertTrue(all(path.startswith("/api/v1/") for path in paths))
+        self.assertIn("/api/v1/documents/{doc_id}/versions/{v}/review", paths)
+
+    def test_preview_summary_and_queue(self):
+        first = self.upload().json()
+        key = first["doc_id"]
+        before = self.listing(self.pub)["total"]
+        preview = self.c.post(self.path+"/preview", headers=self.pub, data={"doc_id": key},
+                              files={"file": ("demo.txt", b"first\nsecond")}).json()
+        self.assertEqual(preview["duplicate"]["v"], 1)
+        self.assertEqual(preview["chunks"], preview["previous"])
+        self.assertEqual(self.listing(self.pub)["total"], before)
+        page = self.listing(self.pub, summary=True, status="pending")
+        self.assertEqual(page["items"][0]["summary"][0]["v"], 1)
+        self.assertNotIn("summary", self.listing(self.stu, summary=True)["items"][0])
+        queue = self.c.get(self.path+"/queue", headers=sign_in(self.c, "reviewer")).json()
+        self.assertEqual(queue["pending"], 1)
 
     def test_parallel_revisions(self):
         old = self.listing(self.pub)["items"][0]

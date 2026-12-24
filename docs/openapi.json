@@ -1444,6 +1444,100 @@
         }
       }
     },
+    "/api/v1/service-status": {
+      "get": {
+        "tags": [
+          "管理"
+        ],
+        "summary": "Service Status",
+        "operationId": "service_status_api_v1_service_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/knowledge-bases": {
       "get": {
         "tags": [
@@ -2042,6 +2136,204 @@
         }
       }
     },
+    "/api/v1/documents/preview": {
+      "post": {
+        "tags": [
+          "文档"
+        ],
+        "summary": "Inspect Upload",
+        "operationId": "inspect_upload_api_v1_documents_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_upload_api_v1_documents_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/queue": {
+      "get": {
+        "tags": [
+          "文档"
+        ],
+        "summary": "Review Queue",
+        "operationId": "review_queue_api_v1_documents_queue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/documents": {
       "get": {
         "tags": [
@@ -2055,6 +2347,26 @@
           }
         ],
         "parameters": [
+          {
+            "name": "summary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Summary"
+            }
+          },
+          {
+            "name": "suggest",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Suggest"
+            }
+          },
           {
             "name": "kb_id",
             "in": "query",
@@ -4862,7 +5174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/backend__chat__Answer"
+                  "$ref": "#/components/schemas/Answer"
                 }
               }
             }
@@ -5071,226 +5383,6 @@
         ]
       }
     },
-    "/api/documents": {
-      "get": {
-        "summary": "列出全部文档版本与校验结果",
-        "operationId": "documents_api_documents_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DocumentList"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "post": {
-        "summary": "新建文档或提交新版本",
-        "operationId": "upload_api_documents_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Upload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Version"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "文件、标题无效或已有待审版本",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "原文档不存在",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/documents/{key}/{v}/review": {
-      "post": {
-        "summary": "批准、驳回或废止指定版本",
-        "operationId": "review_api_documents__key___v__review_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Key"
-            }
-          },
-          {
-            "name": "v",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "V"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Review"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Record"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "未找到该版本",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "校验失败或版本状态冲突",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ask": {
-      "post": {
-        "summary": "检索有效条文并返回回答与引用",
-        "operationId": "ask_api_ask_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Question"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/backend__schemas__Answer"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "模型配置或调用异常",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/api/v1/runtime": {
       "get": {
         "tags": [
@@ -5401,6 +5493,69 @@
         "type": "object",
         "title": "Ack"
       },
+      "Answer": {
+        "properties": {
+          "answer_id": {
+            "type": "string",
+            "title": "Answer Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "extract",
+              "generated",
+              "refused"
+            ],
+            "title": "Mode"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "elapsed_ms": {
+            "type": "integer",
+            "title": "Elapsed Ms"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer_id",
+          "mode",
+          "answer",
+          "sources",
+          "elapsed_ms"
+        ],
+        "title": "Answer"
+      },
       "ApiError": {
         "properties": {
           "code": {
@@ -5456,6 +5611,16 @@
               }
             ],
             "title": "Chat Id"
+          },
+          "start_chat": {
+            "type": "boolean",
+            "title": "Start Chat",
+            "default": false
+          },
+          "progress": {
+            "type": "boolean",
+            "title": "Progress",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -5569,6 +5734,26 @@
           "file"
         ],
         "title": "Body_create_document_api_v1_documents_post"
+      },
+      "Body_inspect_upload_api_v1_documents_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_upload_api_v1_documents_preview_post"
       },
       "Body_revise_api_v1_documents__doc_id__versions_post": {
         "properties": {
@@ -5944,26 +6129,77 @@
         ],
         "title": "Diff"
       },
-      "DocumentList": {
+      "Document": {
         "properties": {
-          "ledger": {
+          "id": {
             "type": "string",
-            "title": "Ledger"
+            "title": "Id"
           },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/backend__schemas__Document"
-            },
-            "type": "array",
-            "title": "Items"
+          "kb_id": {
+            "type": "string",
+            "title": "Kb Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id"
+          },
+          "latest_v": {
+            "type": "integer",
+            "title": "Latest V"
+          },
+          "active_v": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active V"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DocumentVersion"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "suggestions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestions"
           }
         },
         "type": "object",
         "required": [
-          "ledger",
-          "items"
+          "id",
+          "kb_id",
+          "title",
+          "org_id",
+          "latest_v"
         ],
-        "title": "DocumentList"
+        "title": "Document"
       },
       "DocumentVersion": {
         "properties": {
@@ -6245,34 +6481,6 @@
         "type": "object",
         "title": "EditUser"
       },
-      "ErrorDetail": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          },
-          "request_id": {
-            "type": "string",
-            "title": "Request Id"
-          },
-          "detail": {
-            "type": "string",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "request_id",
-          "detail"
-        ],
-        "title": "ErrorDetail"
-      },
       "Event": {
         "properties": {
           "action": {
@@ -6401,19 +6609,6 @@
         ],
         "title": "ExperimentSource"
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
-      },
       "KB": {
         "properties": {
           "id": {
@@ -6518,12 +6713,36 @@
             "type": "integer",
             "title": "Refused"
           },
+          "errors": {
+            "type": "integer",
+            "title": "Errors",
+            "default": 0
+          },
+          "timeouts": {
+            "type": "integer",
+            "title": "Timeouts",
+            "default": 0
+          },
           "mean_ms": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Mean Ms"
           },
           "p95_ms": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "P95 Ms"
           }
         },
@@ -6535,9 +6754,7 @@
           "invalid_citations",
           "citation_count",
           "correct",
-          "refused",
-          "mean_ms",
-          "p95_ms"
+          "refused"
         ],
         "title": "Metric"
       },
@@ -6849,7 +7066,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/backend__documents__Document"
+              "$ref": "#/components/schemas/Document"
             },
             "type": "array",
             "title": "Items"
@@ -7093,6 +7310,57 @@
         ],
         "title": "Page[User]"
       },
+      "Paired": {
+        "properties": {
+          "scene": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "file",
+              "chunk",
+              "version",
+              "pending",
+              "unknown"
+            ],
+            "title": "Scene"
+          },
+          "base_group": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "central",
+              "chain"
+            ],
+            "title": "Base Group"
+          },
+          "treatment_group": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "central",
+              "chain"
+            ],
+            "title": "Treatment Group"
+          },
+          "pairs": {
+            "type": "integer",
+            "title": "Pairs"
+          },
+          "mean_diff_ms": {
+            "type": "number",
+            "title": "Mean Diff Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scene",
+          "base_group",
+          "treatment_group",
+          "pairs",
+          "mean_diff_ms"
+        ],
+        "title": "Paired"
+      },
       "Point": {
         "properties": {
           "date": {
@@ -7189,126 +7457,6 @@
         ],
         "title": "Proof"
       },
-      "Question": {
-        "properties": {
-          "question": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 2,
-            "title": "Question",
-            "examples": [
-              "奖学金申请条件是什么？"
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "question"
-        ],
-        "title": "Question"
-      },
-      "Record": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
-          },
-          "v": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "V",
-            "description": "版本号"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "org": {
-            "type": "string",
-            "title": "Org"
-          },
-          "author": {
-            "type": "string",
-            "title": "Author"
-          },
-          "created": {
-            "type": "string",
-            "title": "Created",
-            "description": "UTC 创建时间 YYYY-MM-DD HH:MM:SS"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "active",
-              "rejected",
-              "expired",
-              "revoked"
-            ],
-            "title": "Status"
-          },
-          "reviewer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewer"
-          },
-          "file_hash": {
-            "type": "string",
-            "title": "File Hash",
-            "description": "登记的文件 SHA-256"
-          },
-          "merkle": {
-            "type": "string",
-            "title": "Merkle",
-            "description": "登记的分块 Merkle 根"
-          },
-          "meta_hash": {
-            "type": "string",
-            "title": "Meta Hash",
-            "description": "登记的标题、部门与发布人摘要"
-          },
-          "actual_hash": {
-            "type": "string",
-            "title": "Actual Hash",
-            "description": "当前文件 SHA-256"
-          },
-          "actual_root": {
-            "type": "string",
-            "title": "Actual Root",
-            "description": "当前分块 Merkle 根"
-          },
-          "valid": {
-            "type": "boolean",
-            "title": "Valid",
-            "description": "三项摘要均一致；可检索还需要 status 为 active"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "v",
-          "title",
-          "org",
-          "author",
-          "created",
-          "status",
-          "reviewer",
-          "file_hash",
-          "merkle",
-          "meta_hash",
-          "actual_hash",
-          "actual_root",
-          "valid"
-        ],
-        "title": "Record"
-      },
       "Register": {
         "properties": {
           "username": {
@@ -7351,6 +7499,13 @@
             },
             "type": "array",
             "title": "Samples"
+          },
+          "paired": {
+            "items": {
+              "$ref": "#/components/schemas/Paired"
+            },
+            "type": "array",
+            "title": "Paired"
           }
         },
         "type": "object",
@@ -7360,24 +7515,6 @@
           "samples"
         ],
         "title": "Result"
-      },
-      "Review": {
-        "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "active",
-              "rejected",
-              "revoked"
-            ],
-            "title": "Action"
-          }
-        },
-        "type": "object",
-        "required": [
-          "action"
-        ],
-        "title": "Review"
       },
       "Run": {
         "properties": {
@@ -7434,6 +7571,66 @@
           "created_at"
         ],
         "title": "Run"
+      },
+      "RuntimeInfo": {
+        "properties": {
+          "ledger": {
+            "type": "string",
+            "enum": [
+              "local",
+              "fisco"
+            ],
+            "title": "Ledger"
+          },
+          "generation": {
+            "type": "string",
+            "enum": [
+              "extract",
+              "configured",
+              "incomplete"
+            ],
+            "title": "Generation"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "retrieval": {
+            "type": "string",
+            "enum": [
+              "keyword",
+              "hybrid"
+            ],
+            "title": "Retrieval"
+          },
+          "embedding_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ledger",
+          "generation",
+          "model",
+          "retrieval",
+          "embedding_model"
+        ],
+        "title": "RuntimeInfo"
       },
       "Sample": {
         "properties": {
@@ -7553,406 +7750,7 @@
         ],
         "title": "Sibling"
       },
-      "Stats": {
-        "properties": {
-          "documents": {
-            "type": "integer",
-            "title": "Documents"
-          },
-          "chunks": {
-            "type": "integer",
-            "title": "Chunks"
-          },
-          "questions": {
-            "type": "integer",
-            "title": "Questions"
-          },
-          "verified": {
-            "type": "integer",
-            "title": "Verified"
-          },
-          "blocked": {
-            "type": "integer",
-            "title": "Blocked"
-          },
-          "checks": {
-            "type": "integer",
-            "title": "Checks"
-          },
-          "by_org": {
-            "items": {
-              "$ref": "#/components/schemas/Bucket"
-            },
-            "type": "array",
-            "title": "By Org"
-          },
-          "daily": {
-            "items": {
-              "$ref": "#/components/schemas/Point"
-            },
-            "type": "array",
-            "title": "Daily"
-          }
-        },
-        "type": "object",
-        "required": [
-          "documents",
-          "chunks",
-          "questions",
-          "verified",
-          "blocked",
-          "checks",
-          "by_org",
-          "daily"
-        ],
-        "title": "Stats"
-      },
-      "Trial": {
-        "properties": {
-          "dataset_id": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Dataset Id",
-            "examples": [
-              "campus-v1"
-            ]
-          },
-          "scenes": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "normal",
-                "file",
-                "chunk",
-                "version",
-                "pending",
-                "unknown"
-              ]
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Scenes"
-          },
-          "groups": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "plain",
-                "central",
-                "chain"
-              ]
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Groups"
-          },
-          "repeats": {
-            "type": "integer",
-            "maximum": 10.0,
-            "minimum": 1.0,
-            "title": "Repeats",
-            "examples": [
-              3
-            ]
-          },
-          "top_k": {
-            "type": "integer",
-            "maximum": 10.0,
-            "minimum": 1.0,
-            "title": "Top K",
-            "examples": [
-              3
-            ]
-          },
-          "seed": {
-            "type": "integer",
-            "title": "Seed",
-            "examples": [
-              42
-            ]
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "dataset_id",
-          "scenes",
-          "groups",
-          "repeats",
-          "top_k",
-          "seed"
-        ],
-        "title": "Trial"
-      },
-      "Turn": {
-        "properties": {
-          "question": {
-            "type": "string",
-            "title": "Question"
-          },
-          "result": {
-            "$ref": "#/components/schemas/backend__chat__Answer"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "question",
-          "result",
-          "created_at"
-        ],
-        "title": "Turn"
-      },
-      "Tx": {
-        "properties": {
-          "hash": {
-            "type": "string",
-            "title": "Hash"
-          },
-          "block_number": {
-            "type": "integer",
-            "title": "Block Number"
-          },
-          "contract": {
-            "type": "string",
-            "title": "Contract"
-          },
-          "actor": {
-            "type": "string",
-            "title": "Actor"
-          },
-          "success": {
-            "type": "boolean",
-            "title": "Success"
-          },
-          "events": {
-            "items": {
-              "$ref": "#/components/schemas/ChainEvent"
-            },
-            "type": "array",
-            "title": "Events"
-          }
-        },
-        "type": "object",
-        "required": [
-          "hash",
-          "block_number",
-          "contract",
-          "actor",
-          "success",
-          "events"
-        ],
-        "title": "Tx"
-      },
-      "Upload": {
-        "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Title"
-          },
-          "org": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Org"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id",
-            "description": "新建省略，换版传原文档 id"
-          },
-          "content": {
-            "type": "string",
-            "maxLength": 2800000,
-            "title": "Content",
-            "description": "文件原始字节的 Base64"
-          },
-          "pdf": {
-            "type": "boolean",
-            "title": "Pdf",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "title",
-          "org",
-          "content"
-        ],
-        "title": "Upload"
-      },
-      "User": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "username": {
-            "type": "string",
-            "title": "Username"
-          },
-          "display_name": {
-            "type": "string",
-            "title": "Display Name"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "student",
-              "publisher",
-              "reviewer",
-              "admin"
-            ],
-            "title": "Role"
-          },
-          "org_id": {
-            "type": "string",
-            "title": "Org Id"
-          },
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled"
-          },
-          "account": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "username",
-          "display_name",
-          "role",
-          "org_id",
-          "enabled"
-        ],
-        "title": "User"
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
-      },
-      "Version": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
-          },
-          "v": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "V",
-            "description": "版本号"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "v"
-        ],
-        "title": "Version"
-      },
-      "backend__chat__Answer": {
-        "properties": {
-          "answer_id": {
-            "type": "string",
-            "title": "Answer Id"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "extract",
-              "generated",
-              "refused"
-            ],
-            "title": "Mode"
-          },
-          "answer": {
-            "type": "string",
-            "title": "Answer"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/backend__chat__Source"
-            },
-            "type": "array",
-            "title": "Sources"
-          },
-          "elapsed_ms": {
-            "type": "integer",
-            "title": "Elapsed Ms"
-          }
-        },
-        "type": "object",
-        "required": [
-          "answer_id",
-          "mode",
-          "answer",
-          "sources",
-          "elapsed_ms"
-        ],
-        "title": "Answer"
-      },
-      "backend__chat__Source": {
+      "Source": {
         "properties": {
           "doc_id": {
             "type": "string",
@@ -8022,368 +7820,284 @@
         ],
         "title": "Source"
       },
-      "backend__documents__Document": {
+      "Stats": {
+        "properties": {
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "chunks": {
+            "type": "integer",
+            "title": "Chunks"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "verified": {
+            "type": "integer",
+            "title": "Verified"
+          },
+          "blocked": {
+            "type": "integer",
+            "title": "Blocked"
+          },
+          "checks": {
+            "type": "integer",
+            "title": "Checks"
+          },
+          "quality": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Quality"
+          },
+          "by_org": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "type": "array",
+            "title": "By Org"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "type": "array",
+            "title": "Daily"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "chunks",
+          "questions",
+          "verified",
+          "blocked",
+          "checks",
+          "quality",
+          "by_org",
+          "daily"
+        ],
+        "title": "Stats"
+      },
+      "Trial": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Dataset Id",
+            "examples": [
+              "campus-v1"
+            ]
+          },
+          "scenes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "file",
+                "chunk",
+                "version",
+                "pending",
+                "unknown"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Scenes"
+          },
+          "groups": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "plain",
+                "central",
+                "chain"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Groups"
+          },
+          "repeats": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "examples": [
+              3
+            ]
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "examples": [
+              3
+            ]
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed",
+            "examples": [
+              42
+            ]
+          },
+          "warmup": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Warmup",
+            "default": 0,
+            "examples": [
+              3
+            ]
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "maximum": 600000.0,
+            "minimum": 0.0,
+            "title": "Timeout Ms",
+            "default": 0,
+            "examples": [
+              30000
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "scenes",
+          "groups",
+          "repeats",
+          "top_k",
+          "seed"
+        ],
+        "title": "Trial"
+      },
+      "Turn": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Answer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "result",
+          "created_at"
+        ],
+        "title": "Turn"
+      },
+      "Tx": {
+        "properties": {
+          "hash": {
+            "type": "string",
+            "title": "Hash"
+          },
+          "block_number": {
+            "type": "integer",
+            "title": "Block Number"
+          },
+          "contract": {
+            "type": "string",
+            "title": "Contract"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ChainEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hash",
+          "block_number",
+          "contract",
+          "actor",
+          "success",
+          "events"
+        ],
+        "title": "Tx"
+      },
+      "User": {
         "properties": {
           "id": {
             "type": "string",
             "title": "Id"
           },
-          "kb_id": {
+          "username": {
             "type": "string",
-            "title": "Kb Id"
+            "title": "Username"
           },
-          "title": {
+          "display_name": {
             "type": "string",
-            "title": "Title"
+            "title": "Display Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "publisher",
+              "reviewer",
+              "admin"
+            ],
+            "title": "Role"
           },
           "org_id": {
             "type": "string",
             "title": "Org Id"
           },
-          "latest_v": {
-            "type": "integer",
-            "title": "Latest V"
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
           },
-          "active_v": {
+          "account": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Active V"
+            "title": "Account"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "kb_id",
-          "title",
+          "username",
+          "display_name",
+          "role",
           "org_id",
-          "latest_v"
+          "enabled"
         ],
-        "title": "Document"
-      },
-      "backend__schemas__Answer": {
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "拒答",
-              "离线原文摘录",
-              "模型生成"
-            ],
-            "title": "Mode"
-          },
-          "answer": {
-            "type": "string",
-            "title": "Answer"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/backend__schemas__Source"
-            },
-            "type": "array",
-            "maxItems": 3,
-            "title": "Sources"
-          }
-        },
-        "type": "object",
-        "required": [
-          "mode",
-          "answer",
-          "sources"
-        ],
-        "title": "Answer"
-      },
-      "backend__schemas__Document": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
-          },
-          "v": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "V",
-            "description": "版本号"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "org": {
-            "type": "string",
-            "title": "Org"
-          },
-          "author": {
-            "type": "string",
-            "title": "Author"
-          },
-          "created": {
-            "type": "string",
-            "title": "Created",
-            "description": "UTC 创建时间 YYYY-MM-DD HH:MM:SS"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "active",
-              "rejected",
-              "expired",
-              "revoked"
-            ],
-            "title": "Status"
-          },
-          "reviewer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewer"
-          },
-          "file_hash": {
-            "type": "string",
-            "title": "File Hash",
-            "description": "登记的文件 SHA-256"
-          },
-          "merkle": {
-            "type": "string",
-            "title": "Merkle",
-            "description": "登记的分块 Merkle 根"
-          },
-          "meta_hash": {
-            "type": "string",
-            "title": "Meta Hash",
-            "description": "登记的标题、部门与发布人摘要"
-          },
-          "actual_hash": {
-            "type": "string",
-            "title": "Actual Hash",
-            "description": "当前文件 SHA-256"
-          },
-          "actual_root": {
-            "type": "string",
-            "title": "Actual Root",
-            "description": "当前分块 Merkle 根"
-          },
-          "valid": {
-            "type": "boolean",
-            "title": "Valid",
-            "description": "三项摘要均一致；可检索还需要 status 为 active"
-          },
-          "preview": {
-            "type": "string",
-            "title": "Preview"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "v",
-          "title",
-          "org",
-          "author",
-          "created",
-          "status",
-          "reviewer",
-          "file_hash",
-          "merkle",
-          "meta_hash",
-          "actual_hash",
-          "actual_root",
-          "valid",
-          "preview"
-        ],
-        "title": "Document"
-      },
-      "backend__schemas__Source": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "同一文档的所有版本共用此标识，即审核路径中的 key"
-          },
-          "v": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "V",
-            "description": "版本号"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "org": {
-            "type": "string",
-            "title": "Org"
-          },
-          "author": {
-            "type": "string",
-            "title": "Author"
-          },
-          "created": {
-            "type": "string",
-            "title": "Created",
-            "description": "UTC 创建时间 YYYY-MM-DD HH:MM:SS"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "active",
-              "rejected",
-              "expired",
-              "revoked"
-            ],
-            "title": "Status"
-          },
-          "reviewer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewer"
-          },
-          "file_hash": {
-            "type": "string",
-            "title": "File Hash",
-            "description": "登记的文件 SHA-256"
-          },
-          "merkle": {
-            "type": "string",
-            "title": "Merkle",
-            "description": "登记的分块 Merkle 根"
-          },
-          "meta_hash": {
-            "type": "string",
-            "title": "Meta Hash",
-            "description": "登记的标题、部门与发布人摘要"
-          },
-          "actual_hash": {
-            "type": "string",
-            "title": "Actual Hash",
-            "description": "当前文件 SHA-256"
-          },
-          "actual_root": {
-            "type": "string",
-            "title": "Actual Root",
-            "description": "当前分块 Merkle 根"
-          },
-          "valid": {
-            "type": "boolean",
-            "title": "Valid",
-            "description": "三项摘要均一致；可检索还需要 status 为 active"
-          },
-          "chunk": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Chunk",
-            "description": "原文内片段序号，从 1 开始"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "score": {
-            "type": "number",
-            "title": "Score",
-            "description": "检索相关度，非可信概率"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "v",
-          "title",
-          "org",
-          "author",
-          "created",
-          "status",
-          "reviewer",
-          "file_hash",
-          "merkle",
-          "meta_hash",
-          "actual_hash",
-          "actual_root",
-          "valid",
-          "chunk",
-          "text",
-          "score"
-        ],
-        "title": "Source"
-      },
-      "RuntimeInfo": {
-        "properties": {
-          "ledger": {
-            "type": "string",
-            "enum": [
-              "local",
-              "fisco"
-            ],
-            "title": "Ledger"
-          },
-          "generation": {
-            "type": "string",
-            "enum": [
-              "extract",
-              "configured",
-              "incomplete"
-            ],
-            "title": "Generation"
-          },
-          "model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
-          },
-          "retrieval": {
-            "type": "string",
-            "enum": [
-              "keyword",
-              "hybrid"
-            ],
-            "title": "Retrieval"
-          },
-          "embedding_model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Embedding Model"
-          }
-        },
-        "type": "object",
-        "required": [
-          "ledger",
-          "generation",
-          "model",
-          "retrieval",
-          "embedding_model"
-        ],
-        "title": "RuntimeInfo"
+        "title": "User"
       }
     },
     "securitySchemes": {

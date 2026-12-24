@@ -10,7 +10,7 @@
 
 |目的|入口|数据边界|
 |---|---|---|
-|开发与页面联调|根目录 `docker compose up -d --build --wait`，使用 [HTTP 示例](workflow.http)|local、关键词与离线摘录。学生端需要 v1 时设 `VITE_STUDENT_API=v1` 后重新构建|
+|开发与页面联调|根目录 `docker compose up -d --build --wait`，使用 [HTTP 示例](workflow.http)|local、关键词与离线摘录|
 |验证旧库与向量迁移|先看[备份、升级与核对 SQL](../../数据库.md)，再跑下方回归|旧 SQLite 只读导入。每个隔离测试使用独立 PostgreSQL schema，向量扩展在 public 共享|
 |核验实际签名、回执和引用|独立 `compose.registry.yaml`，下方 PowerShell 命令|本机四节点内网、两个合约，临时业务 schema 结束时回收。不会提供常驻用户或页面|
 

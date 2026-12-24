@@ -18,14 +18,14 @@ export function answerFrom(value: unknown): Answer {
   return result
 }
 
-export async function askStream(input: AskInput, onDelta: (text: string) => void, signal?: AbortSignal): Promise<Answer> {
+export async function askStream(input: AskInput, onDelta: (text: string) => void, signal?: AbortSignal, progress?: (count: number) => void): Promise<Answer> {
   const controller = new AbortController()
   const abort = () => controller.abort(signal?.reason)
   if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true })
   const timer = setTimeout(() => controller.abort(new DOMException('问答超时，请重试', 'TimeoutError')), 60000)
   try {
     const response = await request<Response>('/ask/stream', {
-      method: 'POST', body: input, responseType: 'response', signal: controller.signal, timeout: 60000,
+      method: 'POST', body: progress ? { ...input, progress:true } : input, responseType: 'response', signal: controller.signal, timeout: 60000,
       headers: { Accept: 'text/event-stream' },
     })
     const requestId = response.headers.get('X-Request-ID') || ''
@@ -33,10 +33,14 @@ export async function askStream(input: AskInput, onDelta: (text: string) => void
       throw new ApiError(502, 'INVALID_STREAM', '问答服务没有返回约定的流式响应', requestId)
     }
     for await (const event of readSSE(response.body, controller.signal)) {
-      if (!['delta','done','error'].includes(event.event)) continue
+      if (!['delta','done','error','progress'].includes(event.event)) continue
       let data: Record<string, unknown>
       try { data = JSON.parse(event.data); if (!data || typeof data !== 'object') throw new Error() }
       catch { throw new ApiError(502, 'INVALID_STREAM', '流式响应格式错误，请重新提问', requestId) }
+      if (event.event === 'progress') {
+        if (typeof data.verified === 'number') progress?.(data.verified)
+        continue
+      }
       if (event.event === 'error') {
         const code = typeof data.code === 'string' ? data.code : 'STREAM_ERROR'
         const status = /^HTTP_\d{3}$/.test(code) ? Number(code.slice(5)) : code === 'MODEL_ERROR' ? 502 : 503

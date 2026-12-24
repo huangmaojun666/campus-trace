@@ -26,6 +26,10 @@ CREATE TABLE IF NOT EXISTS question_metrics(
     created_at timestamptz DEFAULT now() NOT NULL,
     checks integer NOT NULL, verified integer NOT NULL, blocked integer NOT NULL
 );
+ALTER TABLE question_metrics ADD COLUMN IF NOT EXISTS outcome text;
+ALTER TABLE question_metrics ADD COLUMN IF NOT EXISTS elapsed_ms integer;
+ALTER TABLE question_metrics ADD COLUMN IF NOT EXISTS failure text;
+CREATE INDEX IF NOT EXISTS metrics_time ON question_metrics(created_at);
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS org_id text REFERENCES orgs(id);
 ALTER TABLE docs ADD COLUMN IF NOT EXISTS author_id text REFERENCES users(id);
 """

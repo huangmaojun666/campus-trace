@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { test as it, expect } from '@playwright/test'
+const describe = it.describe
 import { safeRedirect, landing } from '../src/router/access'
 import { verifiedNow } from '../src/utils/verification'
 import type { Check } from '../src/types/api'
@@ -9,7 +10,7 @@ describe('可信状态与访问边界', () => {
     expect(safeRedirect('/sources/d1/1?chunk=2', '/ask')).toBe('/sources/d1/1?chunk=2')
   })
   it('按角色落地，管理员没有默认发布或审核权', () => {
-    expect(landing('student')).toBe('/ask'); expect(landing('admin')).toBe('/admin/overview'); expect(landing('reviewer')).toBe('/admin/documents')
+    expect(landing('student')).toBe('/ask'); expect(landing('admin')).toBe('/admin/overview'); expect(landing('reviewer')).toBe('/admin/reviews')
   })
   it('失效、拒绝、断链或任一检查失败时不显示通过', () => {
     expect(verifiedNow(valid)).toBe(true)

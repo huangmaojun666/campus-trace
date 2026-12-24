@@ -1,5 +1,4 @@
 import { request } from '@/api/request'
-import { isMock } from '@/config'
 import type { Source, Page } from '@/types/api'
 
 export const scenes = { normal: '正常问答', file: '文件篡改', chunk: '片段篡改', version: '版本更新', pending: '新版待审', unknown: '无依据' }
@@ -10,7 +9,7 @@ export type Group = keyof typeof methods
 const groupOrder = Object.keys(methods) as Group[]
 export interface Trial { dataset_id: string; scenes: Scene[]; groups: Group[]; repeats: number; top_k: number; seed: number }
 export const defaults: Trial = {
-  dataset_id: 'campus-v1', scenes: Object.keys(scenes) as Scene[], groups: isMock ? groupOrder : ['plain', 'central'],
+  dataset_id: 'campus-v1', scenes: Object.keys(scenes) as Scene[], groups: ['plain', 'central'],
   repeats: 3, top_k: 3, seed: 42,
 }
 export interface Run {

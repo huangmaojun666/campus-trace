@@ -1,6 +1,6 @@
 """为每次测试创建独立的 PostgreSQL schema。"""
 from contextlib import contextmanager
-from unittest.mock import patch
+from tests.environment import environment
 import os
 import json
 from backend import main
@@ -16,7 +16,7 @@ def isolated(*, with_samples=True):
     with psycopg.connect(autocommit=True) as conn:
         conn.execute(sql.SQL("CREATE SCHEMA {}").format(schema))
         try:
-            with patch.dict(os.environ, CAMPUS_TEST_SCHEMA=name, INITIAL_ADMIN_PASSWORD="first-login"):
+            with environment(CAMPUS_TEST_SCHEMA=name, INITIAL_ADMIN_PASSWORD="first-login"):
                 main.initialize()
                 with main.session(write=True) as (db, ledger):
                     samples = json.loads((main.BASE/"data/samples.json").read_text(encoding="utf8")) if with_samples else []

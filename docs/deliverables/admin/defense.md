@@ -27,7 +27,7 @@
 | 3 | 说明接下来展示独立的四节点环境。对照管理端和学生端的区块号、交易哈希和两条合约事件。 | [管理端回执](evidence/p0/registry/m7-air-receipt.png) · [学生来源详情](evidence/p0/registry/m7-air-student.png) |
 | 4 | 展示隔离库中的异常样例。原件仍然完整，但第 1 段被改为前 90%。 | [分块根和片段证明均未通过](evidence/p0/admin/m7-tamper.png) |
 
-若现场无法访问链服务，先展示[暂不可核验及请求编号](evidence/p0/registry/m7-air-outage.png)，说明正在切换到先前验收截图。另有[模拟故障与恢复录屏](failure-mock.webm)，播放前注明使用 Mock 数据。
+若现场无法访问链服务，先展示[暂不可核验及请求编号](evidence/p0/registry/m7-air-outage.png)，说明正在切换到先前验收截图。
 
 ## 彩排问答
 

@@ -1,6 +1,5 @@
-import base64
 import unittest
-from unittest.mock import patch
+from tests.environment import environment
 
 from fastapi.testclient import TestClient
 
@@ -14,7 +13,7 @@ class Catalog(unittest.TestCase):
 
     def setUp(self):
         self.enterContext(isolated())
-        self.enterContext(patch.dict(main.os.environ, LLM_API_KEY=""))
+        self.enterContext(environment(LLM_API_KEY=""))
         self.client = self.enterContext(TestClient(main.app))
         self.tokens = {}
 
@@ -66,27 +65,28 @@ class Catalog(unittest.TestCase):
             db.execute("UPDATE orgs SET enabled=false WHERE id='cs'")
         self.call(suffix=other, role="student", status=404)
 
-    def test_legacy_visibility(self):
+    def test_document_visibility(self):
         key = "/" + self.call()["items"][0]["id"]
         student = self.call(suffix=key, role="student")
         self.assertEqual(student["document_count"], 1)
-        docs = "/api/documents"
+        docs = "/api/v1/documents"
         pub = self.tokens["publisher"]
         stu = self.tokens["student"]
         doc = self.client.get(docs, headers=pub).json()["items"][0]["id"]
-        body = dict(title="制度", org="学生处", content=base64.b64encode(b"new").decode())
-        self.assertEqual(self.client.post(docs, headers=pub, json=dict(body,id=doc)).status_code, 200)
-        self.assertEqual(self.client.post(docs, headers=pub, json=body).status_code, 200)
+        body = dict(data=dict(title="制度", kb_id=key[1:]), files={"file":("new.txt",b"new")})
+        self.assertEqual(self.client.post(f"{docs}/{doc}/versions", headers=pub, data={"base_v":1},
+                                         files=body["files"]).status_code, 200)
+        self.assertEqual(self.client.post(docs, headers=pub, **body).status_code, 200)
         main.initialize()
         self.assertEqual(self.call(suffix=key)["document_count"], 2)
         self.assertEqual(self.call(suffix=key, role="student"), student)
         self.call("PATCH", key, body={"enabled":False})
         self.assertFalse(any(x["id"] == doc for x in self.client.get(docs, headers=stu).json()["items"]))
-        self.assertEqual(self.client.post(docs, headers=pub, json=body).status_code, 409)
-        question = {"question":"奖学金申请条件是什么？"}
-        self.assertFalse(self.client.post("/api/ask", headers=stu, json=question).json()["sources"])
+        self.assertEqual(self.client.post(docs, headers=pub, **body).status_code, 409)
+        question = {"kb_ids":[key[1:]],"question":"奖学金申请条件是什么？"}
+        self.assertEqual(self.client.post("/api/v1/ask", headers=stu, json=question).status_code,404)
         self.call("PATCH", key, body={"enabled":True})
-        self.assertTrue(self.client.post("/api/ask", headers=stu, json=question).json()["sources"])
+        self.assertTrue(self.client.post("/api/v1/ask", headers=stu, json=question).json()["sources"])
         with main.connection() as db:
             db.execute("UPDATE docs SET raw='bad' WHERE id=%s", (doc,))
         self.assertEqual(self.call(suffix=key, role="student")["document_count"], 0)

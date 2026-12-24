@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { methods, scenes, type Result, type Scene } from '@/api/admin/experiments'
-import { isMock } from '@/config'
 import HashValue from '@/components/common/HashValue.vue'
 
 const props = defineProps<{ result: Result }>()
@@ -69,7 +68,7 @@ function rate(n: number, total: number) {
           <div v-for="(c,i) in sample.citations" :key="i" class="source">
             <b>[{{ i+1 }}] {{ c.title }} · V{{ c.v }}</b>
             <small>{{ c.doc_id }} · 片段 {{ c.chunk }} · {{ c.ledger === 'local' ? '本地登记' : '链上登记' }}</small>
-            <small>{{ c.verified ? (isMock ? '模拟核验通过' : '核验通过') : group === 'plain' ? '未执行核验' : '核验未通过' }}</small>
+            <small>{{ c.verified ? '核验通过' : group === 'plain' ? '未执行核验' : '核验未通过' }}</small>
             <HashValue v-if="c.ledger === 'fisco' && c.tx_hash" label="交易哈希" :value="c.tx_hash" />
             {{ c.text }}
           </div>

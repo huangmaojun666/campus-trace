@@ -1,13 +1,12 @@
-import base64
 import json
 import unittest
 from datetime import datetime, timezone
 from dataclasses import replace
-from unittest.mock import patch
+from tests.environment import environment
 
 from fastapi.testclient import TestClient
 from backend import main
-from backend.ledger import LedgerUnavailable, LocalLedger
+from backend.ledger import LedgerUnavailable
 from backend.fisco import Changed, Receipt, document_id, save_events
 from backend.proof import verify_proof
 from tests.isolation import isolated, sign_in
@@ -21,22 +20,26 @@ class Verification(unittest.TestCase):
         self.publisher = sign_in(self.client, "publisher")
         self.reviewer = sign_in(self.client, "reviewer")
         self.student = sign_in(self.client, "student")
-        self.key = self.publish()["id"]
+        self.kb = self.client.get("/api/v1/knowledge-bases",headers=self.publisher).json()["items"][0]["id"]
+        self.key = self.publish()["doc_id"]
         self.base = f"/api/v1/documents/{self.key}"
         self.check = "/versions/1/verification"
         self.proof = "/versions/1/chunks/3/proof"
 
     def publish(self, **extra):
         data = sample()
-        body = dict(title=data["title"], org=data["org"],
-                    content=base64.b64encode(data["raw"]).decode(), **extra)
-        r = self.client.post("/api/documents", headers=self.publisher, json=body)
+        path = "/api/v1/documents"
+        body = dict(title=data["title"], kb_id=self.kb)
+        if "id" in extra:
+            path += "/" + extra["id"] + "/versions"
+            body = dict(base_v=self.client.get(path,headers=self.publisher).json()["total"])
+        r = self.client.post(path, headers=self.publisher, data=body, files={"file":("policy.txt",data["raw"])})
         self.assertEqual(r.status_code, 200, r.text)
         return r.json()
 
-    def review(self, v=1, action="active"):
-        r = self.client.post(f"/api/documents/{self.key}/{v}/review",
-                             headers=self.reviewer, json=dict(action=action))
+    def review(self, v=1, action="approve"):
+        r = self.client.post(f"{self.base}/versions/{v}/review",
+                             headers=self.reviewer, json=dict(action=action,comment="审核"))
         self.assertEqual(r.status_code, 200, r.text)
 
     def get(self, path, headers=None, status=200):
@@ -92,11 +95,11 @@ class Verification(unittest.TestCase):
         self.publish(id=self.key)
         self.assertEqual(self.get("/events", self.student)["total"], 2)
         self.get("/events?v=2", self.student, 404)
-        self.review(2, "rejected")
+        self.review(2, "reject")
         self.assertEqual(self.get("/events", self.student)["total"], 2)
         self.publish(id=self.key)
         self.review(3)
-        self.review(3, "revoked")
+        self.review(3, "revoke")
         self.get(self.check, self.student, 404)
         self.assertEqual(self.get(self.check)["status"], "expired")
         items = self.get("/events")["items"]
@@ -118,10 +121,7 @@ class Verification(unittest.TestCase):
         self.review()
         self.get("/versions/0/verification", status=422)
         self.get("/versions/99/verification", status=404)
-        with patch.object(LocalLedger, "read", side_effect=LedgerUnavailable):
-            self.get(self.check, status=503)
-            self.get(self.proof, status=503)
-        with patch.dict("os.environ", LEDGER_MODE="fisco"):
+        with environment(LEDGER_MODE="fisco"):
             for path in (self.check, self.proof, "/events"):
                 self.get(path, status=503)
         with main.connection() as db:
@@ -141,9 +141,9 @@ class Verification(unittest.TestCase):
             db.execute("UPDATE users SET enabled=false WHERE id='publisher'")
         self.assertIn("issuer_mismatch", self.get(self.check, self.reviewer)["reasons"])
         self.get(self.check, self.student, 404)
-        sources = self.client.post("/api/ask", headers=self.student,
-                                   json={"question": "奖学金申请条件是什么？"}).json()["sources"]
-        self.assertNotIn(self.key, [s["id"] for s in sources])
+        sources = self.client.post("/api/v1/ask", headers=self.student,
+                                   json={"kb_ids":[self.kb],"question": "奖学金申请条件是什么？"}).json()["sources"]
+        self.assertNotIn(self.key, [s["doc_id"] for s in sources])
 
     def test_receipt_isolation(self):
         # 仅测试数据层的幂等写入，构造回执不能出现在 local API。

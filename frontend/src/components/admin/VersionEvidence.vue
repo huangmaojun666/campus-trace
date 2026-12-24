@@ -4,11 +4,11 @@ import { ElInputNumber } from 'element-plus'
 import { preview } from '@/api/admin/documents'
 import { proof, verify } from '@/api/admin/verification'
 import { useAsync } from '@/composables/useAsync'
-import { isMock } from '@/config'
 import type { Version } from '@/types/api'
 import { formatTime, reasonLabels } from '@/utils/format'
 import { verifiedNow } from '@/utils/verification'
 import AsyncState from '@/components/common/AsyncState.vue'
+import ProofPath from '@/components/common/ProofPath.vue'
 import HashValue from '@/components/common/HashValue.vue'
 import VersionBadge from './VersionBadge.vue'
 
@@ -90,7 +90,8 @@ run()
             <template v-if="path">
               <strong v-if="proofValid" class="text-success">第 {{ path.chunk }} 段证明通过</strong>
               <strong v-else class="text-warning">第 {{ path.chunk }} 段证明未通过</strong>
-              <small v-if="isMock">（Mock 示例）</small>
+
+              <ProofPath :proof="path" :registered="data.doc.version.merkle_root" />
               <HashValue :value="path.leaf" label="片段叶哈希" />
               <HashValue v-for="(step, i) in path.path" :key="i" :value="step.hash"
                 :label="'第 ' + (i + 1) + ' 层 · ' + (step.side === 'left' ? '左' : '右') + '兄弟节点'" />

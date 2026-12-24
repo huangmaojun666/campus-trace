@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 import threading
-from unittest.mock import patch
+from tests.environment import environment
 
 import uvicorn
 from fastapi.testclient import TestClient
@@ -20,11 +20,11 @@ def serve():
     check_lab()
     data = deploy()
     # 先在 local 模式创建隔离身份，再交由正式 fisco lifespan 绑定新 schema。
-    with patch.dict(os.environ, LEDGER_MODE="local", LLM_API_KEY="", EMBEDDING_BASE_URL=""), isolated(with_samples=False):
+    with environment(LEDGER_MODE="local", LLM_API_KEY="", EMBEDDING_BASE_URL=""), isolated(with_samples=False):
         with connection() as db:
             for role, info in data["roles"].items():
                 db.execute("UPDATE users SET account=%s WHERE id=%s", (info["account"], role))
-        with patch.dict(os.environ, LEDGER_MODE="fisco", FISCO_CONTRACT=data["contract"],
+        with environment(LEDGER_MODE="fisco", FISCO_CONTRACT=data["contract"],
                         FISCO_REGISTRY_BLOCK=str(data["block"])):
             with TestClient(main.app) as client:
                 response = client.post("/api/v1/knowledge-bases", headers=sign_in(client, "publisher"),

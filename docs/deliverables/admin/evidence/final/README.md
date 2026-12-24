@@ -7,15 +7,14 @@
 | 检查 | 结果 | 证据 |
 | --- | --- | --- |
 | 静态与构建 | `npm run typecheck`、`npm test`（22 项）、`npm run build` 通过 | 本文件下方命令 |
-| 干净工作目录 Docker 构建 | 在独立 worktree `2bfcff4` 中完整镜像与 `web` 阶段均构建通过，`VITE_STUDENT_API=v1` | 本文件下方命令与摘要 |
-| 管理端 Mock 浏览器回归 | `npm run test:e2e -- admin` 24 项通过，含 390px 窄屏、权限、409、待确认、失败与恢复 | [P1 说明](../p1/README.md) |
+| 干净工作目录 Docker 构建 | 在独立 worktree `2bfcff4` 中完整镜像与 `web` 阶段均构建通过 | 本文件下方命令与摘要 |
 | 统一 main 本地 HTTP 联调 | 同一 FastAPI + PostgreSQL 17 + pgvector 服务完成发布、独立审核、学生 v1 问答与回执边界检查 | [result.json](result.json) · [cross-role-result.json](cross-role-result.json) |
 | 统一 main 四节点 FISCO 验收 | `chain.registry.acceptance` 通过；发布、审批、换版、Q05/Q06、V01–V03、B01–B04 使用同一业务库与同一合约 | [registry-summary.json](registry-summary.json) · [registry-full.json](registry-full.json) |
 | 实验接口 | 统一后端的 A/B：216 条样本、12 组统计、27 列 CSV；C 组按真实状态失败且导出 409 | [experiments-summary.json](experiments-summary.json) |
 
 ## 管理端与跨角色浏览器复验
 
-服务启动方式沿用 [6 号联调 fixture](../../../../../scripts/m6_live_fixture.py)：PostgreSQL 17（pgvector 镜像）、`LEDGER_MODE=local`、`LLM_API_KEY` 和 `EMBEDDING_BASE_URL` 为空，固定使用原文摘录。前端用 `npm run dev:v1` 指向同一 fixture。
+服务启动方式沿用 [6 号联调 fixture](../../../../../scripts/m6_live_fixture.py)：PostgreSQL 17（pgvector 镜像）、`LEDGER_MODE=local`、`LLM_API_KEY` 和 `EMBEDDING_BASE_URL` 为空，固定使用原文摘录。前端用 `npm run dev` 指向同一 fixture。
 
 - [final-compare.png](final-compare.png)：版本历史中 V1 已替换、V2 已生效；D07 版本对比突出 10% 与 8%，交换方向正常。
 - [final-accounts.png](final-accounts.png)：管理员为发布员绑定并展开核对链账户地址。
@@ -29,7 +28,7 @@
 python -m scripts.m6_live_fixture --port 18088
 # 另一个终端
 $env:VITE_API_TARGET='http://127.0.0.1:18088'
-npm run dev:v1 -- --port 4180 --strictPort
+npm run dev -- --port 4180 --strictPort
 # 第三个终端
 $env:M7_WEB_URL='http://127.0.0.1:4180'
 $env:M7_FIXTURE_STATE='runtime/m7-live-fixture.json'
@@ -59,7 +58,6 @@ docker compose -p campus-m7-final -f compose.registry.yaml run --rm -T --no-deps
 - 验收文档：`6793c81c6b354f62a8dcea0e191cbfde`
 - 换版交易：区块 `#15`，交易 `0x5aab6535b7489d2f2e8a9a864b63ac7c1db642bf5cfcbad6f6f19cf4bfcb4940`，合约事件依次为 V1 已替换、V2 通过；node0 与 node2 独立回读一致。
 - 版本状态：V1 登记/审批后为 `pending` → `active`；V2 登记后待审期间 Q05 仍引用 V1（10%），V2 审批后 Q05、V01、B04、Q06 结束事件均指向同一交易，引用变为 8%。
-- 状态流：登记与审批写入后先为 `processing`，`run_once()` 确认后变为 `confirmed`；管理端对 `processing` / `failed` / `confirmed` 和 409 刷新行为由 24 项 Mock 浏览器回归覆盖。
 - 完整性：仅改 V2 第 1 段后文件摘要仍通过，分块根和证明失败，Q05 拒答；证书目录不可用时核验、链查询和问答返回 503。
 - 链与节点：4 个节点在线、每节点 3 个连接；B01 高度 20、交易数 20；归档中的 `registry-full.json` 含 V02 各段证明与完整事件列表。
 
@@ -72,8 +70,8 @@ docker compose -p campus-m7-final -f compose.registry.yaml run --rm -T --no-deps
 在 `git worktree add --detach <临时目录> 2bfcff4` 的干净目录中执行：
 
 ```sh
-docker build --target web --build-arg VITE_STUDENT_API=v1 -t campus-m7-final-web:2bfcff4 .
-docker build --build-arg VITE_STUDENT_API=v1 -t campus-m7-final:2bfcff4 .
+docker build --target web -t campus-m7-final-web:2bfcff4 .
+docker build -t campus-m7-final:2bfcff4 .
 ```
 
 两次构建均通过；完整镜像 ID 为 `sha256:667358fd143d76c043887a90b54fd085b8c1cadbff5bc250ea185a80a51df53e`，`web` 阶段镜像 ID 为 `sha256:2b476684ac118d5a27c5de2024a007369d634dfbe80f30442b12214a8ee1a376`。在同一工作目录确认：

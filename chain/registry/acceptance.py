@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from unittest.mock import patch
+from tests.environment import environment
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -120,7 +120,7 @@ def workflow(http, report):
         return confirm(row, action)
 
     def ask():
-        return request("student", "/api/ask", "POST", json={"question": "学年成绩排名专业前"})["sources"]
+        return request("student", "/api/v1/ask", "POST", json=query)["sources"]
 
     raw = sample()["raw"]
     key, reg = upload(raw, sample()["title"])
@@ -193,7 +193,7 @@ def workflow(http, report):
         assert not db.execute("SELECT 1 FROM version_events WHERE ledger='local'").fetchone()
         assert db.execute("SELECT count(*) AS n FROM version_events").fetchone()["n"] == 5
     for change in (dict(LEDGER_MODE="local"), dict(FISCO_CONTRACT=report["experiment"]["contract"])):
-        with patch.dict(os.environ, **change):
+        with environment(**change):
             try:
                 main.initialize()
             except RuntimeError as exc:
@@ -221,10 +221,10 @@ def workflow(http, report):
     with connection() as db:
         db.execute("UPDATE docs SET chunks=replace(chunks,'90%%','8%%') WHERE id=%s AND v=2", (key,))
     assert request("student", v2 + "/verification")["eligible"]
-    with patch.dict(os.environ, FISCO_CERT_DIR="/lab/nonexistent-certs"):
+    with environment(FISCO_CERT_DIR="/lab/nonexistent-certs"):
         for path in (v2 + "/verification", v2 + "/chunks/1/proof", DOCS, CHAIN + "/overview"):
             request("student", path, status=503)
-        request("student", "/api/ask", "POST", status=503, json={"question": "学年成绩排名专业前"})
+        request("student", "/api/v1/ask", "POST", status=503, json=query)
         request("student", "/api/v1/ask", "POST", status=503, json=query)
         request("student", "/api/v1/ask/stream", "POST", status=503, json=query)
         report["missing_cert_status"] = 503
@@ -256,8 +256,7 @@ def main_test():
     experiment = deploy("experiment")
     report = dict(registry=data, experiment=experiment, operations=[],
                   permissions=permissions(experiment["contract"]))
-    with isolated(with_samples=False), patch.dict(
-            os.environ, LEDGER_MODE="fisco", FISCO_CONTRACT=data["contract"],
+    with isolated(with_samples=False), environment(LEDGER_MODE="fisco", FISCO_CONTRACT=data["contract"],
             FISCO_REGISTRY_BLOCK=str(data["block"]), LLM_API_KEY="", EMBEDDING_BASE_URL=""):
         with connection() as db:
             for role, info in data["roles"].items():

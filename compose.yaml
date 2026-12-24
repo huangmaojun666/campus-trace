@@ -16,10 +16,7 @@ services:
       timeout: 3s
       retries: 20
   app:
-    build:
-      context: .
-      args:
-        VITE_STUDENT_API: ${VITE_STUDENT_API:-v1}
+    build: .
     depends_on:
       db:
         condition: service_healthy
