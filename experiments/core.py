@@ -20,8 +20,9 @@ from backend.database import CATALOG_SCHEMA, QA_SCHEMA, SCHEMA as BASE_SCHEMA, V
 from backend.embeddings import Encoder, sync_vectors
 from backend.identity import SCHEMA as IDENTITY_SCHEMA, hash_password
 from backend.knowledge import parse
+from experiments.chain_ledger import ChainExperimentLedger, ChainUnavailable
 from backend.ledger import LocalLedger
-from backend.retrieval import select, versions
+from backend.retrieval import VerificationUnavailable, select, versions
 from experiments.scoring import (
     GROUPS,
     SCENES,
@@ -55,10 +56,6 @@ class ExperimentError(Exception):
 
 
 class DatasetNotFound(ExperimentError):
-    pass
-
-
-class ChainUnavailable(ExperimentError):
     pass
 
 
@@ -297,6 +294,8 @@ def _prepare_dataset(
     case: dict[str, Any],
     encoder: Encoder | None,
 ) -> None:
+    if hasattr(ledger, "begin"):
+        ledger.begin(db, case)
     _reset_dataset(db)
     _seed_dataset(db, ledger, all_cases)
     _apply_scene(db, ledger, case)
@@ -363,6 +362,7 @@ def _evaluate(
     group: str,
     repeat: int,
     config: dict[str, Any],
+    chain: ChainExperimentLedger | None = None,
 ) -> dict[str, Any]:
     question = case["question"]
     started = perf_counter()
@@ -379,12 +379,21 @@ def _evaluate(
     error = ""
     timed_out = False
     try:
+        verifier = None
+        if group == "chain":
+            if chain is None:
+                raise ChainUnavailable("C 组需要真实联盟链账本，禁止回退本地账本。")
+            from backend.main import verify_source
+
+            ledger = chain.mapped_ledger
+            verifier = lambda database, row: verify_source(database, row, ledger=ledger)
         query, context, _, details = select(
             db,
             versions(db, [KB_ID]),
             question,
             top_k=int(config["top_k"]),
             group=group,
+            verifier=verifier,
             experiment=True,
         )
         result = asyncio.run(
@@ -393,6 +402,10 @@ def _evaluate(
     except asyncio.TimeoutError:
         timed_out = True
         error = "TimeoutError: 生成超时"
+    except VerificationUnavailable as exc:
+        if group == "chain":
+            raise ChainUnavailable(f"C 组链上核验失败，已中止实验: {exc}") from exc
+        error = f"{type(exc).__name__}: {exc}"
     except Exception as exc:  # noqa: BLE001 - 单题错误写入 CSV，不中断整批
         error = f"{type(exc).__name__}: {exc}"
     latency_ms = (perf_counter() - started) * 1000
@@ -494,10 +507,9 @@ def run_trial(
     progress: Callable[[int, int], None] | None = None,
 ) -> dict[str, Any]:
     normalized = normalize_config(config)
+    chain = None
     if "chain" in normalized["groups"]:
-        raise ChainUnavailable(
-            "C 组真实联盟链尚未接入；当前 v1 仅支持 plain/central，不能用本地模拟账本冒充 chain。"
-        )
+        chain = ChainExperimentLedger(reviewer_name=REVIEWER_NAME)
 
     all_cases = list(cases if cases is not None else load_cases())
     selected = select_cases(normalized, all_cases, per_scene=per_scene, case_ids=case_ids)
@@ -506,9 +518,18 @@ def run_trial(
     warmup_completed = 0
     warmup_errors = 0
 
+    def evaluate(db, case, group, repeat):
+        if group == "chain":
+            return _evaluate(db, case, group, repeat, normalized, chain=chain)
+        return _evaluate(db, case, group, repeat, normalized)
+
     with _temporary_schema() as schema:
         with _work_connection(schema) as db:
-            ledger = LocalLedger(db)
+            if chain is not None:
+                chain.bind_identity(db)
+                ledger = chain
+            else:
+                ledger = LocalLedger(db)
             encoder = Encoder.configured()
             warmup_count = int(normalized["warmup"])
             if warmup_count > 0:
@@ -524,7 +545,7 @@ def run_trial(
                 for _ in range(warmup_count):
                     _prepare_dataset(db, ledger, all_cases, warmup_case, encoder)
                     for group in normalized["groups"]:
-                        warmup_row = _evaluate(db, warmup_case, group, 0, normalized)
+                        warmup_row = evaluate(db, warmup_case, group, 0)
                         warmup_completed += 1
                         if str(warmup_row.get("error") or "").strip():
                             warmup_errors += 1
@@ -533,7 +554,7 @@ def run_trial(
                 for repeat in range(1, int(normalized["repeats"]) + 1):
                     shift = (int(normalized["seed"]) + repeat - 1) % len(normalized["groups"])
                     for group in _rotated(normalized["groups"], shift):
-                        rows.append(_evaluate(db, case, group, repeat, normalized))
+                        rows.append(evaluate(db, case, group, repeat))
                         if progress is not None:
                             progress(len(rows), total)
 
@@ -553,4 +574,5 @@ def run_trial(
         "warmup_completed": warmup_completed,
         "warmup_errors": warmup_errors,
         "paired": paired_differences(rows, ("normal",), normalized["groups"]),
+        "chain": chain.info() if chain is not None else None,
     }

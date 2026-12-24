@@ -1,7 +1,7 @@
 {
   "contract_version": "1.1.0-draft",
   "mock": false,
-  "notice": "由当前后端在隔离数据集 campus-v1 上实际调用生成，供 7 号对接 E01–E04 的字段、状态和错误处理。当前为离线原文摘录（model=offline-extractive）+ 本地模拟账本（ledger=local），不是正式实验结果；id、created_at、耗时、request_id 每次调用会变化。当前临时 exp_ schema 已初始化隔离机构与发布/审核账号以兼容新版身份校验，实验不读写业务库身份或文档。v1 执行器包含 warmup、timeout_ms、mode/encoder/checks/candidates/timeout 字段与 paired 配对差；C 组真实联盟链未接通：请求含 chain 会进入 failed，不能用 local 冒充 chain，也不能用 0 补齐。",
+  "notice": "由当前后端在隔离数据集 campus-v1 上实际调用生成，供 7 号对接 E01–E04 的字段、状态和错误处理。当前为离线原文摘录（model=offline-extractive）+ 本地模拟账本（ledger=local），不是正式实验结果；id、created_at、耗时、request_id 每次调用会变化。当前临时 exp_ schema 已初始化隔离机构与发布/审核账号以兼容新版身份校验，实验不读写业务库身份或文档。v1 执行器包含 warmup、timeout_ms、mode/encoder/checks/candidates/timeout 字段与 paired 配对差。C 组真实联盟链已接通：配置 LEDGER_MODE=fisco 等真实链参数后，chain 组成功返回 ledger=fisco 与真实 tx_hash，正式 A/B/C 324 条结果见 experiments/formal/evidence-chain/；未配置、链不可用或核验失败时请求含 chain 仍会 failed，示例中的失败记录为未配置 fisco 时的历史调用，不能用 local 冒充 chain，也不能用 0 补齐。",
   "base_path": "/api/v1",
   "auth": "Authorization: Bearer <管理员 access_token>；仅管理员可访问 E01–E04。",
   "provider_member": 8,
@@ -161,7 +161,7 @@
         "total": 3
       },
       "provider_member": 8,
-      "notes": "实际列表含 3 个运行（正常 A/B、含 chain 失败、正式参数 A/B），按 (created_at, id) 倒序；status 过滤和分页由后端执行。"
+      "notes": "实际列表含 3 个运行（正常 A/B、含 chain 失败、正式参数 A/B；其中含 chain 失败为未配置 fisco 时的历史调用），按 (created_at, id) 倒序；status 过滤和分页由后端执行。"
     },
     {
       "interface_id": "E03-running",
@@ -586,7 +586,7 @@
         "paired": []
       },
       "provider_member": 8,
-      "notes": "请求含 chain 时当前后端会 failed 并在 run.error 说明真实链未接通；metrics、samples、paired 为空，不得补零；E04 返回 409。"
+      "notes": "历史链不可用示例（2026-12-22 未配置 fisco 时的调用，error 文案保留历史版本）：请求含 chain 时 failed，metrics、samples、paired 为空，不得补零，E04 返回 409。当前 C 组真实链已接通，配置 LEDGER_MODE=fisco 等参数后可成功返回 ledger=fisco 与真实 tx_hash；未配置/链不可用/核验失败时仍按此失败。"
     },
     {
       "interface_id": "E04-success",

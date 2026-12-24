@@ -5,6 +5,7 @@ import os
 import tempfile
 import time
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 from backend import main
 from backend import experiments as experiments_api
 from experiments import core
+from experiments import plots
 from experiments import scoring
 from experiments.core import ChainUnavailable, InvalidConfig, run_trial
 from experiments.scoring import result_columns
@@ -413,6 +415,48 @@ class Experiments(unittest.TestCase):
         self.assertEqual(failed["total"], 1)
         self.assertEqual(failed["items"][0]["id"], run["id"])
         self.assertIn("链", failed["items"][0]["error"])
+
+
+class ChartRendering(unittest.TestCase):
+    def test_labels_above_bars_and_spaced(self):
+        metrics = [
+            {
+                "group": group,
+                "scene": scene,
+                "correct": 18,
+                "evaluated": 18,
+                "invalid_citations": 0,
+                "citation_count": 18,
+                "mean_ms": 1849.4,
+                "p95_ms": 3512.7,
+            }
+            for group in ("plain", "central", "chain")
+            for scene in ("normal", "file", "chunk", "version", "pending", "unknown")
+        ]
+        charts = plots.build_charts(metrics, ["plain", "central", "chain"])
+        for name, content in charts.items():
+            root = ET.fromstring(content)
+            elements = list(root)
+            labels = []
+            for index, element in enumerate(elements):
+                if not element.tag.endswith("rect"):
+                    continue
+                if element.attrib.get("width") == "100%" or float(element.attrib.get("y", 0)) < 120:
+                    continue
+                label = elements[index + 1]
+                self.assertTrue(label.tag.endswith("text"), name)
+                self.assertLess(float(label.attrib["y"]), float(element.attrib["y"]), name)
+                labels.append((float(label.attrib["x"]), label.text or ""))
+            self.assertTrue(labels, name)
+            if name == "latency.svg":
+                continue
+            ordered = sorted(labels)
+            for (x1, text1), (x2, text2) in zip(ordered, ordered[1:]):
+                self.assertGreaterEqual(
+                    x2 - x1,
+                    max(len(text1), len(text2)) * 5.8,
+                    f"{name}: {text1} 与 {text2} 标注重叠",
+                )
 
 
 if __name__ == "__main__":

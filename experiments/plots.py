@@ -64,9 +64,11 @@ def _render_panel(panel: dict[str, Any], x: int, width: int, plot_top: int, plot
         ]
     values = [value for item in series for value in item["values"]]
     axis_max = panel.get("max_value") or _nice_axis_max(max(values or [0]))
+    label_pad = 20
+    chart_top = plot_top + label_pad
     plot_left = x + 52
     plot_right = x + width - 14
-    plot_height = plot_bottom - plot_top
+    plot_height = plot_bottom - chart_top
     plot_width = plot_right - plot_left
     lines: list[str] = []
 
@@ -93,7 +95,8 @@ def _render_panel(panel: dict[str, Any], x: int, width: int, plot_top: int, plot
 
     group_width = plot_width / len(categories)
     series_count = len(series)
-    bar_width = min(44.0, group_width * 0.72 / series_count)
+    bar_width = min(52.0, group_width * 0.86 / series_count)
+    label_font_size = 9 if suffix == "%" else 10
     for index, category in enumerate(categories):
         center = plot_left + group_width * (index + 0.5)
         start = center - bar_width * series_count / 2
@@ -110,10 +113,10 @@ def _render_panel(panel: dict[str, Any], x: int, width: int, plot_top: int, plot
             display = item.get("labels", [None] * len(categories))[index]
             if display is None:
                 display = f"{value:g}{suffix}"
-            label_y = max(plot_top + 12, bar_y - 5)
+            label_y = bar_y - 5
             lines.append(
                 f'<text x="{bar_x + (bar_width - 3) / 2:.1f}" y="{label_y:.1f}" text-anchor="middle" '
-                f'fill="#334155" font-size="10">{_esc(display)}</text>'
+                f'fill="#334155" font-size="{label_font_size}">{_esc(display)}</text>'
             )
         lines.append(
             f'<text x="{center:.1f}" y="{plot_bottom + 20}" text-anchor="middle" '
@@ -202,9 +205,10 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
 
     correct_series = _scene_series(metrics, scenes, present_groups, rate_series("correct", "evaluated"))
     invalid_series = _scene_series(metrics, scenes, present_groups, rate_series("invalid_citations", "citation_count"))
+    group_label = "/".join({"plain": "A", "central": "B", "chain": "C"}.get(g, g) for g in present_groups)
     answer_svg = render_svg(
-        "回答与引用：A/B 分组对照",
-        "左：正确率；右：无效引用率（无引用记为 —）；v1 隔离实验，错误与超时不计入正确率分母；C 组真实链未接通时不补零。",
+        f"回答与引用：{group_label} 分组对照",
+        "左：正确率；右：无效引用率（无引用记为 —）；v1 隔离实验，错误与超时不计入正确率分母。",
         [
             {
                 "title": "正确率（%）",
@@ -222,7 +226,7 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
             },
         ],
         present_groups,
-        width=1120,
+        width=1400,
         height=520,
     )
 
@@ -281,7 +285,7 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
     ]
     latency_svg = render_svg(
         "响应耗时：正常问答场景",
-        "耗时单位 ms；隔离数据库实测，仅统计成功生成行；错误与超时单列，不按 0 ms 计入；C 组真实链未接通时不补零。",
+        "耗时单位 ms；隔离数据库实测，仅统计成功生成行；错误与超时单列，不按 0 ms 计入。",
         [
             {
                 "title": f"耗时（ms，场景：{latency_scene or '无'}）",

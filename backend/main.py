@@ -29,10 +29,10 @@ from .schemas import ApiError, Answer, DocumentList, Record, Version, errors
 BASE = Path(__file__).resolve().parents[1]
 
 
-def verify_source(db, row):
+def verify_source(db, row, ledger=None):
     """检索与历史引用使用相同的 V01 核验，数据库只提供候选和账号映射。"""
     try:
-        result = verify_version(row, chain_ledger())
+        result = verify_version(row, chain_ledger() if ledger is None else ledger)
     except MissingRecord:
         return dict(doc_id=row["id"], v=row["v"], ledger="fisco",
                     eligible=False, reasons=["missing"])

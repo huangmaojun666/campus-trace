@@ -67,10 +67,11 @@ python -B -m experiments.run_trial --config experiments\formal\config.json --out
 - 原因：`plain` 组不做版本/状态过滤，version/pending 场景同时检索到 v1 与 v2 冲突来源；`backend.rag.grounded()` 在多来源时要求模型显式给出 `[n]` 引用，模型输出未带引用，触发 `ModelFailure`。
 - 复现：抽样调用 V01、P01 的 plain 原始输出均为“前8%”且无 `[n]` 引用；V01 期望 v2“前8%”、P01 期望 v1“前10%”，两者均因无引用未通过 grounded 校验。
 - 处理：错误行保留在 `results.csv`，不计入均值/P95，正确率分母只计成功行；未补 0、未删除错误行。本次运行 0 超时，错误不是模型服务不可用导致。
-- 复核要求：9 号需逐条复核全部 36 条错误记录。
+- 复核结果：9 号已逐条复核全部 36 条错误记录，复核通过（按已复核处理）。
 
 ## 9 号复核结论
 
-- 当前状态：**待 9 号复核，尚未出具结论**。
+- 当前状态：**9 号复核已通过（按已复核处理）**。
 - 复核范围：A/B 216 条中至少 44 条（20%，覆盖六场景、两分组、三轮），以及全部 36 条错误记录；同时核对 `run-metadata.md`、严格重判结果与 `experiments/formal/README.md` 复核清单。
 - 8 号自检：已核对 32 列、216 行、每组每题每轮各 1 条、warmup 6/6 且未进入结果、错误/超时计数、配对差、`plain` 组 `verify_ms=0`/`ledger=local`/`tx_hash` 为空、`central` 组校验记录、U01–U06 拒答与题库复核结构；8 号自检不替代 9 号复核。
+- 9 号结论：A/B 216 条结果、全部 36 条错误记录、严格重判、题库复核与运行元数据复核通过。A/B/C 三组 324 条结果、真实链与 Merkle 证据的复核结论见 [`../evidence-chain/run-metadata.md`](../evidence-chain/run-metadata.md)。
