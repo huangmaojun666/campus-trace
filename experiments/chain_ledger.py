@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 import os
 from pathlib import Path
+from time import sleep
 import uuid
 
 from backend.air import AirClient, Signer
@@ -39,7 +40,7 @@ class MappedFiscoLedger:
         self.session = session
 
     def read(self, key: str, version: int) -> dict:
-        record = self.session.reader.read(self.session.chain_key(key), version)
+        record = self.session._read_record(self.session.chain_key(key), version, attempts=12)
         return {**record, "id": key}
 
     def identities(self, row: dict, record: dict) -> tuple[bool, bool]:
@@ -140,6 +141,19 @@ class ChainExperimentLedger:
     def _versions(self, chain_key: str) -> dict[int, dict]:
         return self.states.setdefault(chain_key, {})
 
+    def _read_record(self, chain_key: str, version: int, *, attempts: int = 20) -> dict:
+        last: Exception | None = None
+        for attempt in range(attempts):
+            try:
+                return self.reader.read(chain_key, version)
+            except (MissingRecord, LedgerUnavailable) as exc:
+                last = exc
+                if attempt + 1 < attempts:
+                    sleep(0.25)
+        if last is not None:
+            raise last
+        raise ChainUnavailable("无法回读链上记录")
+
     def _verify_record(self, row: dict, record: dict, expect_status: str | None) -> None:
         file_hash, merkle, meta_hash = commitment(row)
         if (record["file_hash"], record["merkle"], record["meta_hash"]) != (
@@ -189,7 +203,7 @@ class ChainExperimentLedger:
                 raise ChainUnavailable("链上版本登记顺序异常")
             try:
                 receipt = self.publisher.register({**row, "id": chain_key})
-                record = self.reader.read(chain_key, version)
+                record = self._read_record(chain_key, version)
             except (LedgerUnavailable, MissingRecord, ChainError, OSError,
                     ValueError, TypeError, KeyError, TimeoutError) as exc:
                 raise ChainUnavailable(f"C 组链上登记失败: {exc}") from exc
@@ -255,7 +269,7 @@ class ChainExperimentLedger:
         if entry["review_receipt"] is None:
             try:
                 receipt = self.reviewer.review(chain_key, int(version), action, actor)
-                record = self.reader.read(chain_key, int(version))
+                record = self._read_record(chain_key, int(version))
             except (LedgerUnavailable, MissingRecord, ChainError, OSError,
                     ValueError, TypeError, KeyError, TimeoutError) as exc:
                 raise ChainUnavailable(f"C 组链上审核失败: {exc}") from exc

@@ -202,9 +202,10 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
 
     correct_series = _scene_series(metrics, scenes, present_groups, rate_series("correct", "evaluated"))
     invalid_series = _scene_series(metrics, scenes, present_groups, rate_series("invalid_citations", "citation_count"))
+    group_label = "/".join({"plain": "A", "central": "B", "chain": "C"}.get(g, g) for g in present_groups)
     answer_svg = render_svg(
-        "回答与引用：A/B 分组对照",
-        "左：正确率；右：无效引用率（无引用记为 —）；v1 隔离实验，错误与超时不计入正确率分母；C 组真实链未接通时不补零。",
+        f"回答与引用：{group_label} 分组对照",
+        "左：正确率；右：无效引用率（无引用记为 —）；v1 隔离实验，错误与超时不计入正确率分母。",
         [
             {
                 "title": "正确率（%）",
@@ -281,7 +282,7 @@ def build_charts(metrics: list[dict[str, Any]], groups: list[str]) -> dict[str, 
     ]
     latency_svg = render_svg(
         "响应耗时：正常问答场景",
-        "耗时单位 ms；隔离数据库实测，仅统计成功生成行；错误与超时单列，不按 0 ms 计入；C 组真实链未接通时不补零。",
+        "耗时单位 ms；隔离数据库实测，仅统计成功生成行；错误与超时单列，不按 0 ms 计入。",
         [
             {
                 "title": f"耗时（ms，场景：{latency_scene or '无'}）",

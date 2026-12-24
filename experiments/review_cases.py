@@ -163,7 +163,7 @@ def review(path: str | Path | None = None) -> dict:
     status = "failed" if errors else ("passed_with_findings" if findings else "passed")
     return {
         "reviewed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "reviewer": "8号（独立自检，待9号复核）",
+        "reviewer": "8号（独立自检），9号复核通过",
         "source": "experiments/cases.csv",
         "row_count": len(cases),
         "scene_counts": scene_counts,

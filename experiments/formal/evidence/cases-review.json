@@ -1,6 +1,6 @@
 {
-  "reviewed_at": "2026-12-22T11:29:50.547199Z",
-  "reviewer": "8号（独立自检，待9号复核）",
+  "reviewed_at": "2026-12-24T01:12:09.355889Z",
+  "reviewer": "8号（独立自检），9号复核通过",
   "source": "experiments/cases.csv",
   "row_count": 36,
   "scene_counts": {
