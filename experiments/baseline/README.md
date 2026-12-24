@@ -15,7 +15,7 @@
 
 ## 结果概览
 
-配置见 [`config.json`](config.json)，逐题结果见 [`results.csv`](results.csv)（32 列），汇总见 [`summary.json`](summary.json)。本次共 12 条记录，`errors=0`、`timeouts=0`，重新判分 `judge_mismatches=[]`。
+配置见 [`config.json`](config.json)，逐题结果见 [`results.csv`](results.csv)（32 列），汇总见 [`summary.json`](summary.json)。本次共 12 条记录，`errors=0`、`timeouts=0`，重新判分 `judge_mismatches=[]`。其中 `config.json`、`summary.json` 与 `charts/*.svg` 为预试批次冻结产物，保留当时“C 组真实联盟链未接通”的原始说明；C 组真实链已接通，正式结果见 [`../formal/evidence-chain/README.md`](../formal/evidence-chain/README.md)。
 
 | 场景 | A plain 正确 | A 无效引用 | B central 正确 | B 无效引用 | 说明 |
 |---|---:|---:|---:|---:|---|

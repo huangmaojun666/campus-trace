@@ -12,7 +12,7 @@
 | 判分与 32 列 CSV | [`experiments/scoring.py`](../../../experiments/scoring.py)、[`results-template.csv`](../../../experiments/results-template.csv) | 已完成；错误/超时单列且不按 0 ms 统计；全部失败单元格省略耗时 |
 | 批量运行/重判/图表/复核脚本 | [`run_trial.py`](../../../experiments/run_trial.py)、[`score_results.py`](../../../experiments/score_results.py)、[`plots.py`](../../../experiments/plots.py)、[`review_cases.py`](../../../experiments/review_cases.py)、[`chain_ledger.py`](../../../experiments/chain_ledger.py) | 已完成；支持 `--warmup`、`--timeout-ms`、严格重判、SVG 图表与 C 组真实链账本 |
 | E01–E04 后端接口 | [`backend/experiments.py`](../../../backend/experiments.py)、[`backend/main.py`](../../../backend/main.py) | 已实现；新增 `warmup`/`timeout_ms`、`errors`/`timeouts`、`paired`；`verify_source` 已接入真实链 `verifier`，C 组链不可用/核验失败时明确中止 |
-| E01–E04 接口示例 | [`docs/实验接口示例.md`](../../实验接口示例.md)、[`experiments-examples.json`](../../experiments-examples.json) | 已按 v1 实测重新生成（离线摘录 + 本地账本，非正式数据） |
+| E01–E04 接口示例 | [`docs/实验接口示例.md`](../../实验接口示例.md)、[`experiments-examples.json`](../../experiments-examples.json) | 已按 v1 实测重新生成（离线摘录 + 本地账本，非正式数据）；已补充 C 组真实链接通说明与链不可用历史示例标注 |
 | v1 A/B 基线预试 | [`experiments/baseline/`](../../../experiments/baseline/README.md) | 已刷新：12 条、`errors=0`、`timeouts=0`、U01 拒答正确；仅流程验证 |
 | 正式实验配置与复核清单 | [`experiments/formal/`](../../../experiments/formal/README.md) | 配置已冻结为 `config.json`（A/B 216 条）和 `config.chain.json`（324 条）；A/B 216 条与 A/B/C 324 条结果均已生成（36 错误、0 超时、0 判分不一致），9 号复核已通过 |
 | 正式实验证据与 C 组链上证据 | [`experiments/formal/evidence/README.md`](../../../experiments/formal/evidence/README.md)、[`evidence-chain/README.md`](../../../experiments/formal/evidence-chain/README.md) | A/B 历史证据保留于 `evidence/`；三组 324 条证据、C 组真实链检查/复检、三段文件 Merkle 证明与运行元数据在 `evidence-chain/` |
@@ -105,6 +105,11 @@ A/B/C 正式测量、真实链证据与 9 号复核均已完成（详见 [`exper
 2. **C 组真实链与三组测量**：已完成。FISCO BCOS Air 3.x 4 节点测试链（`group0`/`chain0`）、独立实验合约 `0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1`（部署区块 1）与发布/复核账户已接入；`experiments/formal/evidence-chain/` 保存 324 条结果、`chain.json`、链检查/复检与 `run-metadata.md`。3 号归档合约 `0x37a44585bf1e9618fdb4c62c4c96189a07dd4b48` 仅在原 Docker 卷有效，未用于正式批次。
 3. **C 组 Merkle 证据**：已完成。`evidence-chain/merkle-proof.json` 保存三段文件分块 Merkle 路径、篡改拒绝、叶节点一致、复检一致与跨节点一致证据。
 4. **配置冻结与后续重跑**：正式批次已记录代码提交、题库/配置哈希、模型/权重、数据库与链配置、执行时间与操作人；后续如重跑，需先重建 `campus-m2-air:dev` 镜像并等待链容器 4 节点同步稳定，再按同一命令运行；密钥只放在进程环境，不写入仓库。
+
+## 给 7 号的交接说明
+
+- E01–E04 已支持 C 组真实链；接口示例中的含 `chain` 失败记录为 2026-12-22 未配置 `fisco` 时的历史调用。当前未配置/链不可用/核验失败时仍会 `failed`，配置真实链后可成功返回 `ledger=fisco` 与真实 `tx_hash`；正式三组结果见 [`evidence-chain`](../../../experiments/formal/evidence-chain/README.md)。
+- 7 号管理端实验页需按 A/B/C 324 条配置完成三组并排、32 列 CSV 与真实链字段展示联调；管理端历史文档（`docs/deliverables/admin/` 等）仍为接入前状态，由 7 号在联调后同步，8 号未改动。
 
 ## 复现入口
 

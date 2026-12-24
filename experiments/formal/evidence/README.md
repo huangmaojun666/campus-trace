@@ -4,6 +4,8 @@
 
 ## 已生成文件（A/B）
 
+> 本目录的 `config.json`、`summary.json` 与 `charts/*.svg` 为 A/B 历史批次冻结产物，保留批次当时“C 组未接通”的原始说明；C 组真实链已接通，三组 324 条正式结果见 [`../evidence-chain/`](../evidence-chain/README.md)。
+
 - `results.csv`：32 列逐题逐轮结果，216 行（36 题 × 2 组 × 3 轮）；`plain` version/pending 共 36 条 `ModelFailure`，0 超时。
 - `summary.json`：配置、错误/超时、预热（6/6 完成、0 错误）、normal 配对差（18 对，`mean_diff_ms=-2.83`）与 12 个 `group × scene` 指标。
 - `score-summary.json`、`metrics.csv`：严格重判结果（`mismatches=[]`，`errors=36`）；`--strict` 因错误行返回 1，非判分不一致。
