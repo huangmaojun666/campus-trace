@@ -9,7 +9,7 @@
 - 场景：六类场景全部运行，但每类只取第 1 题（`per_scene=1`），即 `N01、F01、C01、V01、P01、U01`。
 - 轮次：`repeats=1`；`top_k=3`；`seed=42`；预试不预热（`warmup=0`）、不设生成超时（`timeout_ms=0`）。
 - 检索/问答：v1 混合检索与支持度核验；`EMBEDDING_BASE_URL` 未设置，走关键词通道；`LLM_API_KEY` 为空，使用后端离线原文摘录模式（`model=offline-extractive`，`mode=extract` 或 `refused`）。
-- 账本：本地模拟 `LocalLedger`（`ledger=local`，`tx_hash` 为空）；C 组真实联盟链未接通。
+- 账本：本地模拟 `LocalLedger`（`ledger=local`，`tx_hash` 为空）；本次预试未包含 C 组，正式 C 组已接入真实联盟链（见 [`../formal/evidence-chain/README.md`](../formal/evidence-chain/README.md)）。
 - 数据库：本机独立 PostgreSQL 18.6（127.0.0.1:15432，`campus` 库，UTC）；实验核心为每次运行创建临时 `exp_` schema，仅放入实验 6 篇文档，运行结束删除，不读写业务库文档。
 - 身份隔离：临时 schema 同时初始化身份表，创建隔离机构 `experiment-org`（`实验教务处`）与发布员 `experiment-publisher`、独立审核员 `experiment-reviewer`，测试文档写入 `org_id`/`author_id`；运行结束删除临时 schema，不读写业务库身份或文档。该修复与联合候选分支 `test/m6-members` 的 `c7c4691` 一致，用于兼容 3 号新版身份校验。
 
@@ -36,15 +36,15 @@
 
 ## 关键结果：v1 下 U 题拒答与题库复核
 
-独立复核脚本 `python -m experiments.review_cases` 按 v1 支持度阈值复核 36 题结构、预期答案/版本和拒答语义，未发现结构错误；结果保存在 [`cases-review.json`](cases-review.json)（`status=passed`，待 9 号复核）。
+独立复核脚本 `python -m experiments.review_cases` 按 v1 支持度阈值复核 36 题结构、预期答案/版本和拒答语义，未发现结构错误；结果保存在 [`cases-review.json`](cases-review.json)（`status=passed`，9 号复核已通过）。
 
-v0 预试中 U01–U06 曾因 0.12 词面阈值被误命中；v1 检索在支持度核验中要求词面支持（`lexical>=0.13` 且正文 `overlap>=0.09`）或语义支持（`semantic>=0.72`），并对主题/属性/时间等不匹配原因直接过滤。本次预试 `U01` 在 A/B 两组均为 `refused`、`retrieved=0`、`citations=[]`，因此两组 unknown 场景均判对。正式 A/B 在真实嵌入/生成模型下 U01–U06 于 A/B 两组均全部拒答并判对（各 18/18），仍待 9 号复核确认语义通道无误命中。
+v0 预试中 U01–U06 曾因 0.12 词面阈值被误命中；v1 检索在支持度核验中要求词面支持（`lexical>=0.13` 且正文 `overlap>=0.09`）或语义支持（`semantic>=0.72`），并对主题/属性/时间等不匹配原因直接过滤。本次预试 `U01` 在 A/B 两组均为 `refused`、`retrieved=0`、`citations=[]`，因此两组 unknown 场景均判对。正式 A/B 在真实嵌入/生成模型下 U01–U06 于 A/B 两组均全部拒答并判对（各 18/18），正式 A/B/C 三组同样全部拒答并判对（各 18/18），9 号复核已确认语义通道无误命中。
 
 ## C 组与正式测量状态
 
-- C 组真实联盟链尚未接通，本次**未运行 C 组，也未用 0 或本地模拟结果补齐**；请求包含 `chain` 时，E01 会进入 `failed` 并在 `error` 中明确说明链不可用，E04 返回 409。
+- 本预试（`offline-extractive`）只作流程验证，**未运行 C 组，也未用 0 或本地模拟结果补齐**；请求包含 `chain` 且链不可用时，E01 会进入 `failed` 并在 `error` 中明确说明链不可用，E04 返回 409。
 - 正式实验计划：A/B 两组 `36 × 2 × 3 = 216` 条；三组 `36 × 3 × 3 = 324` 条。本次预试实际完成 12 条（每场景 1 题 × 2 组 × 1 轮）。
-- 正式配置、运行前置条件和复核清单见 [`../formal/README.md`](../formal/README.md)；A/B 正式测量（216 条）已在真实 BGE/Qwen 与 PostgreSQL + pgvector 下完成，结果见 [`../formal/evidence/README.md`](../formal/evidence/README.md)，其中 36 条 plain version/pending 为 `ModelFailure`、0 超时、0 判分不一致；C 组真实链（三组 324 条）与 9 号复核仍待完成。
+- 正式配置、运行前置条件和复核清单见 [`../formal/README.md`](../formal/README.md)；A/B 正式测量（216 条）结果见 [`../formal/evidence/README.md`](../formal/evidence/README.md)，其中 36 条 plain version/pending 为 `ModelFailure`、0 超时、0 判分不一致；A/B/C 三组 324 条结果与 C 组真实链证据见 [`../formal/evidence-chain/README.md`](../formal/evidence-chain/README.md)，两批结果 9 号复核均已通过。
 
 ## 文件清单
 
@@ -82,7 +82,7 @@ python -m unittest tests.test_experiments -v
 # 运行 smoke 基线（输出保存到日志）
 python -m experiments.smoke *> experiments\baseline\smoke.log
 
-# 验证 C 组不会用本地账本冒充：应退出码 2 并提示真实链未接通
+# 验证 C 组不会用本地账本冒充：未配置 fisco 时应退出码 2 并提示链不可用
 python -m experiments.run_trial --config experiments\baseline\config.json --groups chain --out-dir $env:TEMP\campus-trace-chain-check
 ```
 

@@ -1,0 +1,10 @@
+{
+  "mode": "fisco",
+  "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+  "group_id": "group0",
+  "chain_id": "chain0",
+  "deployment_block": 1,
+  "batch": "exp-de3c01a5ad04",
+  "publisher_account": "0x09cc69f6827d9e4f9714061c98549afc43c8c5cf",
+  "reviewer_account": "0xa0f7e4f9b8409a632a54260107b40156df583805"
+}

@@ -1,0 +1,131 @@
+{
+  "generated_at": "2026-12-24T01:11:27.950483Z",
+  "source": "runtime/c-lab/chain-check.json",
+  "scope": "独立实验合约的三段文件 Merkle 路径证据（非演示数据）",
+  "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+  "group_id": "group0",
+  "chain_id": "chain0",
+  "deployment_block": 1,
+  "doc_id": "0123456789abcdef0123456789abcdef",
+  "v": 1,
+  "file_hash": "856230c8f65efeed8173bba168c971198b6e80754708d819eec8f2e7f2f95ab8",
+  "merkle_root": "bb251da9b80bdf62b75a1116bddfd5cc9435ac0ae7f7025f4efa7023209c9139",
+  "meta_hash": "0876e3e6b635567c7f07656a80eb09ce90fb10b8a2e370c3f1197910bb6d9c48",
+  "status": "active",
+  "reviewer": "0xa0f7e4f9b8409a632a54260107b40156df583805",
+  "node0_node2_consistent": true,
+  "transactions": {
+    "publisher": {
+      "tx_hash": "0x7243017457f976ba77a3640faab500cf5ba1dd9db0f10f1b18042419eee35da3",
+      "block_number": 4,
+      "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+      "actor": "0x09cc69f6827d9e4f9714061c98549afc43c8c5cf",
+      "success": true
+    },
+    "reviewer": {
+      "tx_hash": "0xff39fe99ced9d1a8ae5c8a271fe337dc979964300ffb91d0e38f3de9505d119c",
+      "block_number": 5,
+      "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+      "actor": "0xa0f7e4f9b8409a632a54260107b40156df583805",
+      "success": true
+    },
+    "deploy": {
+      "tx_hash": "0x81a18d5185ab26e58785ba78af8959dc356901a807663a46dc899fa351dfde49",
+      "block_number": 1,
+      "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+      "actor": "0x1fa2ea3b51f10b09e7cf0cf632ba9006dfe3c691",
+      "success": true
+    },
+    "publisher_grant": {
+      "tx_hash": "0x9efbcb060b14c34de64286ba229d8a410f85b4cc8242a96018f40e43b1ccf59a",
+      "block_number": 2,
+      "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+      "actor": "0x1fa2ea3b51f10b09e7cf0cf632ba9006dfe3c691",
+      "success": true
+    },
+    "reviewer_grant": {
+      "tx_hash": "0x555977e1f48a451cdf66a2de2f6f49fd1fb989ab838e45b25d0591c634ec61bf",
+      "block_number": 3,
+      "contract": "0x6849f21d1e455e9f0712b1e99fa4fcd23758e8f1",
+      "actor": "0x1fa2ea3b51f10b09e7cf0cf632ba9006dfe3c691",
+      "success": true
+    }
+  },
+  "proofs": [
+    {
+      "chunk": 1,
+      "text": "奖学金申请条件",
+      "leaf": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97",
+      "leaf_recomputed": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97",
+      "leaf_matches": true,
+      "path": [
+        {
+          "side": "right",
+          "hash": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5"
+        },
+        {
+          "side": "right",
+          "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+        }
+      ],
+      "proof_ok": true,
+      "tampered_text": "奖学金申请条件!",
+      "tampered_ok": false
+    },
+    {
+      "chunk": 2,
+      "text": "学年成绩排名专业前 10%。",
+      "leaf": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5",
+      "leaf_recomputed": "ae72dc60e61a88dfb675b5f95cc4c0e9a3b15f1e9a68d895f34af9a30a1d83d5",
+      "leaf_matches": true,
+      "path": [
+        {
+          "side": "left",
+          "hash": "cf5a36107c4b2f128d129eda9bf435e7623745b9c7b1b3df299b61b7ee731e97"
+        },
+        {
+          "side": "right",
+          "hash": "65fb888f0d7e5bfbac37d1b7ede5375868a30f7088ffe68a6cce111483ceb647"
+        }
+      ],
+      "proof_ok": true,
+      "tampered_text": "学年成绩排名专业前 10%。!",
+      "tampered_ok": false
+    },
+    {
+      "chunk": 3,
+      "text": "本学年无纪律处分。",
+      "leaf": "e041c32078ef6f8b6ffa8815dffb5bdc85c9b62c2ce620725693371f247d4610",
+      "leaf_recomputed": "e041c32078ef6f8b6ffa8815dffb5bdc85c9b62c2ce620725693371f247d4610",
+      "leaf_matches": true,
+      "path": [
+        {
+          "side": "right",
+          "hash": "e041c32078ef6f8b6ffa8815dffb5bdc85c9b62c2ce620725693371f247d4610"
+        },
+        {
+          "side": "left",
+          "hash": "5ffa3acf82cb61e397ff221d798ae8c2f0ddafe989c378806d2beb51b7527fe3"
+        }
+      ],
+      "proof_ok": true,
+      "tampered_text": "本学年无纪律处分。!",
+      "tampered_ok": false
+    }
+  ],
+  "summary": {
+    "chunk_count": 3,
+    "all_proofs_ok": true,
+    "all_tampered_rejected": true,
+    "all_leaves_match": true
+  },
+  "recheck_consistent": true,
+  "node0": {
+    "id": "node0",
+    "height": 5
+  },
+  "node2": {
+    "id": "node2",
+    "height": 5
+  }
+}
