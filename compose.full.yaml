@@ -20,7 +20,7 @@ services:
     environment:
       HF_HUB_OFFLINE: "1"
       OMP_NUM_THREADS: "4"
-    command: ["python", "-u", "/scripts/local_models.py", "--bge", "/weights/BAAI/bge-small-zh-v1.5", "--qwen", "/weights/Qwen/Qwen2.5-0.5B-Instruct", "--reranker", "/weights/Qwen/Qwen3-Reranker-0.6B"]
+    command: ["python", "-u", "/scripts/local_models.py", "--bge", "/weights/BAAI/bge-small-zh-v1.5", "--qwen", "/weights/Qwen/Qwen2.5-0.5B-Instruct", "--qwen-cpu-fp32", "--reranker", "/weights/Qwen/Qwen3-Reranker-0.6B"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18085/openapi.json',timeout=3)"]
       interval: 10s

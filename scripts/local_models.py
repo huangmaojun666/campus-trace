@@ -17,10 +17,10 @@ RERANKER = "Qwen/Qwen3-Reranker-0.6B"
 READER = "Qwen/Qwen2.5-0.5B-Instruct"
 
 
-def load(name, path, cls):
+def load(name, path, cls, *, dtype="auto"):
     tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
     model = cls.from_pretrained(path, local_files_only=True, use_safetensors=True,
-                                dtype=torch.float32 if device == "cpu" else "auto").eval().to(device)
+                                dtype=dtype).eval().to(device)
     models[name] = tokenizer, model
 
 
@@ -119,12 +119,14 @@ if __name__ == "__main__":
     parser.add_argument("--bge", required=True, help="BGE 中文模型目录")
     parser.add_argument("--qwen", help="可选的 Qwen2.5-0.5B-Instruct 目录")
     parser.add_argument("--reranker", help="Qwen3 证据判断模型目录")
+    parser.add_argument("--qwen-cpu-fp32", action="store_true", help="CPU 缺少 BF16 加速时以 FP32 运行 Qwen")
     parser.add_argument("--port", type=int, default=18085)
     args = parser.parse_args()
     load("BAAI/bge-small-zh-v1.5", args.bge, AutoModel)
+    dtype = torch.float32 if device == "cpu" and args.qwen_cpu_fp32 else "auto"
     if args.qwen:
-        load("Qwen/Qwen2.5-0.5B-Instruct", args.qwen, AutoModelForCausalLM)
+        load(READER, args.qwen, AutoModelForCausalLM, dtype=dtype)
     if args.reranker:
-        load(RERANKER, args.reranker, AutoModelForCausalLM)
+        load(RERANKER, args.reranker, AutoModelForCausalLM, dtype=dtype)
         models[RERANKER][0].padding_side = "left"
     uvicorn.run(app, host="127.0.0.1", port=args.port)
