@@ -15,10 +15,10 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 models = {}
 
 
-def load(name, path, cls):
+def load(name, path, cls, *, dtype="auto"):
     tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
     model = cls.from_pretrained(path, local_files_only=True, use_safetensors=True,
-                                dtype="auto").eval().to(device)
+                                dtype=dtype).eval().to(device)
     models[name] = tokenizer, model
 
 
@@ -63,9 +63,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--bge", required=True, help="BGE 中文模型目录")
     parser.add_argument("--qwen", help="可选的 Qwen2.5-0.5B-Instruct 目录")
+    parser.add_argument("--qwen-cpu-fp32", action="store_true", help="CPU 缺少 BF16 加速时以 FP32 运行 Qwen")
     parser.add_argument("--port", type=int, default=18085)
     args = parser.parse_args()
     load("BAAI/bge-small-zh-v1.5", args.bge, AutoModel)
     if args.qwen:
-        load("Qwen/Qwen2.5-0.5B-Instruct", args.qwen, AutoModelForCausalLM)
+        dtype = torch.float32 if device == "cpu" and args.qwen_cpu_fp32 else "auto"
+        load("Qwen/Qwen2.5-0.5B-Instruct", args.qwen, AutoModelForCausalLM, dtype=dtype)
     uvicorn.run(app, host="127.0.0.1", port=args.port)
