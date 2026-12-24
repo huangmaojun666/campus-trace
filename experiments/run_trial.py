@@ -105,11 +105,19 @@ def main() -> int:
     note = (
         f"隔离数据集 v1 检索与问答；model={'/'.join(models) or 'none'}；"
         f"ledger={'/'.join(ledgers) or 'none'}；"
-        "C 组真实联盟链未接通（配置含 chain 会在运行前失败，不补零）。"
+        + (
+            f"C 组使用真实 FISCO BCOS 实验链（合约 {result['chain']['contract']}，"
+            f"群组 {result['chain']['group_id']}/{result['chain']['chain_id']}，"
+            f"部署区块 {result['chain']['deployment_block']}），"
+            "链不可用或核验失败即中止，不回退本地账本。"
+            if result.get("chain")
+            else "当前配置未包含 C 组；C 组须在真实 FISCO BCOS 实验链上运行，不补零。"
+        )
     )
     summary = {
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "note": note,
+        "chain": result.get("chain"),
         "config": {
             **config,
             "per_scene": per_scene,
@@ -133,6 +141,10 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "results.csv").write_text(format_csv(rows), encoding="utf-8", newline="")
     (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if result.get("chain"):
+        (out_dir / "chain.json").write_text(
+            json.dumps(result["chain"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
     charts_dir = out_dir / "charts"
     charts_dir.mkdir(parents=True, exist_ok=True)
     groups = [group for group in GROUPS if any(row["group"] == group for row in rescored)]
