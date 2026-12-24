@@ -1,0 +1,50 @@
+name: campus-full
+services:
+  air:
+    networks: [lab, web]
+    ports:
+      - "127.0.0.1:18089:8000"
+  models:
+    build:
+      context: ./scripts
+      dockerfile_inline: |
+        FROM python:3.11-slim
+        RUN pip install --no-cache-dir torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+        RUN --mount=type=cache,target=/root/.cache/pip pip install --timeout 120 --retries 6 transformers==4.57.3 fastapi uvicorn
+    network_mode: service:air
+    depends_on:
+      air: {condition: service_healthy}
+    volumes:
+      - ./runtime/weights:/weights:ro
+      - ./scripts:/scripts:ro
+    environment:
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "4"
+    command: ["python", "-u", "/scripts/local_models.py", "--bge", "/weights/BAAI/bge-small-zh-v1.5", "--qwen", "/weights/Qwen/Qwen2.5-0.5B-Instruct"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18085/openapi.json',timeout=3)"]
+      interval: 10s
+      retries: 120
+  runner:
+    depends_on:
+      models: {condition: service_healthy}
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./runtime/full-dist:/app/dist:ro
+      - ./runtime/full:/evidence
+    environment:
+      LEDGER_MODE: fisco
+      LLM_BASE_URL: http://127.0.0.1:18085/v1
+      LLM_MODEL: Qwen/Qwen2.5-0.5B-Instruct
+      LLM_API_KEY: local
+      EMBEDDING_BASE_URL: http://127.0.0.1:18085/v1
+      EMBEDDING_MODEL: BAAI/bge-small-zh-v1.5
+      EMBEDDING_REVISION: 7999e1d3359715c523056ef9478215996d62a620
+      EMBEDDING_DIM: "512"
+    command: ["python", "-m", "scripts.full_server"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json',timeout=3)"]
+      interval: 5s
+      retries: 30
+networks:
+  web:
