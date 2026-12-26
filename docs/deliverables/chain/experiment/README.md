@@ -2,7 +2,7 @@
 
 2026-12-23，基于 `main@6287d0e` 和本次新增脚本。单机 Docker Desktop、FISCO BCOS Air 3.17.0、C SDK 3.7.0、PostgreSQL 17、pgvector。实验使用独立项目 `campus-m2-experiment` 的两个卷，与 WSL 演示链、3 号验收卷及业务库隔离。没有向局域网发布端口。
 
-**12 月 24 日更新**　[PR #26](https://github.com/huangmaojun666/campus-trace/pull/26) 的独立实验环境与 [PR #27](https://github.com/huangmaojun666/campus-trace/pull/27) 的真实链实验入口和正式结果均已合入 `main`。本页保留原始交接样例，文末列出正式测量结果与证据。
+**12 月 24 日更新**　[PR #26](https://github.com/huangmaojun666/campus-trace/pull/26) 的独立实验环境与 [PR #27](https://github.com/huangmaojun666/campus-trace/pull/27) 的真实链实验入口和正式结果均已合入 `main`。本页保留原始交接样例，文末说明当前网页的批次核验流程。
 
 ## 2 号的三段样例（12 月 23 日）
 
@@ -37,14 +37,6 @@
 
 本次实测使用本机缓存的 Python 包构建，因 Debian 下载缓慢，用 Linux 内核随机 UUID 代替 uuid-runtime。发行包哈希与仓库一致。默认 prepare 使用原项目 Dockerfile；本机验证过缓存构建、容器内 prepare 和完整 stop、verify。新电脑会生成新密钥和不同的交易，应保存**新电脑的** `runtime/c-lab/chain-check.json`。verify 写入 `chain-recheck.json`。不要删除卷或传输卷内私钥。
 
-## 正式三组实验（12 月 24 日）
+## 网页实验与独立链演练
 
-[8 号正式批次](../../../../experiments/formal/evidence-chain/README.md) 的编号为 `exp-de3c01a5ad04`。其部署交易以 `0x81a18d51` 开头，2 号样例以 `0x57f4a572` 开头。首个合约地址相同，部署记录和签名账户不同。查询正式交易需要保留该批次对应的卷。不能用 2 号的五笔样例交易替代测量回执。
-
-- 3 号的 Registry 支持独立授权、登记与审核。8 号的 [ChainExperimentLedger](../../../../experiments/chain_ledger.py) 使用实验专用的发布和审核签名，隔离批次与文档版本，并处理跨节点同步延迟。[实验入口](../../../../experiments/core.py) 调用真实核验器，使用临时数据库匹配回执与版本事件。
-- [三组结果](../../../../experiments/formal/evidence-chain/results.csv) 共 324 条，另有 9 次预热。B、C 各 108 条全部正确。C 组 54 条回答各附一笔审批交易哈希，另 54 条按预期拒答。36 次模型失败均来自 A 组的换版与待审场景。
-- 8 号归档的[部署与复查信息](../../../../experiments/formal/evidence-chain/chain-evidence/chain-recheck.json)、[三段证明](../../../../experiments/formal/evidence-chain/merkle-proof.json)及[运行记录](../../../../experiments/formal/evidence-chain/run-metadata.md)可供答辩引用。运行记录标注了 9 号复核结论。
-
-## 复现提醒
-
-在独立卷中使用与编译产物匹配的合约。若根目录 `build/` 已由完整版重新编译，二进制哈希可能不同，建议另用干净工作目录复现实验，保留原卷及对应产物。样例的 `verify` 只复查链。正式复跑还需按[8 号交付说明](../../member8/README.md)配置可达的 BGE 与 Qwen 服务，使用新输出目录，保留原批次证据。
+上述五笔交易只用于链演练。当前完整版在同一节点网络内单独部署实验合约，使用独立实验发布员和审核员账户。网页先预检链连接与授权，启动后由[实验账本适配器](../../../../experiments/chain_ledger.py)登记并回读对应批次的数据。请从该批次的 summary.json 核对合约、链和批次编号，再到 results.csv 查看引用交易及校验原因。详见[实验接口](../../../实验接口示例.md)。

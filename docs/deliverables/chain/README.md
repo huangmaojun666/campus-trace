@@ -8,7 +8,7 @@
 |---|---|---|
 |现场演示|12 月 24 日，完整版 Docker 独立卷|[四节点在线](full/nodes.png)、[区块与换版回执](full/chain.png)、[学生查看审批凭证](full/source.png)|
 |C 组实验交接|12 月 23 日，2 号独立实验卷|[五笔交易和三条证明](experiment/chain-check.json)|
-|正式结果|12 月 24 日，8 号批次 `exp-de3c01a5ad04`|[324 条三组结果](../../../experiments/formal/evidence-chain/README.md)，C 组 108 条均判对|
+|问答对照实验|管理员选择本机批次|[实验设计与结果解读](../../实验设计.md)|
 |故障演示|12 月 19 日，WSL 独立网络|[四阶段原始记录](result.json)，下文为该次实验详情|
 
 同一合约地址可能出现在不同的独立网络中。复核时先确定部署交易和数据卷，再按该环境的审批哈希查询。
@@ -85,5 +85,5 @@
 
 - **3、4 号**　[Registry 证据](../registry/README.md)和[文档集成记录](../member4/integration.md)可与[本次双机构回读](full/verification.json)分别复核。每组使用其自身的交易哈希。
 - **6、7 号**　已在完整版页面查看学生引用、管理端节点和链浏览器。详见[验收步骤](full/README.md)及[此前联合验收](../admin/evidence/final/README.md)。
-- **8 号**　已交付独立实验环境和三段样例，正式链适配与 A/B/C 测量由 8 号完成。见[正式运行记录](../../../experiments/formal/evidence-chain/run-metadata.md)。
+- **8 号**　实验合约与业务合约分开，批次证据见[实验存档](../../实验接口示例.md)。
 - **1、9 号**　[讲稿和问答](defense.md)包含可投屏的本机演示顺序、研究结论和故障边界。第二台机器需使用自己的交易哈希。
