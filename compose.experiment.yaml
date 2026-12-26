@@ -8,5 +8,4 @@ services:
       M2_EXPERIMENT: "1"
     volumes:
       - ./runtime/c-lab:/evidence
-      - ./experiments/formal/config.chain.json:/app/experiments/formal/config.chain.json:ro
     command: ["python", "-m", "chain.network.experiment", "verify"]

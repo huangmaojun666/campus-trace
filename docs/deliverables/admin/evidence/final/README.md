@@ -10,7 +10,7 @@
 | 干净工作目录 Docker 构建 | 在独立 worktree `2bfcff4` 中完整镜像与 `web` 阶段均构建通过 | 本文件下方命令与摘要 |
 | 统一 main 本地 HTTP 联调 | 同一 FastAPI + PostgreSQL 17 + pgvector 服务完成发布、独立审核、学生 v1 问答与回执边界检查 | [result.json](result.json) · [cross-role-result.json](cross-role-result.json) |
 | 统一 main 四节点 FISCO 验收 | `chain.registry.acceptance` 通过；发布、审批、换版、Q05/Q06、V01–V03、B01–B04 使用同一业务库与同一合约 | [registry-summary.json](registry-summary.json) · [registry-full.json](registry-full.json) |
-| 实验接口 | 统一后端的 A/B：216 条样本、12 组统计、27 列 CSV；C 组按真实状态失败且导出 409 | [experiments-summary.json](experiments-summary.json) |
+| 实验接口 | 现行流程见[运行前检查与存档](../../../../实验接口示例.md) | [场景定义](../../../../实验设计.md) |
 
 ## 管理端与跨角色浏览器复验
 
@@ -61,10 +61,6 @@ docker compose -p campus-m7-final -f compose.registry.yaml run --rm -T --no-deps
 - 完整性：仅改 V2 第 1 段后文件摘要仍通过，分块根和证明失败，Q05 拒答；证书目录不可用时核验、链查询和问答返回 503。
 - 链与节点：4 个节点在线、每节点 3 个连接；B01 高度 20、交易数 20；归档中的 `registry-full.json` 含 V02 各段证明与完整事件列表。
 
-## 实验接口复查
-
-在统一 fixture 的 `/api/v1/experiments` 上使用管理员身份实测：默认 A/B、六场景、三轮得到 216 条样本、12 组统计，CSV 含表头共 217 行、27 列。请求含 `chain` 组时任务进入 `failed`，错误为“C 组真实联盟链尚未接入……”，导出返回 409；页面行为与 [experiments-examples.json](../../../../../docs/experiments-examples.json) 一致。结果摘要见 [experiments-summary.json](experiments-summary.json)。
-
 ## Docker 构建与自动化复查
 
 在 `git worktree add --detach <临时目录> 2bfcff4` 的干净目录中执行：
@@ -83,7 +79,7 @@ npm run build
 npm run test:e2e -- admin
 ```
 
-## 仍然依赖外部环境的事项
+## 当时的验收范围（历史记录）
 
 - C 组真实链实验仍需 8 号实验服务接入后按相同配置复跑 A/B/C，并交 9 号复核；当前只验证 A/B 与 C 组失败路径，不把失败或模拟值计为 C 组结果。
 - 团队共享链和在线生成模型仍需 2/3/4/5 号部署；本轮四节点为独立单机双机构环境，问答使用原文摘录，未调用外部模型。
