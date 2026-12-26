@@ -5,6 +5,7 @@ import os
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from tests.environment import environment
@@ -26,12 +27,22 @@ V1 = "/api/v1"
 class Experiments(unittest.TestCase):
     def setUp(self):
         self.enterContext(isolated())
-        self.enterContext(environment(LLM_API_KEY=""))
+        self.enterContext(environment(LLM_API_KEY="", QA_ADAPTIVE="0", EMBEDDING_BASE_URL=""))
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(experiments_api.store, "ROOT", self.folder))
+        offline = core.rag.generate
+        async def fake_generate(question, sources, settings=None):
+            if settings:
+                self.assertEqual(settings.model, "mock-local")
+            return await offline(question, sources)
+        self.enterContext(patch.object(core.rag, "generate", fake_generate))
+        self.enterContext(patch.object(core.rag, "complete", side_effect=AssertionError("network disabled")))
         with experiments_api._LOCK:
             experiments_api._RUNS.clear()
         self.c = self.enterContext(TestClient(main.app))
         self.admin = sign_in(self.c, "admin")
         self.student = sign_in(self.c, "student")
+        self.call("PUT", "/model-settings", json=dict(model="mock-local", base_url="http://localhost/v1", api_key="test-secret-key"))
 
     def call(self, method, path, status=200, headers=None, **kwargs):
         response = self.c.request(method, V1 + path, headers=self.admin if headers is None else headers, **kwargs)
@@ -94,6 +105,69 @@ class Experiments(unittest.TestCase):
         self.call("POST", "/experiments", 422, json={**valid, "timeout_ms": -1})
         self.call("POST", "/experiments", 422, json={**valid, "timeout_ms": 600001})
         self.assertEqual(self.call("GET", "/experiments").json()["total"], 0)
+
+    def test_trust_archive(self):
+        config = dict(dataset_id="campus-v2", scenes=list(scoring.SCENES), groups=list(scoring.GROUPS),
+                      repeats=3, top_k=3, seed=42)
+        self.assertEqual(core.trial_total(config), 432)
+        config.update(groups=["central"], scenes=["file_trust", "chunk_trust"], repeats=1)
+        check = self.call("POST", "/experiments/preflight", json=config).json()
+        self.assertEqual(check["model"], "mock-local")
+        run = self.start(**config)
+        result = self.wait(run["id"])
+        self.assertEqual(result["run"]["status"], "succeeded", result)
+        self.assertEqual(len(result["samples"]), 12)
+        for sample in result["samples"]:
+            self.assertFalse(sample["correct"])
+            self.assertFalse(sample["error"])
+            self.assertEqual(sample["checked_bad"], 1)
+            self.assertEqual(sample["detected_bad"], 0)
+        folder = self.folder / run["id"]
+        for path in folder.iterdir():
+            self.assertNotIn("test-secret-key", path.read_text(encoding="utf8"))
+        self.assertTrue((folder / "report.md").exists())
+        self.assertIn("mock-local", (folder / "results.csv").read_text(encoding="utf8"))
+        experiments_api._RUNS.clear()
+        experiments_api._restore()
+        self.assertEqual(self.wait(run["id"]), result)
+        self.call("GET", "/experiments/" + run["id"] + "/export")
+        self.call("DELETE", "/model-settings")
+        self.call("POST", "/experiments", 422, json=config)
+
+    def test_independent_snapshot_detects_untrusted_reference(self):
+        # Snapshot fixture only. No on-chain writes and no model requests.
+        from backend.checks import verify_version
+        from backend.retrieval import local_check
+        cases = core.dataset_cases("campus-v2")
+        with core._temporary_schema() as schema, core._work_connection(schema) as db:
+            ledger = core.LocalLedger(db)
+            for scene, reason in (("file_trust", "file_mismatch"), ("chunk_trust", "chunk_mismatch")):
+                case = next(c for c in cases if c["scene"] == scene)
+                core._reset_dataset(db)
+                core._seed_dataset(db, ledger, cases)
+                snapshot = ledger.read(case["doc_id"], 1)
+                core._apply_scene(db, ledger, case)
+                row = next(r for r in core.versions(db, [core.KB_ID]) if r["id"] == case["doc_id"])
+                self.assertTrue(local_check(db, row)["eligible"])
+                with patch.object(ledger, "read", return_value=snapshot):
+                    check = verify_version(row, ledger)
+                    self.assertFalse(check["eligible"])
+                    self.assertIn(reason, check["reasons"])
+
+    def test_recover_interruption(self):
+        config = dict(dataset_id="campus-v2", scenes=["normal"], groups=["plain"], repeats=1, top_k=3, seed=42)
+        with patch.object(experiments_api, "Thread"):
+            run = self.start(**config)
+        experiments_api._RUNS.clear()
+        experiments_api._restore()
+        result = self.wait(run["id"])
+        self.assertEqual(result["run"]["status"], "failed")
+        self.assertIn("中断", result["run"]["error"])
+        self.call("GET", "/experiments/" + run["id"] + "/export", 409)
+        self.call("DELETE", "/model-settings")
+        with environment(LLM_BASE_URL="http://localhost/v1", LLM_MODEL="server-test", LLM_API_KEY="fake"):
+            info = self.call("POST", "/experiments/preflight", json=config).json()
+            self.assertEqual(info["model"], "server-test")
 
     def test_core_trial_behavior(self):
         config = {
