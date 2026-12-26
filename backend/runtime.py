@@ -2,14 +2,17 @@
 import os
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from .auth import User, current_user
+from .auth import User, current_user, require_role
 from . import model_settings, rag
 from .model_settings import ModelSettings
 
 router = APIRouter(tags=["运行配置"])
+
+
+admin = Depends(require_role("admin"))
 
 
 class RuntimeInfo(BaseModel):
@@ -22,11 +25,11 @@ class RuntimeInfo(BaseModel):
 
 
 @router.get("/runtime", response_model=RuntimeInfo, response_model_exclude_unset=True)
-def runtime_info(request: Request, user: User = Depends(current_user)):
+def runtime_info(user: User = Depends(current_user)):
     info = server_info()
-    personal = model_settings.current(request.state.digest)
-    if personal:
-        return info.model_copy(update=dict(personal=True, generation="configured", model=personal.model,
+    shared = model_settings.current()
+    if shared:
+        return info.model_copy(update=dict(personal=True, generation="configured", model=shared.model,
                                            retrieval="bm25", embedding_model=None))
     return info
 
@@ -50,26 +53,26 @@ def server_info():
 
 
 @router.get("/model-settings")
-def read_settings(request: Request, user: User = Depends(current_user)):
-    personal = model_settings.current(request.state.digest)
-    return dict(base_url=personal.base_url, model=personal.model) if personal else None
+def read_settings(user: User = admin):
+    shared = model_settings.current()
+    return dict(base_url=shared.base_url, model=shared.model) if shared else None
 
 
 @router.put("/model-settings")
-async def save_settings(data: ModelSettings, request: Request, user: User = Depends(current_user)):
-    model_settings.remember(request.state.digest, request.state.session_expiry, data)
+async def save_settings(data: ModelSettings, user: User = admin):
+    model_settings.configure(data)
     return dict(base_url=data.base_url, model=data.model)
 
 
 @router.delete("/model-settings")
-def clear_settings(request: Request, user: User = Depends(current_user)):
-    model_settings.forget(request.state.digest)
+def clear_settings(user: User = admin):
+    model_settings.configure(None)
     return {"ok": True}
 
 
 @router.post("/model-settings/test")
-async def test_connection(request: Request, data: ModelSettings | None = None, user: User = Depends(current_user)):
-    settings = data or model_settings.current(request.state.digest)
+async def test_connection(data: ModelSettings | None = None, user: User = admin):
+    settings = data or model_settings.current()
     if not settings:
         raise HTTPException(422, "请先填写模型设置。")
     try:

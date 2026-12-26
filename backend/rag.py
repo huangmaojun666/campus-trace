@@ -74,7 +74,7 @@ def refusal():
 
 def failed_answer(reason):
     messages = {
-        "configuration": "请先在页面顶部的「模型设置」中配置模型地址、模型名和 API Key。",
+        "configuration": "模型服务尚未配置完整，请联系管理员检查模型设置。",
         "authentication": "生成模型 API 鉴权失败，请检查模型设置中的密钥。",
         "rate_limit": "生成模型 API 额度不足或请求过于频繁，请稍后重试。",
         "timeout": "生成模型 API 请求超时，请稍后重试。",

@@ -30,7 +30,7 @@ onBeforeUnmount(() => controller?.abort())
   <div class="environment-bar">
     <span v-if="showSettings || !auth.user">
       <i class="status-dot" />{{ environmentLabel }}
-      <span v-if="runtime" class="environment-note" data-testid="runtime-summary"> · {{ runtime.personal ? '本次登录' : '服务器默认' }} · {{ runtimeSummary(runtime) }}</span>
+      <span v-if="runtime" class="environment-note" data-testid="runtime-summary"> · {{ runtime.personal ? '管理员配置' : '服务器默认' }} · {{ runtimeSummary(runtime) }}</span>
       <span v-else-if="loading" class="environment-note"> · 正在读取运行配置</span>
       <span v-else-if="error" class="environment-note" role="status"> · 运行配置暂不可读：{{ error }}</span>
     </span>

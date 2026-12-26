@@ -43,7 +43,7 @@ async function run(action: 'load' | 'save' | 'test' | 'clear') {
     }
     visible.value = false; key.value = ''
     emit('changed')
-    ElMessage.success(action === 'save' ? '已保存，下一次提问生效' : '已清除个人模型配置')
+    ElMessage.success(action === 'save' ? '已保存，下一次提问生效' : '已恢复服务器默认配置')
   } catch (e) { error.value = errorText(e) }
   finally { busy.value = '' }
 }
@@ -54,7 +54,7 @@ async function run(action: 'load' | 'save' | 'test' | 'clear') {
   <el-dialog v-model="visible" title="模型设置" width="min(480px, 94vw)" append-to-body
     :close-on-click-modal="false" :show-close="!busy" :close-on-press-escape="!busy" @closed="key = ''">
     <form id="model-form" class="model-form" @submit.prevent="run('save')" @input="tested = false; error = ''">
-      <p>使用兼容 OpenAI Chat Completions 的服务。仅本次登录有效，退出登录或服务重启后需重新配置。</p>
+      <p>使用兼容 OpenAI Chat Completions 的服务。保存后，所有用户的问答和新实验都会使用该模型。退出登录后仍有效，服务重启后需重新配置。</p>
       <label>服务地址（支持本机、局域网和公网）
         <el-input v-model="url" :disabled="!!busy" maxlength="512" autocomplete="off" placeholder="https://api.example.com/v1" />
       </label>

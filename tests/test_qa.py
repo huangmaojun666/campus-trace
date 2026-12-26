@@ -225,36 +225,46 @@ class QA(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()["id"]
 
-    def test_personal_model(self):
+    def test_admin_model_shared_with_students(self):
+        admin = sign_in(self.c, "admin")
         url = "/api/v1/model-settings"
         settings = dict(base_url="https://api.example.org/v1/chat/completions", model="demo", api_key="secret-test")
         self.assertEqual(self.c.get(url).status_code, 401)
         for address in ("http://localhost:11434/v1", "https://127.0.0.1:1234", "http://192.168.1.100:8080/v1"):
-            result = self.c.put(url, headers=self.user, json=dict(settings, base_url=address, api_key=""))
+            result = self.c.put(url, headers=admin, json=dict(settings, base_url=address, api_key=""))
             self.assertEqual(result.status_code, 200)
             self.assertEqual(result.json()["base_url"], address)
         for address in ("file:///tmp", "https://example.org?token=key"):
-            result = self.c.put(url, headers=self.user, json=dict(settings, base_url=address))
+            result = self.c.put(url, headers=admin, json=dict(settings, base_url=address))
             self.assertEqual(result.status_code, 422)
             self.assertNotIn("secret-test", result.text)
-        other = sign_in(self.c, "student")
+        for headers in (self.user, sign_in(self.c, "publisher"), sign_in(self.c, "reviewer")):
+            for method, path in (("GET", url), ("PUT", url), ("DELETE", url), ("POST", url+"/test")):
+                result = self.c.request(method, path, headers=headers, json=settings)
+                self.assertEqual(result.status_code, 403)
         with patch.object(rag.httpx.AsyncClient, "post", new_callable=AsyncMock) as post:
             post.return_value = Mock(status_code=200)
             post.return_value.json.return_value = {"choices": [{"message": {"content": "成绩排名专业前10%[1]。"}}]}
-            saved = self.c.put(url, headers=self.user, json=settings)
+            saved = self.c.put(url, headers=admin, json=settings)
             self.assertEqual(saved.json(), dict(model="demo", base_url="https://api.example.org/v1"))
-            self.assertEqual(self.c.get(url, headers=self.user).json(), saved.json())
-            self.assertIsNone(self.c.get(url, headers=other).json())
-            self.assertEqual(self.c.post(url+"/test", headers=self.user).status_code, 200)
-            self.assertEqual(self.c.get("/api/v1/runtime", headers=self.user).json()["model"], "demo")
+            self.assertEqual(self.c.get(url, headers=admin).json(), saved.json())
+            self.assertEqual(self.c.post(url+"/test", headers=admin).status_code, 200)
+            self.c.post("/api/v1/auth/logout", headers=admin).raise_for_status()
+            runtime = self.c.get("/api/v1/runtime", headers=self.user)
+            self.assertEqual(runtime.json()["model"], "demo")
+            self.assertNotIn("secret-test", runtime.text)
+            self.assertNotIn("api.example.org", runtime.text)
             self.assertEqual(self.post()["mode"], "generated")
             self.assertEqual(self.post("/ask/stream")[-1][1]["mode"], "generated")
             self.assertEqual(post.await_count, 3)
             self.assertEqual(str(post.call_args.args[0]), "https://api.example.org/v1/chat/completions")
             self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer secret-test")
             self.assertEqual(post.call_args.kwargs["json"]["model"], "demo")
-            self.assertEqual(self.c.delete(url, headers=self.user).status_code, 200)
-            self.assertIsNone(self.c.get(url, headers=self.user).json())
+            admin = sign_in(self.c, "admin")
+            self.assertEqual(self.c.delete(url, headers=admin).status_code, 200)
+            self.assertIsNone(self.c.get(url, headers=admin).json())
+
+            self.assertEqual(self.c.get("/api/v1/runtime", headers=self.user).json()["generation"], "extract")
 
     def test_scope_and_validation(self):
         self.assertEqual(self.c.post("/api/v1/ask", json={"question":self.q,"kb_ids":[self.kb]}).status_code,401)

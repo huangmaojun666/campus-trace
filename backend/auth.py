@@ -90,13 +90,12 @@ def current_user(request: Request, credentials=Depends(bearer)):
         raise HTTPException(401, "请先登录")
     request.state.digest = digest(credentials.credentials)
     with connection() as db:
-        row = db.execute(f"""SELECT {FIELDS},s.expires_at FROM auth_sessions s
+        row = db.execute(f"""SELECT {FIELDS} FROM auth_sessions s
             JOIN users u ON u.id=s.user_id JOIN orgs o ON o.id=u.org_id
             WHERE s.digest=%s AND s.expires_at>now() AND u.enabled AND o.enabled""",
                          (request.state.digest,)).fetchone()
     if not row:
         raise HTTPException(401, "登录已失效")
-    request.state.session_expiry = row.pop("expires_at").timestamp()
     return User(**row)
 
 
@@ -167,6 +166,4 @@ def logout(request: Request, user: User = Depends(current_user)) -> Ack:
     with connection() as db:
         db.execute("DELETE FROM auth_sessions WHERE digest=%s", (request.state.digest,))
         audit(db, request, user.id, "logout", user.id)
-    from .model_settings import forget
-    forget(request.state.digest)
     return Ack()

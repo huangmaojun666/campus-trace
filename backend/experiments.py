@@ -147,10 +147,10 @@ def _restore():
 _restore()
 
 
-def _settings(request):
-    personal = model_settings.current(request.state.digest)
-    if personal:
-        return personal, "管理员配置"
+def _settings():
+    shared = model_settings.current()
+    if shared:
+        return shared, "管理员配置"
     try:
         if not os.getenv("LLM_API_KEY", "").strip():
             raise ValueError
@@ -205,7 +205,7 @@ def preflight(body: Trial, request: Request, actor=admin):
             ChainExperimentLedger()
         except ChainUnavailable:
             raise HTTPException(503, "C 组未就绪，请检查实验合约、独立账号授权及节点连接。")
-    settings, source = _settings(request)
+    settings, source = _settings()
     return {"total": total, "model": settings.model, "source": source}
 
 
@@ -219,7 +219,7 @@ def create_trial(body: Trial, request: Request, actor=admin) -> Run:
     except InvalidConfig as exc:
         raise HTTPException(400, str(exc))
 
-    settings, source = _settings(request)
+    settings, source = _settings()
     created_at = datetime.now(timezone.utc)
     run_id = created_at.strftime("e%Y%m%d_%H%M%S_") + uuid4().hex[:10]
     run = {

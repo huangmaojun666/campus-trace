@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from tests.environment import environment
 import os
 import json
-from backend import main
+from backend import main, model_settings
 import uuid
 import psycopg
 from psycopg import sql
@@ -30,6 +30,7 @@ def isolated(*, with_samples=True):
                                    (role,role,role,role))
                 yield
         finally:
+            model_settings.configure(None)
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(schema))
 
 

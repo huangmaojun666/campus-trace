@@ -1,6 +1,5 @@
-"""Single-worker, session-scoped model credentials. Never persist or echo keys."""
+"""Single-worker, administrator-managed model credentials. Never persist or echo keys."""
 import os
-import time
 from threading import Lock
 
 import httpx
@@ -50,23 +49,16 @@ class ModelSettings(BaseModel):
         return endpoint, {"headers": {"Authorization": "Bearer " + key} if key else {}}
 
 
-_sessions: dict[str, tuple[float, ModelSettings]] = {}
+_shared: ModelSettings | None = None
 _lock = Lock()
 
 
-def current(digest):
+def current() -> ModelSettings | None:
     with _lock:
-        now = time.time()
-        for key in [key for key, (expiry, _) in _sessions.items() if expiry <= now]:
-            del _sessions[key]
-        return _sessions.get(digest, (None, None))[1]
+        return _shared
 
 
-def remember(digest, expiry, settings):
+def configure(settings: ModelSettings | None):
+    global _shared
     with _lock:
-        _sessions[digest] = (expiry, settings)
-
-
-def forget(digest):
-    with _lock:
-        _sessions.pop(digest, None)
+        _shared = settings

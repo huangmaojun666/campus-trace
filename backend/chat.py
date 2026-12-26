@@ -309,7 +309,7 @@ async def finish(data, user, query, sources, verifier, started, metrics):
 async def ask(data: Ask, request: Request, user: User = Depends(current_user)) -> Answer:
     started = perf_counter()
     verifier = getattr(request.app.state, "verifier", None)
-    data._model = model_settings.current(request.state.digest)
+    data._model = model_settings.current()
     query, sources, metrics = await begin(data, user, verifier, started)
     try:
         result = await finish(data, user, query, sources, verifier, started, metrics)
@@ -342,7 +342,7 @@ def event(name, value):
 async def stream(data: Ask, request: Request, user: User = Depends(current_user)):
     started = perf_counter()
     verifier = getattr(request.app.state, "verifier", None)
-    data._model = model_settings.current(request.state.digest)
+    data._model = model_settings.current()
     query, sources, metrics = await begin(data, user, verifier, started)
 
     async def events():
