@@ -25,7 +25,7 @@ const previous = ref<Pick<Turn, 'question' | 'result'>[]>([])
 const stage = ref(''), drawerHistorical = ref(false)
 const fallbackLabels: Record<string, string> = {
   timeout:'生成超时', service:'模型服务异常', citation:'引用校验失败', citation_index:'引用编号无效',
-  content:'内容核对失败', format:'回答格式异常', configuration:'模型配置异常',
+  content:'内容核对失败', format:'回答格式异常', configuration:'模型配置异常', authentication:'密钥验证失败', rate_limit:'调用受限', incomplete:'生成未完成',
 }
 async function copyAnswer(answer: Answer) {
   try {
@@ -49,6 +49,14 @@ async function refreshSuggestions() {
   const docs = await getDocuments(undefined, undefined, true).catch(() => [])
   if (request === titleRequest) titles.value = docs
 }
+function replacements(sources: SourceRef[]) {
+  const versions = new Map(titles.value.map(doc => [doc.id,doc.active_v]))
+  return sources.flatMap((s,i) => {
+    const v = versions.get(s.doc_id)
+    return v && v !== s.v && sources.findIndex(other=>other.doc_id===s.doc_id)===i
+      ? [{doc_id:s.doc_id, v, old:s.v, citation:i+1}] : []
+  })
+}
 const suggestions = computed(() => {
   const docs = titles.value.filter(d => kbIds.value.includes(d.kb_id))
   const questions = docs.flatMap(doc => doc.suggestions ?? [])
@@ -61,7 +69,7 @@ let clock: number
 async function init(initial = false) {
   await loadKBs()
   if (!kbs.value) return
-  if (!chatId.value) void refreshSuggestions()
+  void refreshSuggestions()
   if (initial && !chatId.value) kbIds.value = kbs.value.map(k => k.id)
   else if (!chatId.value) {
     const valid = kbIds.value.filter(id => kbs.value!.some(kb => kb.id === id))
@@ -132,7 +140,7 @@ function openSource(index: number) { const source = result.value?.sources[index]
 </script>
 <template>
   <div class="ask-page" :class="{ conversation:result || busy || loadingHistory }"><div class="ask-topline"><span class="page-kicker"><i class="status-dot" />校园制度 · 可信问答</span><RouterLink class="text-link" to="/library">浏览知识库 <AppIcon name="up" :size="15" /></RouterLink></div>
-    <div class="ask-intro" :class="{ compact: result || busy }"><span class="intro-symbol"><AppIcon name="layers" :size="34" /></span><p class="eyebrow">ASK WITH CONFIDENCE</p><h1>关于校园，你想了解什么<span>？</span></h1><p class="intro-description">从现行制度中寻找答案，让每一次提问都有可信的依据。</p></div>
+    <div class="ask-intro" :class="{ compact: result || busy }"><span class="intro-symbol"><AppIcon name="layers" :size="34" /></span><h1>关于校园，你想了解什么<span>？</span></h1><p class="intro-description">选择知识库提问，点击回答中的引用即可核对原文。</p></div>
     <AsyncState :loading="loading" :error="kbError" :empty="!kbs?.length" empty-title="还没有可用的知识库" empty-text="请联系发布部门上传并审核制度后，再开始提问。" @retry="init(true)">
       <form class="question-composer" @submit.prevent="submit()"><div class="composer-scope"><AppIcon name="library" :size="17" /><span>检索范围</span><el-select v-model="kbIds" aria-label="检索知识库" multiple collapse-tags collapse-tags-tooltip :max-collapse-tags="2" placeholder="选择知识库" :disabled="busy || !!chatId"><el-option v-for="kb in kbs" :key="kb.id" :label="kb.name" :value="kb.id" /></el-select><span v-if="chatId" class="scope-locked small muted">会话范围已固定</span><button v-else type="button" class="icon-button" aria-label="刷新知识库范围" :disabled="busy" @click="init()"><AppIcon name="refresh" :size="14" /></button></div><el-input v-model="question" aria-label="你的问题" type="textarea" :rows="result || busy ? 1 : 3" resize="none" maxlength="300" :placeholder="result ? '继续提问…' : suggestions[0] ? '例如：' + suggestions[0].question : '输入你想了解的制度问题…'" :disabled="busy || loadingHistory" @keydown.ctrl.enter.prevent="submit()" @keydown.meta.enter.prevent="submit()" /><div class="composer-actions"><span><AppIcon name="shield" :size="15" />仅依据可验证的有效制度回答</span><div><el-checkbox v-model="stream" :disabled="busy" aria-label="流式回答">流式回答</el-checkbox><span class="character-count">{{ question.length }}/300</span><el-button v-if="busy" @click="controller?.abort()">停止请求</el-button><el-button v-else type="primary" native-type="submit" :disabled="loadingHistory || invalidScope"><AppIcon name="send" :size="17" />发送问题</el-button></div></div></form>
     </AsyncState>
@@ -144,6 +152,10 @@ function openSource(index: number) { const source = result.value?.sources[index]
           <strong>{{ turn.question }}</strong>
           <AnswerMarkdown :text="turn.result.answer" :source-count="turn.result.sources.length"
             @source="i => showSource(turn.result.sources[i], true)" />
+          <div v-for="item in replacements(turn.result.sources)" :key="item.doc_id" class="notice warning">
+            引用 [{{item.citation}}] 已换版 · V{{item.old}} → V{{item.v}}
+            <button class="text-link" @click="showSource({doc_id:item.doc_id,v:item.v})">查看现行原文</button>
+          </div>
           <div class="reply-tools">
             <button v-for="(source,i) in turn.result.sources" :key="i" class="citation-chip" @click="showSource(source,true)">
               [{{i+1}}] {{source.title}} · V{{source.v}} · 历史引用
@@ -153,16 +165,27 @@ function openSource(index: number) { const source = result.value?.sources[index]
           </div>
         </article>
       </div>
-      <div class="asked-question"><span>你的问题</span><h2>{{ asked }}</h2></div><article class="surface answer-card"><div class="answer-card-top"><div class="answer-label"><span class="answer-logo"><AppIcon name="layers" :size="20" /></span><strong>知源的回答</strong></div><span class="mode-label">{{ historical ? '历史回答快照' : result.mode === 'refused' ? '无有效依据 · 拒答' : result.mode === 'generated' ? '模型生成' : '原文摘录' }}</span></div><div v-if="historical && result.sources.length" class="notice warning">这是历史记录。引用可能已换版，请打开来源重新核验，或重新提问。</div><p v-if="result.fallback" class="notice warning">{{fallbackLabels[result.fallback] || '生成失败'}}。</p>
-      <AnswerMarkdown :text="result.answer" :source-count="result.mode === 'refused' ? 0 : result.sources.length" @source="openSource" /><div v-if="result.mode !== 'refused' && result.sources.length" class="citation-inline"><span>引用依据</span><button v-for="(source, i) in result.sources" :key="i" class="citation-chip" @click="openSource(i)">[{{ i + 1 }}] {{ source.org_name }} · V{{ source.v }}<AppIcon name="up" :size="13" /></button></div><div class="reply-tools">
+      <div class="asked-question"><span>你的问题</span><h2>{{ asked }}</h2></div><article class="surface answer-card"><div class="answer-card-top"><div class="answer-label"><span class="answer-logo"><AppIcon name="layers" :size="20" /></span><strong>知源的回答</strong></div><span class="mode-label">{{ historical ? '历史回答快照' : result.fallback ? '模型调用未完成' : result.mode === 'refused' ? '无有效依据 · 拒答' : result.mode === 'generated' ? '模型生成' : '原文摘录' }}</span></div><div v-if="historical && result.sources.length" class="notice warning">这是历史记录。引用可能已换版，请打开来源重新核验，或重新提问。</div><p v-if="result.fallback" class="notice warning">{{fallbackLabels[result.fallback] || '生成失败'}}。</p>
+      <div v-for="item in replacements(result.sources)" :key="item.doc_id" class="notice warning">
+        引用 [{{item.citation}}] 已从 V{{item.old}} 更新至 V{{item.v}}。
+        <button class="text-link" @click="showSource({doc_id:item.doc_id,v:item.v})">核对现行原文</button>
+        <button class="text-link" :disabled="busy || invalidScope" @click="submit(asked)">按现行版本重新提问</button>
+      </div>
+      <AnswerMarkdown :text="result.answer" :source-count="result.mode === 'refused' ? 0 : result.sources.length" @source="openSource" />
+      <div v-if="result.mode==='refused'" class="notice">
+        {{result.fallback ? '模型未能完成回答，可稍后重试或直接查看原文。' : '建议补充制度名称和具体事项，或在新问答中调整检索范围。'}}
+        <RouterLink class="text-link" to="/library">查阅现行制度 →</RouterLink>
+      </div>
+      <div v-if="result.mode !== 'refused' && result.sources.length" class="citation-inline"><span>引用依据</span><button v-for="(source, i) in result.sources" :key="i" class="citation-chip" @click="openSource(i)">[{{ i + 1 }}] {{ source.org_name }} · V{{ source.v }}<AppIcon name="up" :size="13" /></button></div><div class="reply-tools">
         <button class="text-link" @click="copyAnswer(result)">复制回答</button>
         <button class="text-link" :disabled="busy" @click="submit(asked)">重新提问</button>
       </div><div class="answer-footnote"><AppIcon name="help" :size="14" />回答仅供参考，具体执行请以原文与主管部门解释为准。<span>{{ result.elapsed_ms }} ms</span></div></article>
       <div v-if="result.mode !== 'refused' && result.sources.length" class="source-cards"><div class="section-caption"><component :is="historical || !result.sources.every(s => s.verified) ? FileSearch : ShieldCheck" :size="28" /><h3>答案的来处 <span>{{ result.sources.length }}</span></h3><button class="text-link small" @click="openSource(0)">{{ result.sources.length === 1 ? '查看核验详情' : '核验首条来源' }} ↗</button></div><button v-for="(source, i) in result.sources" :key="i" class="source-card" @click="openSource(i)"><span class="source-number">{{ String(i + 1).padStart(2, '0') }}</span><div class="source-card-content"><h3>{{ source.title }} <span>V{{ source.v }}</span></h3><p>{{ source.org_name }} · 第 {{ source.chunk }} 段 · {{ source.ledger === 'local' ? '本地模拟' : '联盟链' }}</p><blockquote v-if="!historical">{{ source.text }}</blockquote></div><div class="source-card-status"><span :class="historical || !source.verified ? 'text-warning' : 'text-success'">{{ historical ? '历史引用 · 待重验' : source.verified ? '回答时校验通过' : '未通过核验' }}</span><AppIcon name="up" :size="18" /></div></button></div>
       <RouterLink class="text-link history-link" to="/chats"><AppIcon name="history" :size="16" />查看全部会话 <span class="muted small">{{ historyLocation }}</span></RouterLink>
     </section>
-    <template v-else-if="!busy && suggestions.length"><div class="suggestions-heading"><span>不妨从这些问题开始</span><span class="muted">根据所选范围推荐</span></div><div class="suggestion-grid"><button v-for="item in suggestions" :key="item.question" class="suggestion-card" :disabled="loading || !!kbError || !kbs?.length" @click="submit(item.question)"><span class="suggestion-topic"><AppIcon :name="item.icon" :size="18" />{{ item.topic }}</span><strong>{{ item.question }}</strong><AppIcon name="up" :size="18" /></button></div><div class="trust-strip"><div><span>01</span><strong>检索有效制度</strong><p>从选定知识库查找依据</p></div><AppIcon name="chevron" :size="16" /><div><span>02</span><strong>核对来源完整性</strong><p>检查版本状态与登记摘要</p></div><AppIcon name="chevron" :size="16" /><div><span>03</span><strong>回答附带引用</strong><p>随时回到原文验证</p></div></div></template>
-  </div><SourceDrawer v-model="drawerOpen" :source="selected" :historical="drawerHistorical" />
+    <template v-else-if="!busy && suggestions.length"><div class="suggestions-heading"><span>不妨从这些问题开始</span><span class="muted">根据所选范围推荐</span></div><div class="suggestion-grid"><button v-for="item in suggestions" :key="item.question" class="suggestion-card" :disabled="loading || !!kbError || !kbs?.length" @click="submit(item.question)"><span class="suggestion-topic"><AppIcon :name="item.icon" :size="18" />{{ item.topic }}</span><strong>{{ item.question }}</strong><AppIcon name="up" :size="18" /></button></div><details class="trust-guide"><summary>回答如何核验？</summary><div class="trust-strip"><div><span>01</span><strong>检索有效制度</strong><p>从选定知识库查找依据</p></div><AppIcon name="chevron" :size="16" /><div><span>02</span><strong>核对来源完整性</strong><p>检查版本状态与登记摘要</p></div><AppIcon name="chevron" :size="16" /><div><span>03</span><strong>回答附带引用</strong><p>随时回到原文验证</p></div></div></details></template>
+  </div>
+  <SourceDrawer v-model="drawerOpen" :source="selected" :historical="drawerHistorical" />
 </template>
 
 <style scoped>

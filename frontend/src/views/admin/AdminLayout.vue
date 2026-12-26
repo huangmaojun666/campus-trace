@@ -37,6 +37,6 @@ async function logout() {
         <button aria-label="退出登录" @click="logout"><LogOut :size="18" /></button>
       </div>
     </aside>
-    <main class="admin-workspace"><RouterView :key="$route.path" /></main>
+    <main class="admin-workspace"><RouterView :key="$route.fullPath" /></main>
   </div>
 </template>

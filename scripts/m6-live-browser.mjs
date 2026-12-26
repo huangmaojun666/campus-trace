@@ -68,9 +68,10 @@ try {
   const student = await actor('student')
   const runtime = await api(student, 'GET', '/runtime')
   if (runtime.ledger !== state.ledger || runtime.generation !== 'extract') throw new Error('Unexpected runtime configuration')
-  await expect(student.getByTestId('runtime-summary')).toContainText(state.ledger === 'fisco' ? 'FISCO BCOS' : '本地模拟账本')
-  await expect(student.getByTestId('runtime-summary')).toContainText('原文摘录（未启用生成模型）')
-  if (state.ledger === 'fisco') await expect(student.locator('.environment-bar')).not.toContainText('本地模拟')
+  for (const page of [student, publisher, reviewer]) {
+    await expect(page.locator('.environment-bar')).toHaveText('动态')
+  }
+  result.checks.push('学生、发布者和审核员顶部仅显示动态')
   result.runtime = runtime
   await expect(student.getByRole('button', { name: '发送问题', exact: true })).toBeEnabled()
   await student.locator('.composer-scope .el-select').click()
@@ -163,15 +164,7 @@ try {
   await expect(student.getByText('会话中的知识库已停用或不可见，请开启新问答并选择可用知识库。')).toBeVisible()
   await expect.poll(async () => await button(student, '发送问题').count() === 0 || await button(student, '发送问题').isDisabled()).toBe(true)
   result.checks.push('另一角色停用知识库后，学生返回页面会刷新范围并阻止继续提问')
-  // 同一真实网页验证配置读取失败及重试，不沿用旧配置制造服务可用的印象。
-  await student.route('**/api/v1/runtime', route => route.fulfill({ status: 503, json: { code: 'SERVICE_UNAVAILABLE', message: '运行配置不可读', request_id: 'runtime-retry-check' } }))
-  await button(student, '刷新运行配置').click()
-  await expect(student.locator('.environment-bar')).toContainText('runtime-retry-check')
-  await expect(student.getByTestId('runtime-summary')).toHaveCount(0)
-  await student.unroute('**/api/v1/runtime')
-  await button(student, '刷新运行配置').click()
-  await expect(student.getByTestId('runtime-summary')).toContainText(state.ledger === 'fisco' ? 'FISCO BCOS' : '本地模拟账本')
-  result.checks.push('运行配置失败清除旧状态并保留请求编号，重试恢复真实模式')
+  expect(requests).not.toContain('/api/v1/runtime')
   if (requests.some(p => p.startsWith('/api/') && !p.startsWith('/api/v1/'))) throw new Error('Unexpected API version')
   result.checks.push('默认 npm run dev 的学生业务全部使用 v1')
   if (errors.length) throw new Error(errors.join('\n'))

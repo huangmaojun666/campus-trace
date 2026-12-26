@@ -7,6 +7,15 @@ import NetworkMap from '@/components/admin/NetworkMap.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
 import { useAsync } from '@/composables/useAsync'
 
+import { formatTime } from '@/utils/format'
+const reasons: Record<string,string> = {
+  no_documents:'范围内无候选文档',blocked_candidates:'存在核验拦截且未检索到片段',no_hits:'未检索到候选片段',
+  no_eligible_hits:'候选片段未通过筛选或核验', insufficient_evidence:'已提供片段，仍无法据此回答',
+  embedding:'向量服务异常',http_409:'回答期间来源发生变化',
+  verification:'来源核验服务异常', timeout:'生成超时', service:'模型服务异常', authentication:'模型鉴权失败',
+  rate_limit:'模型限流', format:'输出格式异常', content:'内容未通过检查', citation:'引用核验失败',
+  citation_index:'引用编号异常', configuration:'生成配置不完整', internal:'内部异常'
+}
 const days = ref(7)
 const { data, loading, error, run } = useAsync(() => dashboard(days.value))
 const { data: chain, loading: waiting, error: fault, run: refreshNetwork } = useAsync(network)
@@ -60,13 +69,34 @@ const metrics = computed(() => {
         <h2>问答质量 · 近 {{days}} 天</h2>
         <div class="outcome-grid">
           <div>有效回答率<strong>{{rate(quality.answered)}}</strong>{{quality.answered}} 次有效回答</div>
-          <div>拒答率<strong>{{rate(quality.refused)}}</strong>{{quality.refused}} 次依据不足</div>
+          <div>拒答率<strong>{{rate(quality.refused)}}</strong>{{quality.refused}} 次拒答</div>
           <div>平均耗时<strong>{{quality.avg_ms}} ms</strong>P95 · {{quality.p95_ms}} ms</div>
           <div>请求失败<strong>{{quality.failed}} 次</strong>核验服务异常 {{quality.verification_errors}} 次</div>
           <div>模型异常<strong>{{quality.model_errors}} 次</strong>降级摘录 {{quality.fallback}} 次</div>
         </div>
         <small>按 {{completed}} 次有结果的请求统计，含失败，不含取消（{{quality.cancelled}} 次）及升级前无结果记录。耗时包含已记录的取消请求。</small>
-        <h2>服务状态</h2>
+        <div v-if="quality.timed" class="timings">
+          <b>平均阶段耗时 · {{quality.timed}} 次</b>
+          <span>检索 {{quality.retrieval_ms}} ms</span>
+          <span>来源核验与复查 {{quality.verification_ms}} ms</span>
+          <span>生成或摘录 {{quality.response_ms}} ms</span>
+          <small>仅含已记录阶段耗时的请求，另有读取、存储等开销。</small>
+        </div>
+        <details v-if="data.diagnostics" class="diagnostics" :open="quality.failed+quality.model_errors+quality.verification_errors>0">
+          <summary>拒答与异常明细 · {{data.diagnostics.length}} 类</summary>
+          <div v-if="data.diagnostics.length" class="admin-scroll">
+            <table><thead><tr><th>请求结果</th><th>记录原因</th><th>次数</th><th>平均耗时</th><th>最近一次</th></tr></thead>
+            <tbody><tr v-for="row in data.diagnostics" :key="row.outcome+'-'+row.failure">
+              <td>{{row.outcome==='refused'?'拒答':row.outcome==='failed'?'请求失败':'降级或其他'}}</td>
+              <td>{{row.failure ? reasons[row.failure] || row.failure : '未记录具体原因'}}</td>
+              <td>{{row.n}}</td><td>{{row.avg_ms==null?'—':row.avg_ms+' ms'}}</td><td>{{formatTime(row.latest)}}</td>
+            </tr></tbody></table>
+          </div>
+          <p v-else>本周期没有拒答或异常记录。</p>
+          <small>按请求结果与原因分组，同一条请求只计一次。缺少原因的历史记录无法区分检索未命中和证据不足。</small>
+        </details>
+        <h2>服务状态 · 服务器默认配置</h2>
+        <p v-if="quality.sync_failed || quality.processing" class="notice warning">存在未完成的登记。<RouterLink to="/admin/audit-logs">检查审计记录 →</RouterLink></p>
         <div class="service-line">
           <span v-if="!services">{{serviceError || '正在检查服务…'}}</span>
           <template v-else>
@@ -100,7 +130,7 @@ const metrics = computed(() => {
       </AsyncState>
     </section>
     <section v-if="data" class="admin-card">
-      <div class="admin-head"><h2>问答趋势 <small>UTC</small></h2><small class="legend">问答 <i /> 拦截</small></div>
+      <div class="admin-head"><h2>问答趋势 <small>{{data.timezone || 'UTC'}}</small></h2><small class="legend">问答 <i /> 拦截</small></div>
       <div class="admin-scroll">
         <div class="plot" :style="{ minWidth: days * 46 + 'px' }">
           <div v-for="d in data.daily" :key="d.date" class="day" :title="d.date + ' 问答 ' + d.questions + '，拦截 ' + d.blocked">
@@ -134,6 +164,11 @@ const metrics = computed(() => {
   </section>
 </template>
 <style scoped>
+.timings{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;padding:14px;background:#f5f8f7;border-radius:10px}
+.timings small{flex-basis:100%}
+.diagnostics{margin:18px 0;background:#f8faf9;padding:14px;border-radius:10px}
+.diagnostics summary{font-weight:600;color:#15584d}
+.diagnostics table{margin:12px 0;background:white}
 .node-list{margin-top:16px}.node-list h2{margin-bottom:12px}
 .metrics,.charts { display:grid; gap:14px; grid-template-columns:repeat(4,1fr); margin-bottom:18px }
 .metrics strong { display:block; font-size:30px; line-height:1.5; margin:5px 0 }

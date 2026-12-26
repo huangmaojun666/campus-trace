@@ -107,9 +107,9 @@ async function confirmChange(row: KB, remove = false) {
     <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p>
     <AdminTable :loading="loading || orgs.loading.value" :error="error || orgs.error.value" :total="data?.total || 0"
       :page="page" :size="size" @change="change" @retry="refresh">
-      <template #columns><th>知识库名称</th><th>所属机构</th><th>类别</th><th>文档数</th><th>状态</th><th>操作</th></template>
+      <template #columns><th>知识库名称</th><th>所属机构</th><th>类别</th><th>文档总数</th><th>生效文档 / 片段</th><th>状态</th><th>操作</th></template>
       <tr v-for="row in data?.items" :key="row.id">
-        <td>{{ row.name }}</td><td>{{ orgName(row.org_id) }}</td><td>{{ row.category }}</td><td>{{ row.document_count }}</td>
+        <td>{{ row.name }}</td><td>{{ orgName(row.org_id) }}</td><td>{{ row.category }}</td><td>{{ row.document_count }}</td><td>{{row.active_count ?? '—'}} / {{row.chunk_count ?? '—'}}</td>
         <td><el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '已启用' : '已停用' }}</el-tag></td>
         <td v-if="row.org_id === user.org_id">
           <el-button link type="primary" :disabled="busy" @click="edit(row)">编辑</el-button>

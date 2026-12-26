@@ -42,10 +42,11 @@ async function decide(action: Action) {
 }
 </script>
 <template>
-  <el-drawer :model-value="true" :title="version.title" :size="active && version.status === 'pending' ? 'min(920px, 100vw)' : 'min(580px, 100vw)'" :show-close="!busy"
+  <el-drawer :model-value="true" :title="version.title" size="min(1140px, 100vw)" :show-close="!busy"
     :close-on-click-modal="!busy" :close-on-press-escape="!busy" @close="emit('close')">
     <AsyncState :loading="loading" :error="error" @retry="run">
       <template v-if="data">
+        <div class="review-grid"><div>
         <VersionBadge :version="data.version" /> · 提交人 {{ data.version.author_id || '历史记录未提供' }}
         <div class="original"><OriginalDownload :version="data.version" /></div>
         <section v-if="active && version.status === 'pending'" class="changes">
@@ -54,10 +55,16 @@ async function decide(action: Action) {
         </section>
         <h3>送审正文 · V{{ version.v }}</h3>
         <p class="text">{{ data.text }}</p>
+        </div><aside>
+        <h3>{{version.status==='active'?'废止核对':'独立审核'}}</h3>
+        <p>{{data.version.org_name}} · V{{data.version.v}} · {{data.chunk_count}} 个片段</p>
+        <p>{{data.version.sync==='confirmed'?'登记已确认':'登记未确认'}}</p>
+        <p v-if="version.status==='active'" class="notice warning">废止后学生将无法再引用该制度，旧版本不会自动恢复。</p>
+        <p v-else class="notice">通过后将启用 V{{version.v}}。{{active?'现行 V'+active.v+' 将被替换。':'这是首个待生效版本。'}}</p>
         <p v-if="data.version.status !== version.status || data.version.sync !== 'confirmed' || data.version.author_id !== version.author_id" role="alert">版本信息已变化，请关闭并刷新列表。</p>
         <template v-else-if="data.text.trim()">
           <div class="review-actions">
-          <el-input v-model="comment" type="textarea" :rows="2" maxlength="2000" :disabled="busy" aria-label="审核意见" placeholder="填写审核意见或废止理由（必填）" />
+          <el-input v-model="comment" type="textarea" :rows="5" maxlength="2000" :disabled="busy" aria-label="审核意见" placeholder="填写审核意见或废止理由（必填）" />
           <p v-if="failure" role="alert">{{ failure }}</p>
           <el-button-group>
             <el-button v-if="version.status === 'active'" :disabled="busy || !comment.trim()" type="danger" @click="decide('revoke')">废止</el-button>
@@ -69,6 +76,7 @@ async function decide(action: Action) {
           </div>
         </template>
         <p v-else>无可审核正文。</p>
+        </aside></div>
       </template>
     </AsyncState>
   </el-drawer>
@@ -78,7 +86,10 @@ h3 {font-size:16px;margin:18px 0 8px;color:#15493e}
 .changes{margin:16px 0;line-height:1.7;overflow-wrap:anywhere}
 .text { background:#f5f8f6;padding:16px;border-radius:8px;margin-bottom:16px;white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9 }
 .original { margin-top:12px }
-.review-actions{position:sticky;bottom:-20px;background:white;border-top:1px solid var(--color-border);padding:14px 0 18px;display:flex;align-items:center;gap:14px;z-index:2}
+.review-grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}
+.review-grid aside{position:sticky;top:0;background:#f4f8f6;padding:16px;border-radius:14px;line-height:1.75}
+.review-actions{display:grid;gap:12px;margin-top:16px}
+@media(max-width:840px){.review-grid{grid-template-columns:1fr}.review-grid aside{position:static}}
 .el-button-group{flex:none}
 @media(max-width:600px){.review-actions{display:grid;gap:8px}}
 @media(max-height:480px){.review-actions{position:static}}

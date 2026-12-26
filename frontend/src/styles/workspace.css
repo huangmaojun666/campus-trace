@@ -1,3 +1,11 @@
+.trust-guide{margin:24px auto 0;color:#526d63;text-align:center;font-size:14px}
+.trust-guide summary,.evidence-section summary{cursor:pointer;color:#176556;font-weight:600;padding:10px 0}
+.trust-guide .trust-strip{text-align:left}
+.chat-row-main p{overflow-wrap:anywhere}
+.chat-row-main p+p{font-size:12px;margin-top:4px}
+.ask-page .notice .text-link{margin-inline-start:8px}
+:where(button,a,summary):focus-visible{outline:3px solid #399885;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 /* Shared reading scale and contrast for the projection layout. */
 :root { --color-muted:#5e726a; --color-admin-background:#f3f7f5 }
 .environment-bar { font-size:12px; color:#405e56 }

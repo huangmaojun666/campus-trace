@@ -3,11 +3,14 @@ import type { User, Page, Role, Ledger, Tx } from '@/types/api'
 
 export interface Org { id: string; name: string; enabled: boolean }
 export interface Audit {
+  final_result?: string; document_title?: string; block_number?: number
   id: string; actor_id: string; action: string; target: string
   result: string; request_id: string; created_at: string
 }
 export interface Stats {
-  quality?: { answered:number; refused:number; failed:number; cancelled:number; fallback:number; model_errors:number
+  timezone?: string
+  diagnostics?: {outcome:string;failure:string|null;n:number;avg_ms:number|null;latest:string}[]
+  quality?: { timed?:number; retrieval_ms?:number; verification_ms?:number; response_ms?:number; answered:number; refused:number; failed:number; cancelled:number; fallback:number; model_errors:number
     verification_errors:number; avg_ms:number; p95_ms:number; sync_failed:number; processing:number }
   documents: number; chunks: number; questions: number; checks: number; verified: number; blocked: number
   by_org: { org_name: string; count: number }[]
@@ -18,7 +21,7 @@ interface Network {
   ledger: Ledger; chain_id: string; group_id: string; height: number
   contract: string; nodes_online: number; tx_count: number
 }
-interface Block { number: number; hash: string; timestamp: string; tx_hashes: string[] }
+interface Block { business?: {doc_id:string;title:string;org:string;v:number;action:string;tx_hash:string}[]; number: number; hash: string; timestamp: string; tx_hashes: string[] }
 export async function network() {
   try { return await request<Network>('/chain/overview') }
   catch (error) {
@@ -44,9 +47,9 @@ export async function transaction(hash: string) {
   }
   return tx
 }
-export const users = (query: { page: number; size: number; q?: string; role?: Role; org_id?: string }) =>
+export const users = (query: { page: number; size: number; q?: string; bound?:boolean; role?: Role; org_id?: string }) =>
   request<Page<User>>('/users', { query })
-export const logs = (query: { page: number; size: number; actor_id: string; target: string; since?: string; until?: string }) =>
+export const logs = (query: { page: number; size: number; actor_id: string; result?:string; action?: string; target: string; since?: string; until?: string }) =>
   request<Page<Audit>>('/audit-logs', { query })
 export const createUser = (body: UserFields & { username: string; password: string }) =>
   request<User>('/users', { method: 'POST', body })

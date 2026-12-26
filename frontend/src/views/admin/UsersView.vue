@@ -14,7 +14,7 @@ import HashValue from '@/components/common/HashValue.vue'
 const auth = useAuthStore()
 const orgMode = ref(false), page = ref(1), size = 10
 const kind = computed(() => orgMode.value ? '机构' : '账号')
-const filters = reactive({ q: '', role: undefined as Role | undefined, org_id: '' })
+const filters = reactive({ q: '', role: undefined as Role | undefined, org_id: '', bound: undefined as boolean|undefined })
 const applied = ref({ ...filters })
 const { data: orgs, loading, error, run } = useAsync(organizations)
 const list = useAsync(() => users({ ...applied.value, page: page.value, size }))
@@ -27,7 +27,7 @@ function change(n: number) {
   if (!orgMode.value) list.run()
 }
 function search(reset = false) {
-  if (reset) Object.assign(filters, { q: '', role: undefined, org_id: '' })
+  if (reset) Object.assign(filters, { q: '', role: undefined, org_id: '', bound: undefined })
   applied.value = { ...filters }
   change(1)
 }
@@ -121,6 +121,9 @@ async function toggle(row: Org | User) {
     </div>
     <form v-if="!orgMode" class="admin-tools" @submit.prevent="search()">
       <el-input v-model="filters.q" clearable placeholder="用户名或显示名" aria-label="用户名或显示名" />
+      <el-select v-model="filters.bound" clearable placeholder="全部链账户" aria-label="链账户绑定">
+        <el-option label="已绑定" :value="true"/><el-option label="未绑定" :value="false"/>
+      </el-select>
       <el-select v-model="filters.role" clearable placeholder="全部角色" aria-label="筛选角色">
         <el-option v-for="(label, role) in roleLabels" :key="role" :label="label" :value="role" />
       </el-select>

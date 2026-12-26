@@ -58,6 +58,9 @@ export async function inspectUpload(file:File, id?:string) {
   if (id) body.set('doc_id', id)
   return request<UploadPreview>('/documents/preview', { method:'POST', body })
 }
+export function publicationSummary() {
+  return request<Record<'active'|'pending'|'rejected'|'processing'|'failed'|'revoked',number>>('/documents/publication-summary')
+}
 export function reviewQueue() {
   return request<{pending:number; today:number; rejected:number; failed:number}>('/documents/queue')
 }

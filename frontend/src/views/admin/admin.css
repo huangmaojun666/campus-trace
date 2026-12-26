@@ -8,6 +8,14 @@
 .admin-profile { margin-top:auto; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #ffffff24; padding:18px 12px 0; overflow-wrap:anywhere }
 .admin-profile small { display:block; margin-top:4px }
 .admin-profile button { background:none; border:0; color:inherit; padding:8px }
+.admin-workspace .insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}
+.admin-workspace .insight-grid article{padding:16px 18px;font-variant-numeric:tabular-nums;border-top:3px solid #468474}
+.admin-workspace .insight-grid strong{color:#154e43}
+.admin-workspace summary{cursor:pointer}
+.admin-workspace .admin-scroll tbody tr:focus-within{background:#eef7f3}
+.admin-workspace .admin-head h1{letter-spacing:-.025em}
+.admin-workspace .admin-scroll td a{color:#146758;text-underline-offset:3px}
+.admin-workspace .admin-scroll td a:hover{text-decoration:underline}
 .admin-workspace { font-size:14px; max-width:1600px; margin:0 auto }
 .admin-workspace h1 { font-size:27px; margin:0; line-height:1.4 }
 .admin-workspace h2 { font-size:18px; margin:0 }

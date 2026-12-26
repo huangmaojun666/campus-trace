@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
+import { useLiveRefresh } from '@/composables/useLiveRefresh'
 import { ref } from 'vue'
 import { ElTimeline, ElTimelineItem } from 'element-plus'
 import { versions } from '@/api/admin/documents'
@@ -16,8 +17,8 @@ import VersionDiff from '@/components/admin/VersionDiff.vue'
 
 const route = useRoute()
 const props = defineProps<{ id: string }>()
-const { data, loading, error, run } = useAsync(async () => (await versions(props.id)).sort((a, b) => b.v - a.v))
-const { data: history, loading: waiting, error: fault, run: loadEvents } = useAsync(() => events(props.id))
+const { data, loading, error, run, refresh: updateVersions } = useAsync(async () => (await versions(props.id)).sort((a, b) => b.v - a.v))
+const { data: history, loading: waiting, error: fault, run: loadEvents, refresh:updateEvents } = useAsync(() => events(props.id))
 const selected = ref<Version>()
 const comparing = ref(false)
 const tx = ref('')
@@ -26,6 +27,12 @@ function refresh() {
   loadEvents()
 }
 refresh()
+useLiveRefresh(() => {
+  if (!loading.value && !waiting.value && !comparing.value && !selected.value && !tx.value) {
+    void updateVersions()
+    void updateEvents()
+  }
+})
 </script>
 <template>
   <header class="admin-head">

@@ -30,7 +30,7 @@ const passed = computed(() => {
 })
 const canShowText = computed(() => data.value?.preview?.version.status === 'active' && data.value.preview.version.sync === 'confirmed' && (data.value.check ? passed.value : !props.historical))
 const checks = computed(() => data.value?.check ? [
-  { label: '原文件摘要', ok: data.value.check.file_ok }, { label: '分块 Merkle 根', ok: data.value.check.root_ok },
+  { label: '原文件摘要', ok: data.value.check.file_ok }, { label: '知识片段完整性', ok: data.value.check.root_ok },
   { label: '发布信息摘要', ok: data.value.check.metadata_ok }, { label: '发布方身份', ok: data.value.check.issuer_ok },
   { label: '审核与版本有效性', ok: data.value.check.approved && data.value.check.status === 'active' },
 ] : [])
@@ -53,13 +53,13 @@ async function download() { try { await downloadSource(props.source) } catch (re
         <template v-if="canShowText && data.preview"><p v-if="!data.check" class="notice warning">核验服务不可用。以下为有权读取的正文，当前不能确认其完整性。</p><div ref="sourceText" class="source-text"><p v-for="(line, index) in data.preview.text.split('\n')" :key="index" :class="{ 'highlight-chunk': index + 1 === (source.chunk || 1) }"><span class="line-number">{{ String(index + 1).padStart(2, '0') }}</span>{{ line }}</p></div><p class="muted small">共 {{ data.preview.chunk_count }} 段 · 来源版本 V{{ source.v }}</p><el-button size="small" @click="download">下载原文件</el-button></template>
         <p v-else class="notice">此版本正文当前不可展示。请返回问答重新查询当前生效依据。</p>
       </section>
-      <section class="evidence-section"><h3><AppIcon name="shield" :size="18" />摘要与有效性比对</h3><ul v-if="data.check" class="check-list"><li v-for="item in checks" :key="item.label"><span>{{ item.label }}</span><strong :class="item.ok === true ? 'text-success' : 'text-warning'">{{ item.ok === true ? '通过' : item.ok === false ? '未通过' : '接口未提供' }}</strong></li></ul><p v-else class="muted">当前核验失败，未将历史校验结果作为当前结果。</p>
-        <template v-if="data.preview"><HashValue :value="data.preview.version.file_hash" label="登记文件 SHA-256" /><HashValue :value="data.preview.version.merkle_root" label="登记 Merkle Root" /><HashValue :value="data.preview.version.meta_hash" label="登记发布信息摘要" /></template>
+      <section class="evidence-section"><h3><AppIcon name="shield" :size="18" />来源与版本核验</h3><ul v-if="data.check" class="check-list"><li v-for="item in checks" :key="item.label"><span>{{ item.label }}</span><strong :class="item.ok === true ? 'text-success' : 'text-warning'">{{ item.ok === true ? '通过' : item.ok === false ? '未通过' : '接口未提供' }}</strong></li></ul><p v-else class="muted">当前核验失败，未将历史校验结果作为当前结果。</p>
+        <details v-if="data.preview"><summary>查看登记摘要与哈希值</summary><HashValue :value="data.preview.version.file_hash" label="登记文件 SHA-256" /><HashValue :value="data.preview.version.merkle_root" label="登记 Merkle Root" /><HashValue :value="data.preview.version.meta_hash" label="登记发布信息摘要" /></details>
       </section>
         </div>
         <div>
-      <section class="evidence-section"><h3><AppIcon name="layers" :size="18" />Merkle 证明路径</h3><template v-if="data.proof"><p :class="data.proof.proof_ok ? 'text-success' : 'text-warning'">{{ data.proof.proof_ok ? '接口报告证明路径通过' : '证明路径未通过' }}</p><ProofPath :proof="data.proof" :registered="data.preview?.version.merkle_root" />
-              <HashValue :value="data.proof.leaf" label="片段叶哈希" /><HashValue v-for="(step, i) in data.proof.path" :key="i" :value="step.hash" :label="`第 ${i + 1} 层 · ${step.side === 'left' ? '左' : '右'}兄弟节点`" /><HashValue :value="data.proof.root" label="证明根" /></template><p v-else class="muted">暂未取得证明路径。</p></section>
+      <section class="evidence-section"><h3><AppIcon name="layers" :size="18" />Merkle 证明路径</h3><template v-if="data.proof"><p :class="data.proof.proof_ok ? 'text-success' : 'text-warning'">{{ data.proof.proof_ok ? '接口报告证明路径通过' : '证明路径未通过' }}</p><details :open="!data.proof.proof_ok"><summary>展开技术凭证与证明路径</summary><ProofPath :proof="data.proof" :registered="data.preview?.version.merkle_root" />
+              <HashValue :value="data.proof.leaf" label="片段叶哈希" /><HashValue v-for="(step, i) in data.proof.path" :key="i" :value="step.hash" :label="`第 ${i + 1} 层 · ${step.side === 'left' ? '左' : '右'}兄弟节点`" /><HashValue :value="data.proof.root" label="证明根" /></details></template><p v-else class="muted">暂未取得证明路径。</p></section>
       <section class="evidence-section"><h3><AppIcon name="network" :size="18" />登记事件与交易</h3><div v-for="(event, index) in data.events" :key="index" class="timeline-item"><span class="timeline-dot" /><div><strong>{{ event.action }}</strong><p>{{ event.actor }} · V{{ event.v }}</p><p class="muted small">{{ formatTime(event.occurred_at) }} · {{ event.ledger === 'local' ? '本地模拟' : '联盟链' }}</p></div></div><TxDetail v-if="data.check" :ledger="data.check.ledger" :tx-hash="data.check.tx_hash || data.preview?.version.tx_hash" /><p v-else class="notice">当前账本状态未知，暂不可核对交易回执。</p></section>
         </div>
       </div>

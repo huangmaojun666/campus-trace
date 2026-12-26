@@ -6,7 +6,7 @@ export interface LoginInput { username: string; password: string }
 export type RegisterInput = LoginInput
 export interface User { id: string; username: string; display_name: string; role: Role; org_id: string; enabled: boolean; account?: string }
 export interface Session { access_token: string; token_type: string; expires_in: number; user: User }
-export interface KB { id: string; name: string; category: string; org_id: string; enabled: boolean; document_count: number }
+export interface KB { active_count?:number; chunk_count?:number; id: string; name: string; category: string; org_id: string; enabled: boolean; document_count: number }
 export interface Document { suggestions?: string[]; summary?: Version[]; id: string; kb_id: string; title: string; org_id: string; latest_v: number; active_v?: number }
 export interface Version {
   doc_id: string; v: number; title: string; kb_id: string; org_id: string; org_name: string;
@@ -17,7 +17,7 @@ export interface Version {
 export interface Preview { version: Version; text: string; chunk_count: number }
 export interface Source { doc_id: string; v: number; chunk: number; title: string; org_name: string; text: string; score: number; verified: boolean; ledger: Ledger; tx_hash?: string }
 export interface Answer { chat_id?: string; fallback?: string; answer_id: string; mode: 'extract' | 'generated' | 'refused'; answer: string; sources: Source[]; elapsed_ms: number }
-export interface Chat { id: string; title: string; kb_ids: string[]; updated_at: string }
+export interface Chat { turn_count?:number; last_question?:string; last_mode?:string; id: string; title: string; kb_ids: string[]; updated_at: string }
 export interface Turn { question: string; result: Answer; created_at: string }
 export interface Check {
   doc_id: string; v: number; ledger: Ledger; status: Status; eligible: boolean;
