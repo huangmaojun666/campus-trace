@@ -8,7 +8,7 @@ from pathlib import Path
 
 from experiments.scoring import (
     aggregate,
-    load_cases,
+    load_cases, CASES_PATH,
     paired_differences,
     parse_results_csv,
     rescore_rows,
@@ -31,7 +31,7 @@ METRIC_COLUMNS = [
 
 def summarize(path: str | Path, cases_path: str | Path | None = None) -> dict:
     rows = parse_results_csv(path)
-    cases = load_cases(cases_path) if cases_path else load_cases()
+    cases = load_cases(cases_path) if cases_path else load_cases(CASES_PATH.with_name("cases-v2.csv"))
     rescored, mismatches = rescore_rows(rows, cases)
     metrics = aggregate(rescored)
     errors = [row for row in rescored if str(row.get("error", "") or "").strip()]

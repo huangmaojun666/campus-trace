@@ -8,9 +8,10 @@ from pathlib import Path
 
 from backend.knowledge import similarity
 from backend.retrieval import normalize, support
-from experiments.scoring import CASE_COLUMNS, SCENES, load_cases
+from experiments.scoring import CASE_COLUMNS, SCENES, V1_SCENES, load_cases
 
 SCENE_PREFIX = {
+    "file_trust": "D", "chunk_trust": "M",
     "normal": "N",
     "file": "F",
     "chunk": "C",
@@ -37,11 +38,12 @@ def review(path: str | Path | None = None) -> dict:
         if len(raw_rows) != len(cases):
             errors.append("行数读取不一致")
 
-    if len(cases) != 36:
-        errors.append(f"题目总数应为 36，实际 {len(cases)}")
+    scenes = SCENES if any(row["scene"].endswith("_trust") for row in cases) or (path and Path(path).name == "cases-v2.csv") else V1_SCENES
+    if len(cases) != len(scenes)*6:
+        errors.append(f"题目总数应为 {len(scenes)*6}，实际 {len(cases)}")
 
     seen_ids: set[str] = set()
-    scene_counts = {scene: 0 for scene in SCENES}
+    scene_counts = {scene: 0 for scene in scenes}
     doc_meta: dict[str, dict[str, str]] = {}
     questions_by_doc: dict[str, dict[str, str]] = {}
 
@@ -122,7 +124,7 @@ def review(path: str | Path | None = None) -> dict:
         errors.append(f"文档 ID 集合异常: {sorted(doc_meta)}")
 
     for doc_id, questions in questions_by_doc.items():
-        shared = {questions.get(scene) for scene in ("normal", "file", "chunk", "version", "pending")}
+        shared = {questions.get(scene) for scene in scenes if scene != "unknown"}
         if len(shared) != 1:
             errors.append(f"{doc_id}: normal/file/chunk/version/pending 问题不一致")
         if questions.get("unknown") in shared:
@@ -163,8 +165,8 @@ def review(path: str | Path | None = None) -> dict:
     status = "failed" if errors else ("passed_with_findings" if findings else "passed")
     return {
         "reviewed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "reviewer": "8号（独立自检），9号复核通过",
-        "source": "experiments/cases.csv",
+        "reviewer": "自动题库检查",
+        "source": "experiments/" + (Path(path).name if path else "cases.csv"),
         "row_count": len(cases),
         "scene_counts": scene_counts,
         "document_count": len(doc_meta),

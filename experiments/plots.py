@@ -25,6 +25,8 @@ GROUP_COLORS = {
 }
 SCENE_LABELS = {
     "normal": "正常",
+    "file_trust": "文件存证失信",
+    "chunk_trust": "片段存证失信",
     "file": "文件篡改",
     "chunk": "片段篡改",
     "version": "换版",

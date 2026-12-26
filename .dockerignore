@@ -15,6 +15,7 @@
 !experiments/
 !experiments/*.py
 !experiments/cases.csv
+!experiments/cases-v2.csv
 !experiments/results-template.csv
 **/__pycache__
 **/*.pyc

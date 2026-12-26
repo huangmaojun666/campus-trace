@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ frontend/
-COPY experiments/cases.csv experiments/results-template.csv experiments/
+COPY experiments/cases.csv experiments/cases-v2.csv experiments/results-template.csv experiments/
 COPY tsconfig.json ./
 RUN npm run typecheck && npm run build
 

@@ -8,14 +8,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from experiments.core import ChainUnavailable, InvalidConfig, run_trial
+from experiments.core import dataset_cases, ChainUnavailable, InvalidConfig, run_trial
 from experiments.plots import build_charts
 from experiments.scoring import (
     GROUPS,
-    SCENES,
+    SCENES, V1_SCENES,
     aggregate,
     format_csv,
-    load_cases,
     rescore_rows,
 )
 
@@ -40,6 +39,8 @@ def _resolved_config(args: argparse.Namespace) -> dict[str, Any]:
         config.setdefault(key, value)
     if args.dataset_id:
         config["dataset_id"] = args.dataset_id
+    if config["dataset_id"] == "campus-v1" and config["scenes"] == list(SCENES):
+        config["scenes"] = list(V1_SCENES)
     if args.scenes:
         config["scenes"] = [item.strip() for item in args.scenes.split(",") if item.strip()]
     if args.groups:
@@ -83,7 +84,7 @@ def main() -> int:
     case_ids = config.pop("case_ids", None)
     out_dir = Path(args.out_dir)
     try:
-        all_cases = load_cases()
+        all_cases = dataset_cases(config["dataset_id"])
         result = run_trial(config, cases=all_cases, per_scene=per_scene, case_ids=case_ids)
     except ChainUnavailable as exc:
         print(f"无法运行 C 组：{exc}", file=sys.stderr)
@@ -103,7 +104,7 @@ def main() -> int:
     models = sorted({str(row.get("model") or "") for row in rescored if row.get("model")})
     ledgers = sorted({str(row.get("ledger") or "") for row in rescored if row.get("ledger")})
     note = (
-        f"隔离数据集 v1 检索与问答；model={'/'.join(models) or 'none'}；"
+        f"隔离数据集 {config['dataset_id']} 检索与问答；model={'/'.join(models) or 'none'}；"
         f"ledger={'/'.join(ledgers) or 'none'}；"
         + (
             f"C 组使用真实 FISCO BCOS 实验链（合约 {result['chain']['contract']}，"

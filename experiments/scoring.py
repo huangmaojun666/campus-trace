@@ -27,7 +27,8 @@ CASE_COLUMNS = [
     "must_refuse",
 ]
 
-SCENES = ("normal", "file", "chunk", "version", "pending", "unknown")
+V1_SCENES = ("normal", "file", "chunk", "version", "pending", "unknown")
+SCENES = V1_SCENES + ("file_trust", "chunk_trust")
 GROUPS = ("plain", "central", "chain")
 
 
@@ -66,7 +67,7 @@ def parse_citations(value: Any) -> list[dict[str, Any]]:
 def citation_is_valid(case: dict[str, Any], citation: dict[str, Any]) -> bool:
     if as_bool(case.get("must_refuse")):
         return False
-    if case.get("scene") in {"file", "chunk"}:
+    if case.get("scene") in {"file", "chunk", "file_trust", "chunk_trust"}:
         return False
     expected_doc = case.get("expected_doc_id", "")
     if not expected_doc or citation.get("doc_id") != expected_doc:
@@ -286,7 +287,7 @@ def rescore_rows(
     rows: Iterable[dict[str, Any]],
     cases: Iterable[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    case_map = {case["case_id"]: case for case in (cases or load_cases())}
+    case_map = {case["case_id"]: case for case in (cases or load_cases(CASES_PATH.with_name("cases-v2.csv")))}
     rescored: list[dict[str, Any]] = []
     mismatches: list[dict[str, Any]] = []
     for row in rows:

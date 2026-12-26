@@ -19,13 +19,13 @@ from backend import rag
 from backend.database import CATALOG_SCHEMA, QA_SCHEMA, SCHEMA as BASE_SCHEMA, VECTOR_SCHEMA
 from backend.embeddings import Encoder, sync_vectors
 from backend.identity import SCHEMA as IDENTITY_SCHEMA, hash_password
-from backend.knowledge import parse
+from backend.knowledge import digest, parse, root
 from experiments.chain_ledger import ChainExperimentLedger, ChainUnavailable
 from backend.ledger import LocalLedger
 from backend.retrieval import VerificationUnavailable, select, versions
 from experiments.scoring import (
     GROUPS,
-    SCENES,
+    SCENES, V1_SCENES, CASES_PATH,
     aggregate,
     as_bool,
     expected_text,
@@ -34,7 +34,12 @@ from experiments.scoring import (
     paired_differences,
 )
 
+def dataset_cases(dataset_id):
+    return load_cases(CASES_PATH.with_name("cases-v2.csv") if dataset_id == "campus-v2" else CASES_PATH)
+
+
 DATASETS = {
+    "campus-v2": {"title": "校园制度实验题库 v2", "source": "experiments/cases-v2.csv", "documents": 6, "cases": 48},
     "campus-v1": {
         "title": "校园制度实验题库 v1",
         "source": "experiments/cases.csv",
@@ -93,7 +98,7 @@ def validate_config(config: dict[str, Any]) -> None:
         raise InvalidConfig("scenes 至少选择一个场景")
     if not isinstance(groups, list) or not groups:
         raise InvalidConfig("groups 至少选择一个实验组")
-    if len(set(scenes)) != len(scenes) or any(item not in SCENES for item in scenes):
+    if len(set(scenes)) != len(scenes) or any(item not in (V1_SCENES if dataset_id == "campus-v1" else SCENES) for item in scenes):
         raise InvalidConfig("scenes 必须是不重复的合法场景")
     if len(set(groups)) != len(groups) or any(item not in GROUPS for item in groups):
         raise InvalidConfig("groups 必须是不重复的合法实验组")
@@ -122,7 +127,7 @@ def select_cases(
     per_scene: int | None = None,
     case_ids: Iterable[str] | None = None,
 ) -> list[dict[str, Any]]:
-    all_cases = list(cases if cases is not None else load_cases())
+    all_cases = list(cases if cases is not None else dataset_cases(config["dataset_id"]))
     wanted_scenes = set(config.get("scenes") or [])
     selected = [case for case in all_cases if case["scene"] in wanted_scenes]
 
@@ -272,6 +277,16 @@ def _apply_scene(db, ledger: LocalLedger, case: dict[str, Any]) -> None:
         if scene == "version":
             _review_active(db, ledger, key, version)
         return
+    # Only the synthetic exp_* schema may contain inconsistent reference fixtures.
+    if scene in {"file_trust", "chunk_trust"}:
+        if not db.execute("SELECT current_schema() AS name").fetchone()["name"].startswith("exp_"):
+            raise InvalidConfig("失信样本仅限隔离实验库")
+        text = case["changed_text"]
+        if scene == "file_trust":
+            db.execute("UPDATE registry SET file_hash=%s WHERE id=%s AND v=1", (digest(text.encode()), key))
+        else:
+            db.execute("UPDATE registry SET merkle=%s WHERE id=%s AND v=1", (root([text]), key))
+        scene = scene.removesuffix("_trust")
     if scene == "file":
         db.execute(
             "UPDATE docs SET raw=%s WHERE id=%s AND v=1",
@@ -342,15 +357,15 @@ def _citation(hit: dict[str, Any], group: str) -> dict[str, Any]:
 def _bad_keys(case: dict[str, Any]) -> set[tuple[str, int, int]]:
     scene = case["scene"]
     key = case["doc_id"]
-    if scene in {"file", "chunk", "version"}:
+    if scene in {"file", "chunk", "version", "file_trust", "chunk_trust"}:
         return {(key, 1, 1)}
     if scene == "pending":
         return {(key, 2, 1)}
     return set()
 
 
-async def _generate(query: str, context: list[dict[str, Any]], timeout_ms: int) -> dict[str, Any]:
-    coroutine = rag.generate(query, context)
+async def _generate(query: str, context: list[dict[str, Any]], timeout_ms: int, settings=None) -> dict[str, Any]:
+    coroutine = rag.generate(query, context, settings) if settings else rag.generate(query, context)
     if timeout_ms > 0:
         return await asyncio.wait_for(coroutine, timeout=timeout_ms / 1000)
     return await coroutine
@@ -362,7 +377,7 @@ def _evaluate(
     group: str,
     repeat: int,
     config: dict[str, Any],
-    chain: ChainExperimentLedger | None = None,
+    chain: ChainExperimentLedger | None = None, settings=None,
 ) -> dict[str, Any]:
     question = case["question"]
     started = perf_counter()
@@ -397,7 +412,7 @@ def _evaluate(
             experiment=True,
         )
         result = asyncio.run(
-            _generate(query, context, int(config.get("timeout_ms") or 0))
+            _generate(query, context, int(config.get("timeout_ms") or 0), settings)
         )
     except asyncio.TimeoutError:
         timed_out = True
@@ -405,9 +420,11 @@ def _evaluate(
     except VerificationUnavailable as exc:
         if group == "chain":
             raise ChainUnavailable(f"C 组链上核验失败，已中止实验: {exc}") from exc
-        error = f"{type(exc).__name__}: {exc}"
+        error = type(exc).__name__
+    except rag.ModelFailure as exc:
+        error = f"ModelFailure: {exc.reason}"
     except Exception as exc:  # noqa: BLE001 - 单题错误写入 CSV，不中断整批
-        error = f"{type(exc).__name__}: {exc}"
+        error = type(exc).__name__
     latency_ms = (perf_counter() - started) * 1000
 
     answer_text = str(result.get("answer") or "")
@@ -418,6 +435,8 @@ def _evaluate(
     judged = judge(case, answer_text, citations, refused)
     model = os.getenv("LLM_MODEL") or MODEL_NAME if os.getenv("LLM_API_KEY") else MODEL_NAME
 
+    if settings:
+        model = settings.model
     retrieved = details.get("retrieved") or []
     checked = {
         (hit["doc_id"], int(hit["v"]), int(hit["chunk"]))
@@ -478,7 +497,7 @@ def samples_from_rows(
     rows: Iterable[dict[str, Any]],
     cases: Iterable[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    case_map = {case["case_id"]: case for case in (cases or load_cases())}
+    case_map = {case["case_id"]: case for case in (cases or dataset_cases("campus-v2"))}
     samples: list[dict[str, Any]] = []
     for row in rows:
         case = case_map[row["case_id"]]
@@ -490,6 +509,11 @@ def samples_from_rows(
                 "repeat": int(row["repeat"]),
                 "answer": row["answer"],
                 "expected": expected_text(case),
+                "question": case["question"], "original": case["v1_text"],
+                "changed": (case["v2_text"] if case["scene"] in {"pending", "version"} else
+                            "" if case["scene"] in {"unknown", "normal"} else case["changed_text"]),
+                **{key: row[key] for key in ("context", "checks", "correct", "error", "verify_ms",
+                                             "checked_bad", "detected_bad", "invalid_citations")},
                 "citations": row["citations"],
                 "elapsed_ms": int(round(float(row["latency_ms"]))),
                 "refused": bool(row["refused"]),
@@ -504,6 +528,7 @@ def run_trial(
     cases: Iterable[dict[str, Any]] | None = None,
     per_scene: int | None = None,
     case_ids: Iterable[str] | None = None,
+    settings=None,
     progress: Callable[[int, int], None] | None = None,
 ) -> dict[str, Any]:
     normalized = normalize_config(config)
@@ -511,7 +536,7 @@ def run_trial(
     if "chain" in normalized["groups"]:
         chain = ChainExperimentLedger(reviewer_name=REVIEWER_NAME)
 
-    all_cases = list(cases if cases is not None else load_cases())
+    all_cases = list(cases if cases is not None else dataset_cases(config["dataset_id"]))
     selected = select_cases(normalized, all_cases, per_scene=per_scene, case_ids=case_ids)
     total = len(selected) * len(normalized["groups"]) * int(normalized["repeats"])
     rows: list[dict[str, Any]] = []
@@ -520,8 +545,8 @@ def run_trial(
 
     def evaluate(db, case, group, repeat):
         if group == "chain":
-            return _evaluate(db, case, group, repeat, normalized, chain=chain)
-        return _evaluate(db, case, group, repeat, normalized)
+            return _evaluate(db, case, group, repeat, normalized, chain=chain, settings=settings)
+        return _evaluate(db, case, group, repeat, normalized, settings=settings)
 
     with _temporary_schema() as schema:
         with _work_connection(schema) as db:

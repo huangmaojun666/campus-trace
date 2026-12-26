@@ -63,7 +63,9 @@ class ChainExperimentLedger:
                 "C 组需要真实联盟链：请设置 LEDGER_MODE=fisco 与独立实验合约配置，"
                 "不能用本地模拟账本冒充 chain。"
             )
-        contract = os.getenv("FISCO_CONTRACT")
+        contract = os.getenv("EXPERIMENT_CONTRACT") or os.getenv("FISCO_CONTRACT")
+        if contract == "unavailable":
+            raise ChainUnavailable("实验链未就绪")
         cert_dir = os.getenv("FISCO_CERT_DIR")
         keys_dir = os.getenv("FISCO_KEYS")
         if not contract or not cert_dir or not keys_dir:
@@ -82,7 +84,7 @@ class ChainExperimentLedger:
             self.reader = FiscoLedger(AirClient(self.contract, node=0))
             self.group = self.reader.client.group
             self.chain = self.reader.client.chain
-            self.deployment_block = int(os.getenv("FISCO_REGISTRY_BLOCK", "1") or 1)
+            self.deployment_block = int(os.getenv("EXPERIMENT_BLOCK") or os.getenv("FISCO_REGISTRY_BLOCK", "1") or 1)
             height, _ = self.reader.client.reader.probe(self.reader.client.node)
             if self.deployment_block < 1 or height < self.deployment_block:
                 raise ChainUnavailable("实验合约部署高度无效或节点未就绪")
