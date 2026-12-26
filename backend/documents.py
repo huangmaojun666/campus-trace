@@ -141,6 +141,21 @@ def inspect_upload(file: UploadFile, doc_id: str = Form(""), user: User = Depend
                     base_v=base["v"] if base else None, previous=json.loads(base["chunks"]) if base else [])
 
 
+@router.get("/publication-summary")
+def publication_summary(user: User = Depends(publisher)):
+    with connection(snapshot=True) as db:
+        return db.execute("""WITH latest AS (
+            SELECT DISTINCT ON (d.id) d.id,d.sync,r.status FROM docs d JOIN registry r USING(id,v)
+            WHERE d.org_id=%s ORDER BY d.id,d.v DESC)
+            SELECT count(*) FILTER(WHERE status='active' AND sync='confirmed') AS active,
+                count(*) FILTER(WHERE status='pending' AND sync='confirmed') AS pending,
+                count(*) FILTER(WHERE status='rejected' AND sync='confirmed') AS rejected,
+                count(*) FILTER(WHERE sync='processing') AS processing,
+                count(*) FILTER(WHERE sync='failed') AS failed,
+                count(*) FILTER(WHERE status='revoked' AND sync='confirmed') AS revoked
+            FROM latest""", (user.org_id,)).fetchone()
+
+
 @router.get("/queue")
 def review_queue(user: User = Depends(require_role("reviewer"))):
     with connection(snapshot=True) as db:
@@ -198,7 +213,7 @@ def list_documents(summary: bool = False, suggest: bool = False, kb_id: str = ""
             by_id = {item["id"]: item for item in result["items"]}
             for item in by_id.values():
                 item["summary"] = []
-            rows = db.execute(f"SELECT {FIELDS}" + JOINS + """
+            rows = db.execute(f"SELECT {FIELDS}{REVIEW_FIELDS}" + WITH_REVIEW + """
                 WHERE d.id=ANY(%s) AND (r.status IN ('pending','active') OR d.sync<>'confirmed'
                 OR r.status=%s OR d.v=(SELECT max(x.v) FROM docs x WHERE x.id=d.id))
                 ORDER BY d.v DESC""", (list(by_id), status or "")).fetchall()

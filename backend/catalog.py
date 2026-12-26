@@ -39,6 +39,8 @@ class KB(BaseModel):
     category: str
     enabled: bool
     document_count: int
+    active_count: int | None = None
+    chunk_count: int | None = None
 
 
 def visible_bases(user, kb_id=None, q=None, category=None, org_id=None, enabled=None):
@@ -81,7 +83,7 @@ def student_verified(db, row):
         return False
 
 
-def add_counts(db, items, user):
+def add_counts(db, items, user, stats=False):
     counts = {k["id"]: 0 for k in items}
     if user.role == "student":
         # one_active 保证每文档最多命中一次。学生计数不能泄露待审或损坏的文档。
@@ -97,6 +99,15 @@ def add_counts(db, items, user):
         for row in db.execute("""SELECT kb_id,count(*) AS n FROM documents
                                  WHERE kb_id=ANY(%s) GROUP BY kb_id""", (list(counts),)):
             counts[row["kb_id"]] = row["n"]
+    if stats and user.role != "student":
+        by_id = {item["id"]: item for item in items}
+        for item in items:
+            item.update(active_count=0, chunk_count=0)
+        for row in db.execute("""SELECT m.kb_id,count(*) AS n,sum(json_array_length(d.chunks::json)) AS chunks
+            FROM documents m JOIN docs d ON d.id=m.id JOIN registry r ON (r.id,r.v)=(d.id,d.v)
+            WHERE m.kb_id=ANY(%s) AND r.status='active' AND d.sync='confirmed'
+            GROUP BY m.kb_id""", (list(counts),)):
+            by_id[row["kb_id"]].update(active_count=row["n"], chunk_count=row["chunks"])
     for item in items:
         item["document_count"] = counts[item["id"]]
 
@@ -122,17 +133,17 @@ def owned_base(db, user, kb_id, *, write=False):
     return row
 
 
-@router.get("")
-def list_bases(q: str = "", category: str = "", org_id: str = "", enabled: bool | None = None,
+@router.get("", response_model_exclude_none=True)
+def list_bases(stats: bool = False, q: str = "", category: str = "", org_id: str = "", enabled: bool | None = None,
                paging=Depends(pagination), user: User = Depends(current_user)) -> Page[KB]:
     with connection(snapshot=True) as db:
         query, args = visible_bases(user, q=q, category=category, org_id=org_id, enabled=enabled)
         page = paginate(db, query, args, "k.seq DESC", paging)
-        add_counts(db, page["items"], user)
+        add_counts(db, page["items"], user, stats)
         return page
 
 
-@router.post("")
+@router.post("", response_model_exclude_none=True)
 def create_base(body: NewKB, request: Request, user: User = Depends(require_role("publisher", "admin"))) -> KB:
     require_org(user, body.org_id)
     with connection() as db:
@@ -144,13 +155,13 @@ def create_base(body: NewKB, request: Request, user: User = Depends(require_role
         return detail(db, user, key)
 
 
-@router.get("/{kb_id}")
+@router.get("/{kb_id}", response_model_exclude_none=True)
 def get_base(kb_id: str, user: User = Depends(current_user)) -> KB:
     with connection(snapshot=True) as db:
         return detail(db, user, kb_id)
 
 
-@router.patch("/{kb_id}")
+@router.patch("/{kb_id}", response_model_exclude_none=True)
 def edit_base(kb_id: str, body: EditKB, request: Request,
               user: User = Depends(require_role("publisher", "admin"))) -> KB:
     with connection() as db:

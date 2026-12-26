@@ -45,6 +45,9 @@ class Org(NewOrg):
 
 
 class Audit(BaseModel):
+    final_result: str | None = None
+    document_title: str | None = None
+    block_number: int | None = None
     id: str
     actor_id: str
     action: str
@@ -74,6 +77,8 @@ class Stats(BaseModel):
     blocked: int
     checks: int
     quality: dict[str, int]
+    diagnostics: list[dict]
+    timezone: str = "UTC+8"
     by_org: list[Bucket]
     daily: list[Point]
 
@@ -86,12 +91,13 @@ def changes(body):
 
 
 @router.get("/users", response_model_exclude_none=True)
-def users(q: str = "", role: Role | None = None, org_id: str | None = None,
+def users(q: str = "", bound: bool | None = None, role: Role | None = None, org_id: str | None = None,
           paging=Depends(pagination), actor=admin) -> Page[User]:
     query = f"""SELECT {FIELDS} FROM users u WHERE (username ILIKE %s OR display_name ILIKE %s)
-                AND role=coalesce(%s,role) AND org_id=coalesce(%s,org_id)"""
+                AND role=coalesce(%s,role) AND org_id=coalesce(%s,org_id)
+                AND (%s::boolean IS NULL OR (nullif(u.account,'') IS NOT NULL)=%s)"""
     with connection(snapshot=True) as db:
-        return paginate(db, query, (f"%{q}%", f"%{q}%", role, org_id),
+        return paginate(db, query, (f"%{q}%", f"%{q}%", role, org_id, bound, bound),
                         "u.username", paging)
 
 
@@ -156,22 +162,31 @@ def edit_org(org_id: str, body: EditOrg, request: Request, actor=admin) -> Org:
 
 
 @router.get("/audit-logs")
-def logs(actor_id: str | None = None, action: str | None = None, target: str | None = None,
+def logs(result: str | None = None, actor_id: str | None = None, action: str | None = None, target: str | None = None,
          since: AwareDatetime | None = None, until: AwareDatetime | None = None,
          paging=Depends(pagination), actor=admin) -> Page[Audit]:
     if since and until and since >= until:
         raise HTTPException(400, "开始时间必须早于结束时间")
-    query = """SELECT * FROM audit_logs WHERE actor_id=coalesce(%s,actor_id)
-        AND action=coalesce(%s,action) AND target=coalesce(%s,target)
-        AND created_at>=coalesce(%s,'-infinity'::timestamptz)
-        AND created_at<coalesce(%s,'infinity'::timestamptz)"""
+    query = """SELECT a.*, l.sync AS final_result, d.title AS document_title, l.block_number
+        FROM audit_logs a
+        LEFT JOIN ledger_operations l ON a.target=l.doc_id || '/' || l.v::text
+          AND a.actor_id=l.actor_id AND a.created_at=l.created_at
+          AND a.action=CASE l.action WHEN 'register' THEN 'document.publish'
+            WHEN 'approve' THEN 'document.active' WHEN 'reject' THEN 'document.rejected'
+            WHEN 'revoke' THEN 'document.revoked' END
+        LEFT JOIN docs d ON d.id=l.doc_id AND d.v=l.v
+        WHERE (%s::text IS NULL OR coalesce(l.sync,a.result)=%s)
+        AND a.actor_id=coalesce(%s,a.actor_id)
+        AND a.action=coalesce(%s,a.action) AND target=coalesce(%s,target)
+        AND a.created_at>=coalesce(%s,'-infinity'::timestamptz)
+        AND a.created_at<coalesce(%s,'infinity'::timestamptz)"""
     with connection(snapshot=True) as db:
-        return paginate(db, query, (actor_id, action, target, since, until), "created_at DESC,id", paging)
+        return paginate(db, query, (result, result, actor_id, action, target, since, until), "a.created_at DESC,a.id", paging)
 
 
 @router.get("/dashboard")
 def dashboard(days: int = Query(7, ge=1, le=366), actor=admin) -> Stats:
-    start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days-1)
+    start = datetime.now(timezone(timedelta(hours=8))).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days-1)
     with connection(snapshot=True) as db:
         groups = db.execute("""WITH latest AS (
             SELECT DISTINCT ON (d.id) d.org_id,d.chunks FROM docs d JOIN registry r USING(id,v)
@@ -186,17 +201,26 @@ def dashboard(days: int = Query(7, ge=1, le=366), actor=admin) -> Stats:
             count(*) FILTER (WHERE outcome='extract' AND failure IS NOT NULL) AS fallback,
             count(*) FILTER (WHERE failure='verification') AS verification_errors,
             count(*) FILTER (WHERE failure IN ('service','timeout','format','content','citation',
-                'citation_index','configuration')) AS model_errors,
+                'citation_index','configuration','authentication','rate_limit')) AS model_errors,
+            count(response_ms) AS timed,
+            coalesce(round(avg(retrieval_ms) FILTER (WHERE response_ms IS NOT NULL)),0)::int AS retrieval_ms,
+            coalesce(round(avg(verification_ms) FILTER (WHERE response_ms IS NOT NULL)),0)::int AS verification_ms,
+            coalesce(round(avg(response_ms)),0)::int AS response_ms,
             coalesce(round(avg(elapsed_ms)),0)::int AS avg_ms,
             coalesce(percentile_disc(0.95) WITHIN GROUP (ORDER BY elapsed_ms),0) AS p95_ms,
             (SELECT count(*) FROM docs WHERE sync='failed') AS sync_failed,
             (SELECT count(*) FROM docs WHERE sync='processing') AS processing
             FROM question_metrics WHERE created_at>=%s""", (start,)).fetchone()
-        metrics = db.execute("""SELECT (created_at AT TIME ZONE 'UTC')::date AS day,
+        diagnostics = db.execute("""SELECT outcome, coalesce(failure,refusal_reason) AS failure, count(*) AS n,
+            round(avg(elapsed_ms))::int AS avg_ms, max(created_at) AS latest
+            FROM question_metrics WHERE created_at>=%s AND
+            (outcome IN ('refused','failed') OR failure IS NOT NULL)
+            GROUP BY outcome, coalesce(failure,refusal_reason) ORDER BY n DESC,latest DESC""", (start,)).fetchall()
+        metrics = db.execute("""SELECT (created_at AT TIME ZONE 'Asia/Shanghai')::date AS day,
             count(*) AS questions,sum(checks) AS checks,sum(verified) AS verified,sum(blocked) AS blocked
             FROM question_metrics WHERE created_at>=%s GROUP BY day""", (start,)).fetchall()
-        docs = db.execute("""SELECT created::date AS day,count(DISTINCT id) AS n
-            FROM docs WHERE created::date>=%s GROUP BY day""", (start.date(),)).fetchall()
+        docs = db.execute("""SELECT (created::timestamp + interval '8 hours')::date AS day,count(DISTINCT id) AS n
+            FROM docs WHERE (created::timestamp + interval '8 hours')::date>=%s GROUP BY day""", (start.date(),)).fetchall()
     daily = {(start.date()+timedelta(days=i)): dict(documents=0, questions=0, blocked=0)
              for i in range(days)}
     for row in docs:
@@ -204,17 +228,20 @@ def dashboard(days: int = Query(7, ge=1, le=366), actor=admin) -> Stats:
             daily[row["day"]]["documents"] = row["n"]
     for row in metrics:
         daily[row["day"]].update(questions=row["questions"], blocked=row["blocked"])
-    return dict(quality=quality, documents=sum(g["count"] for g in groups), chunks=sum(g["chunks"] for g in groups),
+    return dict(quality=quality, diagnostics=diagnostics, documents=sum(g["count"] for g in groups), chunks=sum(g["chunks"] for g in groups),
                 by_org=groups, daily=[dict(date=d.isoformat(), **v) for d,v in daily.items()],
                 **{k: sum(r[k] for r in metrics) for k in ("questions","verified","blocked","checks")})
 
 @router.get("/service-status")
 def service_status(actor=admin):
-    import os
-    import httpx
+    from .runtime import server_info
     from .embeddings import Encoder, EmbeddingUnavailable
     with connection() as db:
         db.execute("SELECT 1")
+    info = server_info()
+    if info.retrieval == "bm25":
+        label = "已配置，未探测" if info.generation == "configured" else "API 配置不完整"
+        return {"database": "正常", "embedding": "BM25 检索", "model": label}
     status = {"database": "正常", "embedding": "关键词检索", "model": "原文摘录"}
     try:
         encoder = Encoder.configured()
@@ -223,14 +250,4 @@ def service_status(actor=admin):
             status["embedding"] = "向量编码正常"
     except EmbeddingUnavailable:
         status["embedding"] = "向量编码异常"
-    if os.getenv("LLM_API_KEY"):
-        status["model"] = "已配置，未探测"
-        if os.getenv("LLM_BASE_URL") == "http://127.0.0.1:18085/v1":
-            try:
-                response = httpx.get("http://127.0.0.1:18085/openapi.json", timeout=3)
-                response.raise_for_status()
-                endpoint = "/v1/evidence" if os.getenv("LLM_MODEL") == "Qwen/Qwen3-Reranker-0.6B" else "/v1/chat/completions"
-                status["model"] = "接口可达" if endpoint in response.json()["paths"] else "未发现模型接口"
-            except (httpx.HTTPError, KeyError, ValueError):
-                status["model"] = "接口异常"
     return status

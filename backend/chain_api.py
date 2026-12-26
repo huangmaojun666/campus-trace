@@ -32,7 +32,17 @@ class Node(BaseModel):
     peers: list[str]
 
 
+class BusinessEvent(BaseModel):
+    doc_id: str
+    v: int
+    title: str
+    org: str
+    action: str
+    tx_hash: str
+
+
 class Block(BaseModel):
+    business: list[BusinessEvent] = []
     number: int
     hash: str
     timestamp: datetime
@@ -98,7 +108,18 @@ def nodes(user: User = Depends(require_role("admin")), paging=Depends(pagination
 def blocks(number: int | None = Query(None, ge=0),
            user: User = Depends(require_role("publisher", "reviewer", "admin")),
            paging=Depends(pagination), chain=Depends(get_chain)) -> Page[Block]:
-    return chain.blocks(number, *paging)
+    result = chain.blocks(number, *paging)
+    hashes = [h for block in result["items"] for h in block["tx_hashes"]]
+    if hashes:
+        with connection(snapshot=True) as db:
+            rows = db.execute("""SELECT l.doc_id,l.v,l.action,l.tx_hash,l.block_number,d.title,d.org
+                FROM ledger_operations l JOIN docs d ON d.id=l.doc_id AND d.v=l.v
+                WHERE l.tx_hash=ANY(%s) AND l.sync='confirmed' AND l.mode='fisco'
+                AND (%s OR d.org_id=%s)""", (hashes, user.role == "admin", user.org_id)).fetchall()
+        for block in result["items"]:
+            block["business"] = [row for row in rows if row["block_number"] == block["number"]
+                                 and row["tx_hash"] in block["tx_hashes"]]
+    return result
 
 
 def student_visible(receipt):
