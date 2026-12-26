@@ -19,3 +19,4 @@ test-results/
 playwright-report/
 docs/deliverables/videos/.raw/
 /experiments/runs/
+/.idea/
