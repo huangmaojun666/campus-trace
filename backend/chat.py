@@ -11,14 +11,14 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, Field, PrivateAttr, StringConstraints, field_validator
 from starlette.concurrency import run_in_threadpool
 
-from . import rag
+from . import rag, model_settings
 from .auth import Ack, Input, Page, User, current_user, paginate, pagination
 from .database import connection
 from .embeddings import chunks, EmbeddingUnavailable
-from .retrieval import SOURCE_QUERY, VerificationUnavailable, select, verify, versions
+from .retrieval import model_enabled, SOURCE_QUERY, VerificationUnavailable, select, verify, versions
 from .schemas import ApiError
 
 router = APIRouter(tags=["问答与会话"])
@@ -43,11 +43,15 @@ class NewChat(Scope):
 
 
 class Chat(NewChat):
+    turn_count: int = 0
+    last_question: str | None = None
+    last_mode: str | None = None
     id: str
     updated_at: datetime
 
 
 class Ask(Scope):
+    _model: model_settings.ModelSettings | None = PrivateAttr(default=None)
     question: Question
     chat_id: ID | None = None
     start_chat: bool = False
@@ -127,7 +131,13 @@ def list_chats(q: str = "", paging=Depends(pagination), user: User = Depends(cur
     if "\x00" in q:
         raise HTTPException(422, "查询条件无效")
     with connection(snapshot=True) as db:
-        return paginate(db, """SELECT id,title,kb_ids,updated_at FROM chats
+        return paginate(db, """SELECT id,title,kb_ids,updated_at,
+            (SELECT count(*) FROM chat_turns WHERE chat_id=chats.id) AS turn_count,
+            latest.question AS last_question,latest.last_mode
+            FROM chats LEFT JOIN LATERAL (
+                SELECT question,result->>'mode' AS last_mode FROM chat_turns
+                WHERE chat_id=chats.id ORDER BY seq DESC LIMIT 1
+            ) latest ON true
             WHERE owner_id=%s AND strpos(lower(title),lower(%s))>0""",
             (user.id, q.strip()), "updated_at DESC,id", paging)
 
@@ -211,16 +221,37 @@ def _prepare(data, user, verifier):
                 WHERE chat_id=%s ORDER BY seq DESC LIMIT 4""", (data.chat_id,))]
         require_scope(db, user, data.kb_ids)
         rows = versions(db, data.kb_ids)
-        query, sources, metrics, _ = select(db, rows, data.question, history=history,
+        generative = data._model is not None or model_enabled()
+        search_started = perf_counter()
+        query, sources, metrics, trace = select(db, rows, data.question, history=history,
+            personal_model=data._model is not None, top_k=8 if generative else 3,
             group="chain" if ledger == "fisco" else "central", verifier=verifier)
+        metrics["verification_ms"] = round(trace["verify_ms"])
+        metrics["retrieval_ms"] = max(0, round((perf_counter()-search_started)*1000) - metrics["verification_ms"])
+        if not rows:
+            metrics["refusal_reason"] = "no_documents"
+        elif not sources:
+            if metrics["blocked"] and not trace["retrieved"]:
+                metrics["refusal_reason"] = "blocked_candidates"
+            elif not trace["retrieved"]:
+                metrics["refusal_reason"] = "no_hits"
+            else:
+                metrics["refusal_reason"] = "no_eligible_hits"
+        else:
+            metrics["refusal_reason"] = "insufficient_evidence"
+        if generative and history:
+            query = {"历史问题": list(reversed(history[:2])), "当前问题": query}
         return query, sources, metrics
 
 
 def record(metrics, started, outcome, failure=None):
     with connection() as db:
-        db.execute("""INSERT INTO question_metrics(checks,verified,blocked,outcome,elapsed_ms,failure)
-            VALUES(%s,%s,%s,%s,%s,%s)""", (metrics["checks"], metrics["verified"], metrics["blocked"],
-            outcome, round((perf_counter()-started)*1000), failure))
+        db.execute("""INSERT INTO question_metrics(checks,verified,blocked,outcome,elapsed_ms,failure,
+            retrieval_ms,verification_ms,response_ms,refusal_reason)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (metrics["checks"], metrics["verified"], metrics["blocked"],
+            outcome, round((perf_counter()-started)*1000), failure, metrics.get("retrieval_ms"),
+            metrics.get("verification_ms"), metrics.get("response_ms"),
+            metrics.get("refusal_reason") if outcome == "refused" and not failure else None))
 
 
 async def begin(data, user, verifier, started):
@@ -259,10 +290,18 @@ def save(data, user, result):
                    (chat_id, data.question, Jsonb(result)))
 
 
-async def finish(data, user, query, sources, verifier, started):
-    result = await rag.respond(query, sources)
+async def finish(data, user, query, sources, verifier, started, metrics):
+    before = perf_counter()
+    try:
+        result = await rag.respond(query, sources, data._model)
+    finally:
+        metrics["response_ms"] = round((perf_counter()-before)*1000)
     if sources:
-        await run_in_threadpool(recheck, data, user, result, verifier)
+        before = perf_counter()
+        try:
+            await run_in_threadpool(recheck, data, user, result, verifier)
+        finally:
+            metrics["verification_ms"] += round((perf_counter()-before)*1000)
     return dict(result, answer_id=uuid4().hex, elapsed_ms=round((perf_counter()-started)*1000))
 
 
@@ -270,9 +309,10 @@ async def finish(data, user, query, sources, verifier, started):
 async def ask(data: Ask, request: Request, user: User = Depends(current_user)) -> Answer:
     started = perf_counter()
     verifier = getattr(request.app.state, "verifier", None)
+    data._model = model_settings.current(request.state.digest)
     query, sources, metrics = await begin(data, user, verifier, started)
     try:
-        result = await finish(data, user, query, sources, verifier, started)
+        result = await finish(data, user, query, sources, verifier, started, metrics)
         await run_in_threadpool(save, data, user, result)
     except Exception as exc:
         await run_in_threadpool(record, metrics, started, "failed", failure_reason(exc))
@@ -302,11 +342,12 @@ def event(name, value):
 async def stream(data: Ask, request: Request, user: User = Depends(current_user)):
     started = perf_counter()
     verifier = getattr(request.app.state, "verifier", None)
+    data._model = model_settings.current(request.state.digest)
     query, sources, metrics = await begin(data, user, verifier, started)
 
     async def events():
         # 整句核对数值与编号后再增量投递，失败不发送未核验的模型输出。
-        task = asyncio.create_task(finish(data, user, query, sources, verifier, started))
+        task = asyncio.create_task(finish(data, user, query, sources, verifier, started, metrics))
         outcome, failure = "cancelled", None
         try:
             if data.progress and not await request.is_disconnected():

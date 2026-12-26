@@ -35,7 +35,7 @@ class Runtime(unittest.TestCase):
                            LLM_BASE_URL="http://private-model-address/v1", LLM_MODEL="Qwen/test",
                            EMBEDDING_BASE_URL="http://private-embedding-address/v1")
         self.assertEqual(result, dict(ledger="fisco", generation="configured", model="Qwen/test",
-                                      retrieval="hybrid", embedding_model="BAAI/bge-small-zh-v1.5"))
+                                      retrieval="bm25", embedding_model=None))
         self.assertNotIn("private", str(result))
 
     def test_incomplete_config_is_not_extract_fallback(self):

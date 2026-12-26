@@ -6,6 +6,7 @@ from time import perf_counter
 
 import httpx
 
+from . import bm25
 from .embeddings import Encoder, chunks, semantic_scores
 from .knowledge import similarity
 from .checks import ISSUER_JOIN
@@ -185,10 +186,13 @@ def model_enabled():
 
 
 def select(db, rows, question, *, history=(), top_k=3, group="central", verifier=None,
-           experiment=False):
-    semantic_judge = model_enabled() and not experiment
-    query = contextualize(question, history) if history else (question if semantic_judge else normalize(question))
-    encoder = Encoder.configured()
+           experiment=False, personal_model=False):
+    generative = (personal_model or model_enabled()) and not experiment
+    if generative:
+        query = question
+    else:
+        query = contextualize(question, history) if history else normalize(question)
+    encoder = None if generative else Encoder.configured()
     ledger = "fisco" if group == "chain" else "local"
     checks, sources = {}, []
     verify_seconds = 0.0
@@ -199,7 +203,7 @@ def select(db, rows, question, *, history=(), top_k=3, group="central", verifier
         # 尚未登记的换版可能查不到链记录，不能阻塞旧版或送往嵌入服务。
         rows = [row for row in rows if row["sync"] == "confirmed"]
     # 业务流中，未通过校验的段落也不能外发给嵌入服务。隔离实验要保留异常候选。
-    if encoder and not experiment:
+    if (generative or encoder) and not experiment:
         before = perf_counter()
         eligible = []
         for row in rows:
@@ -211,13 +215,15 @@ def select(db, rows, question, *, history=(), top_k=3, group="central", verifier
                 blocked += len(chunks(row))
         verify_seconds = perf_counter() - before
         rows = eligible
-    dense = semantic_scores(db, rows, query, encoder)
-    candidates = ranked(rows, query, dense)
+    if generative:
+        candidates = bm25.search(rows, question, history)
+    else:
+        candidates = ranked(rows, query, semantic_scores(db, rows, query, encoder))
     by_version = {(row["id"], row["v"]): row for row in rows}
     for hit in candidates:
         key = hit["doc_id"], hit["v"]
         row = by_version[key]
-        miss = None if semantic_judge else support(query, row["title"], hit["text"], hit["keyword"], hit["semantic"])
+        miss = None if generative else support(query, row["title"], hit["text"], hit["keyword"], hit["semantic"])
         if miss:
             hit["excluded"] = [miss]
             continue
@@ -247,6 +253,7 @@ def select(db, rows, question, *, history=(), top_k=3, group="central", verifier
         dict(doc_id=key[0], v=key[1], reasons=value["reasons"], eligible=value["eligible"])
         for key, value in checks.items()], verify_ms=round(verify_seconds * 1000, 3),
         ledger=ledger, top_k=top_k, encoder=encoder.key if encoder else None)
-    # 检索用同义词归一化，交给模型的问题则尽量保留学生原话。
+    if generative:
+        return question, sources, metrics, trace
     prompt = question if query == normalize(question) else query
     return prompt, sources, metrics, trace

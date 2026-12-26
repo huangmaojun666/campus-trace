@@ -21,58 +21,53 @@ from tests.isolation import isolated, sign_in
 
 
 class Rules(unittest.TestCase):
-    def test_semantic_judge(self):
-        first = dict(doc_id="d", verified=True, text="申请材料包括申请表和成绩单。申请材料交至学生处。")
-        config = dict(QA_ADAPTIVE="1", LLM_API_KEY="local", LLM_BASE_URL="http://test/v1",
-                      LLM_MODEL=rag.RERANKER)
-        with environment(**config), patch.object(rag.httpx.AsyncClient, "post", new_callable=AsyncMock) as post:
-            post.return_value = Mock()
-            for q, scores, expected in [
-                ("办手续得带些啥？", [0.98, 0.01], "申请材料包括申请表和成绩单。"),
-                ("这些东西递给哪个部门？", [0.02, 0.97], "申请材料交至学生处。"),
-                ("啥时候能拿到钱？", [0.01, 0.02], None),
-            ]:
-                post.return_value.json.return_value = dict(scores=scores, sufficient=True)
-                answer = asyncio.run(rag.respond(q, [first]))
-                self.assertEqual(post.call_args.kwargs["json"]["question"], q)
-                self.assertEqual(post.call_args.kwargs["json"]["passages"],
-                                 ["申请材料包括申请表和成绩单。", "申请材料交至学生处。"])
-                if expected:
-                    self.assertEqual(answer["sources"], [first])
-                    self.assertEqual(answer["answer"], expected + " [1]")
-                else:
-                    self.assertEqual(answer, rag.refusal())
-            self.assertEqual(post.await_count, 3)
-            self.assertEqual(asyncio.run(rag.respond("材料", [dict(first, verified=False)])), rag.refusal())
-            self.assertEqual(post.await_count, 3)
+    def test_bm25_general_corpus(self):
+        from backend.bm25 import search
+        rows = [dict(id="d", title="观测手册", v=1, chunks=json.dumps([
+            "滤光片存放在防潮箱中。", "光谱仪要在使用前通电预热20分钟。", "校准时使用氩灯。"]))]
+        hits = search(rows, "光谱仪要预热多久？")
+        self.assertEqual(hits[0]["chunk"], 2)
+        self.assertGreater(hits[0]["score"], 0)
+        self.assertFalse(search(rows, "ZZZYX"))
+        self.assertEqual(search(rows, "那呢", ["滤光片存放"])[0]["chunk"], 1)
 
-    def test_semantic_failure_never_echoes_passages(self):
-        source = dict(doc_id="d", verified=True, text="奖学金申请材料包括申请表和成绩单。")
-        with environment(QA_ADAPTIVE="1", LLM_API_KEY="local", LLM_BASE_URL="http://test/v1",
-                         LLM_MODEL=rag.RERANKER), patch.object(rag.httpx.AsyncClient, "post",
-                                                             new_callable=AsyncMock) as post:
-            post.return_value = Mock()
-            for scores in ([], [1, 0], [True], ["yes"], [float("nan")], [1.1]):
-                post.return_value.json.return_value = dict(scores=scores, sufficient=True)
-                answer = asyncio.run(rag.respond("奖学金申请需要哪些材料？", [source]))
-                self.assertEqual(answer, rag.failed_answer("format"))
-            post.return_value.json.return_value = dict(scores=[0.999], sufficient=False)
-            self.assertEqual(asyncio.run(rag.respond("在哪里下载材料？", [source])), rag.refusal())
-            post.side_effect = rag.httpx.ReadTimeout("timeout")
-            self.assertEqual(asyncio.run(rag.respond("材料", [source])), rag.failed_answer("timeout"))
-            with environment(LLM_API_KEY=""):
-                self.assertEqual(asyncio.run(rag.respond("材料", [source])), rag.failed_answer("configuration"))
+    def test_bm25_eligible_only(self):
+        rows = [dict(id="d", v=v, title="观测手册", sync="confirmed", org="实验室",
+                     chunks=json.dumps([f"光谱仪预热{v}分钟。"])) for v in (1, 2)]
+        def verifier(db, row):
+            return dict(ledger="fisco", eligible=row["v"] == 1, doc_id="d", v=row["v"],
+                        status="active" if row["v"] == 1 else "pending", tx_hash="tx",
+                        issuer_ok=True, approved=True, file_ok=True, root_ok=True, metadata_ok=True,
+                        reasons=[] if row["v"] == 1 else ["pending"])
+        with environment(LLM_API_KEY="local"), patch("backend.retrieval.normalize", side_effect=AssertionError):
+            q, sources, metrics, trace = select(None, rows, "光谱仪预热多久？", group="chain", verifier=verifier)
+        self.assertEqual(q, "光谱仪预热多久？")
+        self.assertEqual([hit["v"] for hit in trace["retrieved"]], [1])
+        self.assertEqual(metrics["blocked"], 1)
+        self.assertEqual(sources[0]["tx_hash"], "tx")
 
-    def test_chat_model_selects_only_valid_indices(self):
-        source = dict(doc_id="d", verified=True, text="可在网上预约。现场无需缴费。")
+    def test_generation(self):
+        parts = [dict(verified=True, text=text) for text in
+                 ("仪器通电预热20分钟。", "校准时使用氩灯。")]
         with environment(QA_ADAPTIVE="1", LLM_API_KEY="local", LLM_BASE_URL="http://test/v1",
                          LLM_MODEL="chat"), patch.object(rag.httpx.AsyncClient, "post",
-                                                       new_callable=AsyncMock) as post:
+                                                        new_callable=AsyncMock) as post:
             post.return_value = Mock()
-            for content, expected in [("[2]", "现场无需缴费。 [1]"), ("[]", rag.refusal()["answer"]),
-                                      ("[3]", rag.failed_answer("citation_index")["answer"])]:
+            for content, mode in [("需要预热20分钟[1]，使用氩灯校准[2]。", "generated"),
+                                  ("依据不足", "refused"), ("预热30分钟[1]", "refused"),
+                                  ("预热20分钟[3]", "refused"), ("预热20分钟", "refused")]:
                 post.return_value.json.return_value = {"choices": [{"message": {"content": content}}]}
-                self.assertEqual(asyncio.run(rag.respond("要掏钱吗？", [source]))["answer"], expected)
+                result = asyncio.run(rag.respond("预热多久，用什么校准？", parts))
+                self.assertEqual(result["mode"], mode)
+                self.assertEqual(result["sources"], parts if mode == "generated" else [])
+            self.assertEqual(post.await_count, 5)
+            self.assertEqual(post.call_args.args[0], "http://test/v1/chat/completions")
+            self.assertEqual(asyncio.run(rag.respond("预热", [dict(parts[0], verified=False)])), rag.refusal())
+            self.assertEqual(post.await_count, 5)
+            post.side_effect = rag.httpx.ReadTimeout("timeout")
+            self.assertEqual(asyncio.run(rag.respond("预热", parts)), rag.failed_answer("timeout"))
+            with environment(LLM_API_KEY=""):
+                self.assertEqual(asyncio.run(rag.respond("预热", parts)), rag.failed_answer("configuration"))
 
     def test_offline_materials(self):
         source = dict(doc_id="doc", title="奖学金评审办法", verified=True, text="奖学金申请材料包括申请表和成绩单。")
@@ -229,6 +224,37 @@ class QA(unittest.TestCase):
         response = self.c.post("/api/v1/chats", headers=self.user, json={"title":"奖学金","kb_ids":[self.kb]})
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()["id"]
+
+    def test_personal_model(self):
+        url = "/api/v1/model-settings"
+        settings = dict(base_url="https://api.example.org/v1/chat/completions", model="demo", api_key="secret-test")
+        self.assertEqual(self.c.get(url).status_code, 401)
+        for address in ("http://localhost:11434/v1", "https://127.0.0.1:1234", "http://192.168.1.100:8080/v1"):
+            result = self.c.put(url, headers=self.user, json=dict(settings, base_url=address, api_key=""))
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json()["base_url"], address)
+        for address in ("file:///tmp", "https://example.org?token=key"):
+            result = self.c.put(url, headers=self.user, json=dict(settings, base_url=address))
+            self.assertEqual(result.status_code, 422)
+            self.assertNotIn("secret-test", result.text)
+        other = sign_in(self.c, "student")
+        with patch.object(rag.httpx.AsyncClient, "post", new_callable=AsyncMock) as post:
+            post.return_value = Mock(status_code=200)
+            post.return_value.json.return_value = {"choices": [{"message": {"content": "成绩排名专业前10%[1]。"}}]}
+            saved = self.c.put(url, headers=self.user, json=settings)
+            self.assertEqual(saved.json(), dict(model="demo", base_url="https://api.example.org/v1"))
+            self.assertEqual(self.c.get(url, headers=self.user).json(), saved.json())
+            self.assertIsNone(self.c.get(url, headers=other).json())
+            self.assertEqual(self.c.post(url+"/test", headers=self.user).status_code, 200)
+            self.assertEqual(self.c.get("/api/v1/runtime", headers=self.user).json()["model"], "demo")
+            self.assertEqual(self.post()["mode"], "generated")
+            self.assertEqual(self.post("/ask/stream")[-1][1]["mode"], "generated")
+            self.assertEqual(post.await_count, 3)
+            self.assertEqual(str(post.call_args.args[0]), "https://api.example.org/v1/chat/completions")
+            self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer secret-test")
+            self.assertEqual(post.call_args.kwargs["json"]["model"], "demo")
+            self.assertEqual(self.c.delete(url, headers=self.user).status_code, 200)
+            self.assertIsNone(self.c.get(url, headers=self.user).json())
 
     def test_scope_and_validation(self):
         self.assertEqual(self.c.post("/api/v1/ask", json={"question":self.q,"kb_ids":[self.kb]}).status_code,401)
