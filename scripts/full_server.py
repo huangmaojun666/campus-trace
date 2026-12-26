@@ -15,6 +15,13 @@ from chain.registry.deploy import deploy
 def start():
     info = deploy()
     os.environ.update(FISCO_CONTRACT=info["contract"], FISCO_REGISTRY_BLOCK=str(info["block"]))
+    # Separate roles and contract for the isolated C group. Never reuse business signers.
+    try:
+        lab = deploy("experiment")
+        os.environ.update(EXPERIMENT_CONTRACT=lab["contract"], EXPERIMENT_BLOCK=str(lab["block"]))
+    except Exception as exc:
+        os.environ["EXPERIMENT_CONTRACT"] = "unavailable"
+        print("Experiment ledger unavailable:", type(exc).__name__)
     credentials = Path("/evidence/accounts.json")
     if not credentials.exists():
         with credentials.open("x", encoding="utf-8") as out:
