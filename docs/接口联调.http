@@ -104,6 +104,40 @@ Authorization: Bearer {{token}}
 DELETE {{baseUrl}}/chats/{{chatId}}
 Authorization: Bearer {{token}}
 
+### 实验运行前检查（管理员，不启动实验，不调用生成模型）
+POST {{baseUrl}}/experiments/preflight
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "八场景对照",
+  "dataset_id": "campus-v2",
+  "scenes": [
+    "normal",
+    "file",
+    "chunk",
+    "version",
+    "pending",
+    "unknown",
+    "file_trust",
+    "chunk_trust"
+  ],
+  "groups": [
+    "plain",
+    "central",
+    "chain"
+  ],
+  "repeats": 3,
+  "top_k": 3,
+  "seed": 42,
+  "warmup": 0,
+  "timeout_ms": 0
+}
+
+### E02 查看实验批次（管理员）
+GET {{baseUrl}}/experiments?page=1&size=20
+Authorization: Bearer {{token}}
+
 ### A03 注销（1号）；最后执行，之后旧令牌访问 me 应为401。
 POST {{baseUrl}}/auth/logout
 Authorization: Bearer {{token}}

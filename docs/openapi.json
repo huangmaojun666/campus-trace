@@ -423,6 +423,22 @@
             }
           },
           {
+            "name": "bound",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bound"
+            }
+          },
+          {
             "name": "role",
             "in": "query",
             "required": false,
@@ -1145,6 +1161,22 @@
         ],
         "parameters": [
           {
+            "name": "result",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Result"
+            }
+          },
+          {
             "name": "actor_id",
             "in": "query",
             "required": false,
@@ -1551,6 +1583,16 @@
           }
         ],
         "parameters": [
+          {
+            "name": "stats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Stats"
+            }
+          },
           {
             "name": "q",
             "in": "query",
@@ -2153,6 +2195,100 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/publication-summary": {
+      "get": {
+        "tags": [
+          "文档"
+        ],
+        "summary": "Publication Summary",
+        "operationId": "publication_summary_api_v1_documents_publication_summary_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3838,6 +3974,111 @@
         }
       }
     },
+    "/api/v1/experiments/preflight": {
+      "post": {
+        "tags": [
+          "实验"
+        ],
+        "summary": "Preflight",
+        "description": "Validate the dataset and check chain readiness without submitting a transaction.",
+        "operationId": "preflight_api_v1_experiments_preflight_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/experiments": {
       "post": {
         "tags": [
@@ -5478,6 +5719,405 @@
           }
         ]
       }
+    },
+    "/api/v1/model-settings": {
+      "get": {
+        "tags": [
+          "运行配置"
+        ],
+        "summary": "Read Settings",
+        "operationId": "read_settings_api_v1_model_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "运行配置"
+        ],
+        "summary": "Save Settings",
+        "operationId": "save_settings_api_v1_model_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "运行配置"
+        ],
+        "summary": "Clear Settings",
+        "operationId": "clear_settings_api_v1_model_settings_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/model-settings/test": {
+      "post": {
+        "tags": [
+          "运行配置"
+        ],
+        "summary": "Test Connection",
+        "operationId": "test_connection_api_v1_model_settings_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ModelSettings"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5633,6 +6273,39 @@
       },
       "Audit": {
         "properties": {
+          "final_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Result"
+          },
+          "document_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Title"
+          },
+          "block_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Number"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -5677,6 +6350,14 @@
       },
       "Block": {
         "properties": {
+          "business": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessEvent"
+            },
+            "type": "array",
+            "title": "Business",
+            "default": []
+          },
           "number": {
             "type": "integer",
             "title": "Number"
@@ -5794,6 +6475,44 @@
         ],
         "title": "Bucket"
       },
+      "BusinessEvent": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "v": {
+            "type": "integer",
+            "title": "V"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "org": {
+            "type": "string",
+            "title": "Org"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "tx_hash": {
+            "type": "string",
+            "title": "Tx Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "v",
+          "title",
+          "org",
+          "action",
+          "tx_hash"
+        ],
+        "title": "BusinessEvent"
+      },
       "ChainEvent": {
         "properties": {
           "action": {
@@ -5892,6 +6611,33 @@
             "minLength": 1,
             "pattern": "^[^\\x00]+$",
             "title": "Title"
+          },
+          "turn_count": {
+            "type": "integer",
+            "title": "Turn Count",
+            "default": 0
+          },
+          "last_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Question"
+          },
+          "last_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Mode"
           },
           "id": {
             "type": "string",
@@ -6634,6 +7380,28 @@
           "document_count": {
             "type": "integer",
             "title": "Document Count"
+          },
+          "active_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Count"
+          },
+          "chunk_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Count"
           }
         },
         "type": "object",
@@ -6689,7 +7457,9 @@
               "chunk",
               "version",
               "pending",
-              "unknown"
+              "unknown",
+              "file_trust",
+              "chunk_trust"
             ],
             "title": "Scene"
           },
@@ -6757,6 +7527,36 @@
           "refused"
         ],
         "title": "Metric"
+      },
+      "ModelSettings": {
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "api_key": {
+            "type": "string",
+            "format": "password",
+            "title": "Api Key",
+            "default": "",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_url",
+          "model"
+        ],
+        "title": "ModelSettings"
       },
       "Network": {
         "properties": {
@@ -7320,7 +8120,9 @@
               "chunk",
               "version",
               "pending",
-              "unknown"
+              "unknown",
+              "file_trust",
+              "chunk_trust"
             ],
             "title": "Scene"
           },
@@ -7532,6 +8334,26 @@
             ],
             "title": "Status"
           },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
           "config": {
             "$ref": "#/components/schemas/Trial"
           },
@@ -7565,6 +8387,8 @@
         "required": [
           "id",
           "status",
+          "model",
+          "source",
           "config",
           "completed",
           "total",
@@ -7581,6 +8405,11 @@
               "fisco"
             ],
             "title": "Ledger"
+          },
+          "personal": {
+            "type": "boolean",
+            "title": "Personal",
+            "default": false
           },
           "generation": {
             "type": "string",
@@ -7606,7 +8435,8 @@
             "type": "string",
             "enum": [
               "keyword",
-              "hybrid"
+              "hybrid",
+              "bm25"
             ],
             "title": "Retrieval"
           },
@@ -7655,7 +8485,9 @@
               "chunk",
               "version",
               "pending",
-              "unknown"
+              "unknown",
+              "file_trust",
+              "chunk_trust"
             ],
             "title": "Scene"
           },
@@ -7678,6 +8510,54 @@
             "type": "array",
             "title": "Citations"
           },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "original": {
+            "type": "string",
+            "title": "Original"
+          },
+          "changed": {
+            "type": "string",
+            "title": "Changed"
+          },
+          "context": {
+            "type": "string",
+            "title": "Context"
+          },
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          },
+          "verify_ms": {
+            "type": "number",
+            "title": "Verify Ms"
+          },
+          "checks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "checked_bad": {
+            "type": "integer",
+            "title": "Checked Bad"
+          },
+          "detected_bad": {
+            "type": "integer",
+            "title": "Detected Bad"
+          },
+          "invalid_citations": {
+            "type": "integer",
+            "title": "Invalid Citations"
+          },
           "elapsed_ms": {
             "type": "integer",
             "title": "Elapsed Ms"
@@ -7696,6 +8576,17 @@
           "answer",
           "expected",
           "citations",
+          "question",
+          "original",
+          "changed",
+          "context",
+          "correct",
+          "error",
+          "verify_ms",
+          "checks",
+          "checked_bad",
+          "detected_bad",
+          "invalid_citations",
           "elapsed_ms",
           "refused"
         ],
@@ -7853,6 +8744,19 @@
             "type": "object",
             "title": "Quality"
           },
+          "diagnostics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Diagnostics"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "UTC+8"
+          },
           "by_org": {
             "items": {
               "$ref": "#/components/schemas/Bucket"
@@ -7877,6 +8781,7 @@
           "blocked",
           "checks",
           "quality",
+          "diagnostics",
           "by_org",
           "daily"
         ],
@@ -7884,6 +8789,12 @@
       },
       "Trial": {
         "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Name",
+            "default": ""
+          },
           "dataset_id": {
             "type": "string",
             "maxLength": 120,
@@ -7902,7 +8813,9 @@
                 "chunk",
                 "version",
                 "pending",
-                "unknown"
+                "unknown",
+                "file_trust",
+                "chunk_trust"
               ]
             },
             "type": "array",
